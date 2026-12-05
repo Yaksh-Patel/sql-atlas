@@ -127,8 +127,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
   per test, read-only cursor, first-keyword check, error-position shift. Main-thread service:
   starts loading on page open, status chip with download progress, queue, 3 s deadline →
   terminate → restart from the data dir.
-- Engine files: serve from Pages (it gzips them; ARCHITECTURE §8) unless there's a reason not
-  to. Remove the temporary `engine-check/` step from `.github/workflows/deploy.yml`.
+- Engine files: serve from Pages (decided 2026-12-05; ARCHITECTURE §8), not jsDelivr. Remove the temporary `engine-check/` step from `.github/workflows/deploy.yml`.
 - Run: sample test only; output table, row count, time, "matches sample ✓/✗", errors with
   the Postgres message and line.
 - **Done when:** Playwright types a correct and a wrong query on a pilot and sees the right

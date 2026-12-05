@@ -210,7 +210,7 @@ interface ProgressStore {
   | `pglite.wasm` (`application/wasm`) | 9.47 MB | 3.42 MB | 3.0 MB |
   | `pglite.data` (`application/octet-stream`) | 6.30 MB | 1.85 MB | 1.7 MB |
 
-  Either host works. **Recommendation for chunk 6: serve them from Pages** (same origin: no
+  Either host works. **Decided 2026-12-05 (Yaksh): serve them from Pages** (same origin: no
   third-party dependency, no CORS in the worker, one version source). jsDelivr would save about
   0.6 MB on a first visit and skip the 10-minute revalidation, but chunk 6 caches the engine in
   Cache Storage anyway (§3), which removes most of that difference. jsDelivr

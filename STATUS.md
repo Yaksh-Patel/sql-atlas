@@ -23,6 +23,7 @@ cache).
 - Licence MIT for code (`LICENSE`), CC BY 4.0 for `problems/` (`LICENSE-CONTENT`).
 - PostgreSQL only for v1.
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
+- Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
 **Waiting on Yaksh:** nothing until chunk 10a (content review).
 
