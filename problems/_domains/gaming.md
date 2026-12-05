@@ -1,0 +1,35 @@
+# Gaming: house style
+
+**Gravelpine Games**, a small invented studio running one online arcade game: a solo
+score-attack mode with seasonal leaderboards, and four-player arena matches. Its tables are
+players, seasons, score-attack runs, matches and in-game purchases. Every gaming problem uses
+these tables and conventions; a problem declares only the tables and columns it needs.
+
+## Tables
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `players` | one row per player account | `player_id int PK`, `handle text`, `region text`, `joined_at timestamp` |
+| `seasons` | one row per season | `season_id int PK`, `name text`, `starts_at timestamp`, `ends_at timestamp` |
+| `scores` | one row per finished score-attack run (an attempt) | `attempt_id bigint PK`, `player_id int`, `season_id int`, `points int`, `finished_at timestamp` |
+| `matches` | one row per arena match | `match_id bigint PK`, `mode text`, `started_at timestamp`, `ended_at timestamp` |
+| `match_players` | one row per player per match | `match_id bigint`, `player_id int`, `result text`, `xp_earned int` |
+| `purchases` | one row per in-game purchase | `purchase_id int PK`, `player_id int`, `item_type text`, `price numeric(8,2)`, `purchased_at timestamp` |
+
+## Conventions
+
+- Ids are positive integers: players from 3001, matches from 800001, purchases from 9001,
+  attempts from 1 (attempt ids are not in time order).
+- `season_id` is the year's last two digits followed by the season number: `2501` is the first
+  season of 2025, `2503` the third. Seasons are quarterly and never overlap.
+- A player can have many attempts in a season, and any number of attempts with the same points.
+  Abandoned runs are not logged, so `scores.points` is never NULL; it ranges from 0 to 250,000,
+  higher is better.
+- `players.handle` is unique but can change, so always key on `player_id`. `players.region`:
+  `eu`, `na`, `latam`, `apac` (lower case).
+- `matches.mode`: `ranked`, `casual`, `custom`. `match_players.result`: `win`, `loss`, `draw`,
+  `left_early` (lower snake case). `ended_at` is NULL while a match is still being played.
+- `purchases.item_type`: `skin`, `emote`, `season_pass`, `booster`. Money is `numeric(8,2)` in
+  one currency, from 0.99 to 49.99.
+- Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
+- Handles and names are invented; no real players, games or studios.

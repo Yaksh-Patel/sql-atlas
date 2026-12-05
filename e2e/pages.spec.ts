@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { CompiledProblem, ProblemIndex } from '../src/lib/problems/types';
+import { featured } from '../src/lib/stats';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -152,7 +153,8 @@ test('home: start, continue, featured and topics follow progress', async ({ page
 	await expect(page.locator('[data-next="start"]')).toBeVisible();
 	await expect(page.locator('[data-home-solved] .big')).toHaveText('0');
 
-	const target = byId[1];
+	// The newest Easy problem is the one featured on the home page.
+	const target = featured(index.problems, index.difficulties)[0];
 	await open(page, target.slug);
 	await submit(page, 'SELECT 1', 'wrong');
 

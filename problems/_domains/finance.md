@@ -13,6 +13,7 @@ needs.
 | `accounts` | one row per account | `account_id int PK`, `customer_id int`, `account_type text`, `opened_at timestamp`, `closed_at timestamp` |
 | `transactions` | one row per posted transaction | `txn_id bigint PK`, `account_id int`, `direction text`, `amount numeric(12,2)`, `posted_at timestamp`, `description text` |
 | `loans` | one row per loan | `loan_id int PK`, `customer_id int`, `principal numeric(12,2)`, `annual_rate numeric(5,2)`, `issued_on date`, `status text` |
+| `loan_status_changes` | one row per change of a loan's status | `change_id bigint PK`, `loan_id int`, `status text`, `changed_at timestamp` |
 
 ## Conventions
 
@@ -26,6 +27,12 @@ needs.
   account yet (an unrecognised reference). Those rows belong to no account.
 - `transactions` holds posted transactions only; there are no pending or reversed rows.
 - `loans.status` is one of `active`, `repaid`, `defaulted`.
+- `loan_status_changes` is the history behind `loans.status`: a loan's first row is its issue
+  (`active`), and each later row is the status it moved to. `status` uses the `loans` values plus
+  `in_arrears` (an active loan with a missed payment). A loan can move back, e.g. from
+  `in_arrears` to `active`, or from `repaid` to `active` when a final repayment bounces. Ids
+  start from 90001 and are assigned when a change is recorded, which is not always in
+  `changed_at` order (corrections are sometimes backdated).
 - Money is `numeric(12,2)` in one currency; transaction amounts range from 1.00 to 25,000.00.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025. A period
   named in a statement ("in March 2025") covers whole UTC calendar days, the whole of its last

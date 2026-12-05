@@ -27,4 +27,6 @@ conventions; a problem declares only the tables and columns it needs.
   new play.
 - `viewers.plan`: `basic`, `standard`, `premium`. `viewers.country`: ISO 3166-1 alpha-2 codes.
 - `plays.device`: `tv`, `mobile`, `tablet`, `web`. `ratings.stars` is 1 to 5.
+- `plays.seconds_watched` is how long the playback ran, from 0 up to a few hours, or NULL when
+  the app never reported it (it crashed or lost its connection). `plays.device` is never NULL.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.

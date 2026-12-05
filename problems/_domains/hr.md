@@ -11,6 +11,7 @@ these tables and conventions; a problem declares only the tables and columns it 
 | `departments` | one row per department | `department_id int PK`, `name text`, `office text` |
 | `employees` | one row per person ever employed (leavers stay in the table) | `employee_id int PK`, `full_name text`, `department_id int`, `manager_id int`, `job_title text`, `salary numeric(10,2)`, `hired_on date`, `left_on date` |
 | `salary_changes` | one row per pay change | `change_id int PK`, `employee_id int`, `effective_on date`, `old_salary numeric(10,2)`, `new_salary numeric(10,2)` |
+| `salary_history` | one row per salary a person has been on, starting salary first; unique on (`employee_id`, `effective_on`) | `record_id int PK`, `employee_id int`, `effective_on date`, `salary int` |
 | `absences` | one row per period of leave | `absence_id int PK`, `employee_id int`, `kind text`, `starts_on date`, `ends_on date` |
 
 ## Conventions
@@ -22,9 +23,15 @@ these tables and conventions; a problem declares only the tables and columns it 
 - `employees.department_id` is NULL for a new hire still waiting to be placed.
 - `employees.left_on` is NULL while the person still works here; leavers keep their row.
 - `departments.name`: `Engineering`, `Design`, `Finance`, `People`, `Sales`, `Operations`.
-  `departments.office`: `Leeds`, `Bristol`, `Glasgow`, `Remote`.
+  `departments.office`: `Leeds`, `Bristol`, `Glasgow`, `Remote`. A name can repeat across
+  offices (Engineering in Leeds and Engineering in Bristol are two departments), so join and
+  group on `department_id`, never on `name`.
 - `absences.kind` is one of `annual`, `sick`, `parental`, `unpaid` (lower case).
 - `salary` is the current annual salary, `numeric(10,2)` in one currency, from 26,000.00 to
   240,000.00. No negative or zero salaries.
+- `salary_history` was migrated from the old payroll system: an employee's first record is the
+  starting salary on joining, and each later record is the salary from that date. `salary` there
+  is in whole currency units (`int`), as pay letters state it. `record_id` follows the order
+  records were loaded, not `effective_on`: some history was back-filled later.
 - Dates are `date` (no time of day), between 2015 and 2025.
 - Names are invented and varied; two people can share a name, so join on ids, never on names.

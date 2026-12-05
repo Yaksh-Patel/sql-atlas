@@ -3,11 +3,12 @@
 **Current chunk:** 10b, content batch 2: 15 Medium problems, ids 17–31 (0002 is the 16th).
 Read `docs/PLAN.md` → Chunks 10a/10b/10c and `docs/CONTENT.md`.
 
-**Next step with Yaksh:** batch 10a (0004–0016) is **live** (pushed 2026-12-06, `b922bd7`) and
-he is reviewing it there. 10b started the same day (8 parallel writers, one per domain; shared
-brief kept in the session scratchpad, its rules now in CONTENT). Then 10c (9 Hard).
+**Next step with Yaksh:** batch 10a (0004–0016) is **live** (pushed 2026-12-06, `b922bd7`);
+batch 10b (0017–0031, 15 Medium) is written, reviewed and committed, **not pushed** yet. He
+reviews both (10a live; 10b once pushed). Then 10c: 9 Hard, ids 32–40, must include
+recursive-ctes (the only category still uncovered) and give gaming and social more problems.
 
-**Where things stand (2026-12-06):** chunks 0–9b done, 10a written (16 problems); every v1 page exists. **Live at
+**Where things stand (2026-12-06):** chunks 0–9b done, 10a live, 10b written (31 problems); every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, About, 404, the **problem list with filters**
@@ -20,7 +21,7 @@ page (rings, topic bars, recent submissions, back-up tools, typed reset), and (c
 VS Code-style editor: find/replace, ⌘D, multiple cursors, box selection, format, Run selection,
 hover help, function snippets, click to insert, wrap, shortcuts sheet. `npm run build` =
 problems + site; CI builds, tests and deploys on `main`. `npm test` = 270 tests green;
-`npm run check` clean; `npm run test:e2e` = 105 Playwright tests green (system Chrome; CI runs
+`npm run check` clean; `npm run test:e2e` = 150 Playwright tests green (system Chrome; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
@@ -41,7 +42,8 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
-**Waiting on Yaksh:** the 10a content review (judgment calls listed under *Batch 10a* below).
+**Waiting on Yaksh:** the 10a and 10b content reviews (judgment calls under *Batch 10a* and
+*Batch 10b* below).
 
 **CI lesson (2026-12-06):** CI runs on Linux, so e2e tests must not assume ⌘ labels or Mac key
 behaviour; check `navigator.platform` in the test as `pages.spec.ts` does. Read a failed run
@@ -68,12 +70,37 @@ trap in the browser (105 e2e green). Judgment calls for Yaksh to check:
 - 0015: a campaign exactly at the average is excluded; NULL spend ignored in both places.
 - 0016: `activity_date` must be a `date`; a `date_trunc` timestamp fails as different text.
 
-**Coverage after 10a** (problems per category; E/M/H): aggregation 6/1/0 · nulls 5/0/0 ·
-filtering 4/0/0 · joins 3/1/0 · dedup 3/0/0 · dates 2/0/1 · case-when 2/0/0 · window-functions
-0/1/1 · having, anti-joins, self-joins, subqueries, set-ops, strings, data-cleaning, pivoting
-1/0/0 · ranking 0/1/0 · ctes, gaps-islands 0/0/1. Not yet covered: recursive-ctes,
-running-totals, lag-lead, cohorts, funnels, percentiles (for 10b/10c).
-Domains: 2 problems each in all eight used; gaming and social still unused.
+**Batch 10b (2026-12-06):** 15 Medium problems, ids 17–31, by eight parallel writers (one per
+domain), reviewed by me. 8–10 tests, 5–7 traps (all caught by hidden tests), 2–3 alts each.
+New domains: gaming (Gravelpine Games), social (Lumenreed); tables added to finance
+(`loan_status_changes`), hr (`salary_history`, int salaries, record_id not in date order),
+marketing (`orders`, `clicks.visitor_id`). Judgment calls for Yaksh to check:
+- 0017: every month from first to last delivered order appears (gaps as 0, via generate_series).
+- 0018: cancelled orders ignored; gap in calendar days, ≤ 30; same-timestamp orders are 0 apart.
+- 0019: one-row funnel; step 3 = a share strictly after the user's *first* note (team notes can
+  be shared earlier); rates step-to-step; NULL rate when the denominator is 0.
+- 0020: week 1 = the calendar week after the cohort week (not days 7–13 after each signup).
+- 0021: the 7-day window reaches back into February for early March days.
+- 0022: status as at the 2024 year end; same-time ties → higher change_id.
+- 0025: percentiles explained without naming PERCENTILE_CONT (hints name it); ROUND needs a
+  numeric cast, which is part of the lesson.
+- 0026: always six rows (zero months included), four device columns.
+- 0027: a shipment belongs to March by its *promised* date; quiet depots left out.
+- 0028: "rebooked" = next non-cancelled appointment scheduled after the miss within 14 calendar
+  days, same patient and provider; booking time ignored (no `booked_at`).
+- 0029: last-click, 7-day lookback inclusive at both ends, ties → higher click_id, NULL row for
+  unattributed orders; 7 traps (one over the usual 6).
+- 0030: RANK positions (1, 2, 2, 4); `points_behind` NULL for position 1.
+- 0031: the lightest Medium (self-join + DISTINCT, ~9 lines). Could be re-tagged Easy.
+
+**Coverage after 10b** (problems per category, E/M/H): filtering 4/0/0 · aggregation 6/3/0 ·
+having 1/0/0 · joins 3/5/0 · self-joins 1/2/0 · anti-joins 1/0/0 · subqueries 1/1/0 · ctes
+0/3/1 · recursive-ctes 0/0/0 · window-functions 0/7/1 · ranking 0/3/0 · running-totals 0/2/0 ·
+lag-lead 0/2/0 · case-when 2/2/0 · nulls 5/0/0 · dates 2/7/1 · strings 1/0/0 · set-ops 1/0/0 ·
+pivoting 1/1/0 · dedup 3/2/0 · gaps-islands 0/0/1 · cohorts 0/1/0 · funnels 0/1/0 · percentiles
+0/1/0 · data-cleaning 1/0/0. Only **recursive-ctes** is uncovered (for 10c). Domains:
+e-commerce, product-analytics, hr, finance, streaming 4 each; logistics, healthcare, marketing
+3; gaming, social 1.
 
 **Machine move:** Yaksh is leaving the current Mac in a few weeks. Everything needed to continue
 is in this repo; see README → *Continue on a new machine*. Nothing lives outside the repo yet
