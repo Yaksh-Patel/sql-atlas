@@ -3,8 +3,10 @@
 **Current chunk:** 10b, content batch 2: 15 Medium problems, ids 17–31 (0002 is the 16th).
 Read `docs/PLAN.md` → Chunks 10a/10b/10c and `docs/CONTENT.md`.
 
-**Next step with Yaksh:** batch 10a (0004–0016) is **live** (pushed 2026-12-06, `b922bd7`);
-batch 10b (0017–0031, 15 Medium) is written, reviewed and committed, **not pushed** yet. He
+**Next step with Yaksh:** batch 10a (0004–0016) is **live** (pushed 2026-12-06, `b922bd7`).
+Batch 10b (0017–0031) was pushed (`c7a7c35`) but **its CI deploy failed**: the build unit test's
+`beforeAll` (builds all problems) hit Vitest's 10 s hook timeout on CI. Fixed locally (120 s
+timeout), committed, **not pushed**: push it to deploy 10b. He
 reviews both (10a live; 10b once pushed). Then 10c: 9 Hard, ids 32–40, must include
 recursive-ctes (the only category still uncovered) and give gaming and social more problems.
 

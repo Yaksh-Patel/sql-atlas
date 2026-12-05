@@ -8,7 +8,7 @@ describe('the problem set', () => {
 	let report: BuildReport;
 	beforeAll(async () => {
 		report = await buildProblems({ problemsDir: 'problems', outDir: null });
-	});
+	}, 120_000); // builds every problem: ~5 s on a Mac, longer on CI, and it grows with the set
 
 	it('pass every quality gate without warnings', () => {
 		expect(report.errors).toEqual([]);
