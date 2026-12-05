@@ -182,6 +182,11 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - README (what, how grading works, how to contribute a problem), About page final, GitHub issue
   templates ("report a problem with a question", "suggest a problem"), licence files (already added in chunk 0; check the README links).
 - Optional privacy-friendly page-view counter (e.g. GoatCounter); decide with Yaksh.
+- **Personal site entry** (asked by Yaksh, 2026-12-05): the SQL Atlas band in the home page's
+  "Open resources" section (`Yaksh-Patel.github.io/index.md`) still says "Free · In development",
+  "the problems are coming soon" and has an outlined "Preview the site" button. Once problems are
+  playable, change it to say it's open (eyebrow, last sentence, button text, solid primary button
+  like ML Atlas's), with the real problem count. Also check `about/index.md` there.
 - **Done when:** Yaksh announces it.
 
 ---
