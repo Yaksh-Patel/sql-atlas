@@ -9,28 +9,14 @@ This is a **gaps and islands** problem: find runs (islands) of consecutive dates
 3. Group by user and island to get each streak's start and length.
 4. Keep each user's longest streak, earliest first on ties, and sort.
 
+The line that does the work is the anchor:
+
 ```sql
-WITH active_days AS (
-    SELECT DISTINCT user_id, occurred_at::date AS day FROM events
-),
-islands AS (
-    SELECT user_id, day,
-           day - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day))::int AS anchor
-    FROM active_days
-),
-streaks AS (
-    SELECT user_id, MIN(day) AS streak_start, COUNT(*) AS streak_days
-    FROM islands GROUP BY user_id, anchor
-),
-best AS (
-    SELECT user_id, streak_start, streak_days,
-           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY streak_days DESC, streak_start) AS pick
-    FROM streaks
-)
-SELECT user_id, streak_start, streak_days
-FROM best WHERE pick = 1
-ORDER BY streak_days DESC, user_id;
+day - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day))::int AS anchor
 ```
+
+For dates 3, 4, 5 and 8 March the row numbers are 1, 2, 3, 4, so the anchors are 2, 2, 2 and
+4 March: one island of three days, then a new island.
 
 Another common approach flags the start of each streak with
 `LAG(day) … = day - 1`, then numbers streaks with a running `SUM` of the flags.

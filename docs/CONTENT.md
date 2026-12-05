@@ -79,7 +79,11 @@ still declares its own tables; nothing is shared at run time.
    last day, integer division, a join that fans out and double-counts. Aim for 3–6 per problem.
 7. **Hints**: 1–3, from a nudge to almost the answer.
 8. **Explanation**: the approach, why the traps fail, and one "in a real interview, mention…"
-   note where relevant.
+   note where relevant. The Solution tab already shows the full reference query right above the
+   explanation (with Copy to editor), so **never repeat the whole query**: quote only the line
+   or two that carry the idea (the `DENSE_RANK() OVER (…)`, the `COALESCE`, the anti-join
+   condition) in a ```` ```sql ```` block. Decided by Yaksh, 2026-12-06. Sections: `## Approach`,
+   `## Common mistakes`, `## In an interview` (optional).
 
 ## 3. Test-case checklist
 

@@ -1,22 +1,10 @@
 ## Approach
 
-Two steps: compute each product's revenue, then rank products within their category.
+Two steps: compute each product's revenue (`SUM(oi.quantity * oi.unit_price)`, joined to
+`products` for the category), then rank products within their category and keep ranks 1 and 2:
 
 ```sql
-WITH revenue AS (
-    SELECT p.category, p.product_id, SUM(oi.quantity * oi.unit_price) AS revenue
-    FROM order_items oi
-    JOIN products p ON p.product_id = oi.product_id
-    GROUP BY p.category, p.product_id
-),
-ranked AS (
-    SELECT category, product_id, revenue,
-           DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS revenue_rank
-    FROM revenue
-)
-SELECT category, product_id, revenue
-FROM ranked
-WHERE revenue_rank <= 2;
+DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS revenue_rank
 ```
 
 "The two highest distinct revenue amounts" is exactly what `DENSE_RANK` numbers: tied rows share

@@ -1,15 +1,12 @@
 ## Approach
 
-Filter to delivered orders in `WHERE`, then group. A NULL payment method has to become the label
-`unknown` *before* it is shown, and every delivered order must be counted:
+Filter to delivered orders in `WHERE`, then group. Two details carry the problem: a NULL payment
+method has to become the label `unknown` before it is shown, and every delivered order must be
+counted, including those with no method:
 
 ```sql
-SELECT COALESCE(payment_method, 'unknown') AS payment_method,
-       COUNT(*)    AS orders,
-       SUM(amount) AS revenue
-FROM orders
-WHERE status = 'delivered'
-GROUP BY COALESCE(payment_method, 'unknown');
+COALESCE(payment_method, 'unknown') AS payment_method,
+COUNT(*)                            AS orders
 ```
 
 Grouping by the raw `payment_method` also works: `GROUP BY` puts all NULLs into one group, and
