@@ -118,7 +118,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - **Done when:** every pilot renders correctly at 1920, 1440 and 1024 px wide, both themes; at
   800 px the notice shows.
 
-### Chunk 6: Editor + Run · `sonnet`
+### Chunk 6: Editor + Run · `sonnet` · ✅ DONE 2026-12-05
 - CodeMirror 6, Postgres dialect, per-problem schema autocomplete, theme from tokens, font-size
   setting, `⌘/Ctrl+Enter`.
 - Engine as specified in ARCHITECTURE §3 (copy the working pieces from `spikes/engine/worker.js`

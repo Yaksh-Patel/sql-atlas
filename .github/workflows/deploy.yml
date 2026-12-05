@@ -49,16 +49,6 @@ jobs:
         env:
           BASE_PATH: /sql-atlas
 
-      # Temporary (chunk 3 → chunk 6): the engine files at a fixed path, to check whether
-      # Pages serves them compressed (ARCHITECTURE §8). Chunk 6 replaces this with the
-      # real engine loading and removes this step.
-      - name: Engine files for the compression check
-        run: |
-          mkdir -p build/engine-check
-          cp node_modules/@electric-sql/pglite/dist/pglite.wasm \
-             node_modules/@electric-sql/pglite/dist/pglite.data \
-             build/engine-check/
-
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

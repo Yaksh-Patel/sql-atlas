@@ -1,27 +1,28 @@
 # Status
 
-**Current chunk:** 6, Editor + Run. Read `docs/PLAN.md` → Chunk 6, `docs/PRODUCT.md` → Problem
-workspace (right pane) and ARCHITECTURE §3 (engine rules).
+**Current chunk:** 7, Submit, verdicts, diff. Read `docs/PLAN.md` → Chunk 7, `docs/PRODUCT.md` →
+Problem workspace (Submit bullets) and ARCHITECTURE §5 (grading).
 
-**Where things stand (2026-12-05):** chunks 0–5 done. **Live at
+**Where things stand (2026-12-05):** chunks 0–6 done. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). The site shell exists: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, a "coming soon"
 stub for Progress, the **problem list with filters** (chunk 4) and the **workspace layout** (chunk 5: problem bar,
-resizable panes, Description and Tables tabs, desktop notice). The right pane is a placeholder
-(starter code shown as text, Run/Submit disabled) until chunk 6. `npm run build` = problems + site; CI builds, tests and deploys
-on `main`. `npm test` = 185 tests green; `npm run check` clean; `npm run test:e2e` = 17 Playwright tests
-green (system Chrome; CI runs them too). Spike code in `spikes/engine/` is
-still there for chunk 6 to copy the worker from (its `node_modules` has `playwright-core`, used for
-screenshot checks).
+resizable panes, Description and Tables tabs, desktop notice) and the **editor + Run** (chunk 6:
+CodeMirror, the PGlite worker, Run on the sample with "matches the example"). Submit is a
+disabled button until chunk 7; `engine.run(sql, test)` already takes any test index, and every
+test is loaded into `t0…tN` when the page opens. `npm run build` = problems + site; CI builds,
+tests and deploys on `main`. `npm test` = 191 tests green; `npm run check` clean;
+`npm run test:e2e` = 27 Playwright tests green (system Chrome; CI runs them too). Spike code in
+`spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
 **Decided 2026-12-05 (Yaksh): Opus 5.5 for every chunk**; ignore the model tags in PLAN.
 
 **Decided 2026-12-05 (Yaksh): desktop only for now** (window ≥ 1024 px; phones get a notice).
 
 **Risks carried forward:** engine memory ~400 MB per tab (desktop Safari/Firefox check, chunk 11);
-engine download ≈ 5.3 MB gzipped from Pages on a first visit (chunk 6: load early, show progress,
-cache).
+engine download ≈ 5.3 MB gzipped from Pages on a first visit (now loaded on page open with a
+progress chip; the data dir is cached, the engine files rely on the HTTP cache, `max-age=600`).
 
 **Decided 2026-12-05 (Yaksh):**
 - Name **SQL Atlas**, repo `sql-atlas`, storage prefix `sql-atlas:v1:`.
@@ -39,6 +40,42 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 6, editor + Run
+- Engine: `src/lib/engine/worker.ts` (module worker; reuses `session.ts`, so tests load and
+  queries run exactly as in the build), `protocol.ts` (typed messages), `client.svelte.ts`
+  (per-tab singleton: downloads the three engine files with progress, compiles once, queue,
+  3 s deadline → terminate → reboot from the data dir → reload the problem). The first boot's
+  data dir is gzipped into Cache Storage `sql-atlas:v1:engine`; a bad cached dump falls back to
+  initdb. Details in ARCHITECTURE §3 "As built".
+- Engine files come from Pages via Vite `?url` (`_app/immutable/assets/`); the temporary
+  `engine-check/` CI step is gone. Raw sizes for the progress bar: `__ENGINE_BYTES__` define in
+  `vite.config.ts` (Pages gzips, so Content-Length is useless). The worker bundle carries a
+  second, never-fetched copy of the files (~16 MB on Pages; harmless).
+- The engine starts only when the workspace shows: narrow/touch screens (desktop notice) never
+  download it (e2e-checked).
+- Editor: `SqlEditor.svelte` (CodeMirror 6; PostgreSQL; theme and highlighting from the CSS
+  tokens, so theme switches need nothing; Mod-Enter Run, Mod-Shift-Enter wired for Submit;
+  error line marked until the next edit). Completion = lang-sql's schema source (tables,
+  `alias.` once FROM names it) + its keywords, skipped after a dot + every column unqualified.
+  Built from parts instead of `sql()` to stop keywords after `o.`.
+- Right pane: `EngineChip.svelte` (progress %, starting, ready "PostgreSQL 19", restarting,
+  failed; `data-boot` = initdb/cache/restart for tests), font size A−/A+ (11–22 px,
+  `prefs.editorFontSize`), two-step Reset, `RunOutput.svelte` (✓/✗ against the sample via
+  `compare`, table, time; error with line/column; first-keyword message; timeout hint;
+  engine failure). Drafts are chunk 8.
+- `position.ts` (+5 tests): Postgres character offset → line/column, by code point.
+- `e2e/editor.spec.ts`, 9 tests: correct vs trap query on 0001, error line/column, non-SELECT and
+  a data-modifying CTE, runaway → timeout → restart from the in-tab dump → next run correct,
+  completion (incl. alias), font size + Reset, next problem's tables load, data dir cached and
+  the reload boots from it. Repeated 3× clean; the whole suite 3× clean.
+- Fixed a race in `e2e/workspace.spec.ts`: `open()` now waits for the editor (hydration), since
+  six parallel engine boots slowed hydration enough for a click to land on the prerendered
+  button.
+- Screenshots in both themes (loading, match, no match, error, completion, timeout) looked right;
+  no console errors.
+- Local only: `vite build` sometimes fails with EPERM copying into `build/` (sandbox +
+  `com.apple.provenance`); a rerun works. CI is unaffected.
 
 ### 2026-12-05: Fix: problem list broke for browsers with a cached old index.json
 - Yaksh saw "Browse problems" fail after the chunk 5 deploy. Cause: Pages serves `data/*.json`

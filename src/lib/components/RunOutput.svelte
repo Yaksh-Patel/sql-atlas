@@ -1,0 +1,147 @@
+<script lang="ts">
+	// What a Run produced: the user's output on the sample with a "matches the example" line,
+	// or the error, timeout or engine problem in plain words.
+	import type { RunOutcome } from '#lib/engine/client.svelte.js';
+	import { MAX_RESULT_ROWS } from '#lib/engine/session.js';
+	import type { CompareResult } from '#lib/grader/compare.js';
+	import ResultTable from './ResultTable.svelte';
+
+	let {
+		outcome,
+		match,
+		waiting
+	}: {
+		outcome: RunOutcome | null;
+		/** Comparison with the sample's expected output, for an `ok` outcome. */
+		match: CompareResult | null;
+		/** Shown while a Run waits for the engine. */
+		waiting?: string | null;
+	} = $props();
+
+	const fmtMs = (ms: number) => (ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en'));
+	function meta(rows: number, ms: number): string {
+		// The table's footer already counts the rows.
+		const time = `Ran in ${fmtMs(ms)} ms on the example's data`;
+		return rows > MAX_RESULT_ROWS
+			? `More than ${MAX_RESULT_ROWS.toLocaleString('en')} rows (answers never need that many) · ${time}`
+			: time;
+	}
+</script>
+
+{#if waiting}
+	<p class="note" data-run="waiting">{waiting}</p>
+{:else if !outcome}
+	<!-- Nothing to show yet. -->
+{:else if outcome.kind === 'ok'}
+	<div class="ok" data-run="ok">
+		{#if match}
+			<p class="verdict" class:pass={match.pass} class:fail={!match.pass} data-match={match.pass}>
+				<span class="mark" aria-hidden="true">{match.pass ? '✓' : '✗'}</span>
+				{#if match.pass}
+					Matches the expected output for the example.
+				{:else}
+					Doesn't match the example: {match.message}
+				{/if}
+			</p>
+		{/if}
+		<ResultTable data={outcome.result} label="Your output" />
+		<p class="meta">{meta(outcome.result.rows.length, outcome.ms)}</p>
+	</div>
+{:else if outcome.kind === 'error'}
+	<div class="box box--fail" data-run="error" role="alert">
+		<p class="head">
+			Error{#if outcome.line !== null}<span class="where"
+					>{` · line ${outcome.line}, column ${outcome.column}`}</span
+				>{/if}
+		</p>
+		<pre class="msg">{outcome.message}</pre>
+	</div>
+{:else if outcome.kind === 'invalid'}
+	<div class="box box--warn" data-run="invalid" role="alert">
+		<p class="head">{outcome.message}</p>
+	</div>
+{:else if outcome.kind === 'timeout'}
+	<div class="box box--warn" data-run="timeout" role="alert">
+		<p class="head">Stopped after {outcome.seconds} s</p>
+		<p>
+			The query ran too long, so PostgreSQL was restarted. The usual cause is a join without a
+			matching condition, which pairs every row with every other row. Check your <code>ON</code>
+			clauses and run again.
+		</p>
+	</div>
+{:else}
+	<div class="box box--fail" data-run="engine" role="alert">
+		<p class="head">PostgreSQL couldn't run your query</p>
+		<p>{outcome.message} Run again to retry, or reload the page.</p>
+	</div>
+{/if}
+
+<style>
+	.note {
+		color: var(--text-muted);
+		font-size: 0.88rem;
+	}
+	.ok {
+		display: grid;
+		gap: 10px;
+	}
+	.verdict {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		padding: 8px 12px;
+		border-radius: var(--radius-sm);
+		font-size: 0.86rem;
+	}
+	.verdict.pass {
+		background: var(--pass-soft);
+		color: var(--pass);
+	}
+	.verdict.fail {
+		background: var(--fail-soft);
+		color: var(--fail);
+	}
+	.mark {
+		font-weight: 700;
+	}
+	.meta {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--text-muted);
+	}
+	.box {
+		display: grid;
+		gap: 6px;
+		padding: 12px 14px;
+		border: 1px solid;
+		border-radius: var(--radius-sm);
+		font-size: 0.86rem;
+	}
+	.box--fail {
+		border-color: var(--fail);
+		background: var(--fail-soft);
+	}
+	.box--warn {
+		border-color: var(--warn);
+		background: var(--warn-soft);
+	}
+	.head {
+		font-weight: 600;
+	}
+	.box--fail .head {
+		color: var(--fail);
+	}
+	.box--warn .head {
+		color: var(--warn);
+	}
+	.where {
+		font-weight: 500;
+	}
+	.msg {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		white-space: pre-wrap;
+		color: var(--text);
+	}
+</style>

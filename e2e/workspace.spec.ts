@@ -13,6 +13,9 @@ const leftWidth = (page: Page) =>
 async function open(page: Page, slug: string) {
 	await page.goto(`problems/${slug}/`);
 	await expect(page.locator('.ws h1')).toBeVisible();
+	// The heading is prerendered; the editor exists only once the page has hydrated, so clicks
+	// after this reach the handlers. (Narrow windows hide the workspace, editor included.)
+	if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(page.locator('.cm-content')).toBeAttached();
 }
 
 for (const meta of byId) {
@@ -64,6 +67,12 @@ test('below 1024 px the desktop notice replaces the workspace', async ({ page })
 	await page.goto(`problems/${byId[0].slug}/`);
 	await expect(page.getByRole('heading', { name: 'SQL Atlas is built for desktop browsers' })).toBeVisible();
 	await expect(page.locator('.ws')).toBeHidden();
+	// …and never downloads the engine.
+	await page.waitForTimeout(1000);
+	const fetched = await page.evaluate(() =>
+		performance.getEntriesByType('resource').some((r) => /pglite|initdb/.test(r.name))
+	);
+	expect(fetched).toBe(false);
 });
 
 test('the pane splitter works from the keyboard and is remembered', async ({ page }) => {

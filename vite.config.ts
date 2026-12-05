@@ -1,3 +1,5 @@
+import { statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -10,7 +12,22 @@ function basePath(raw: string | undefined): '' | `/${string}` {
 	return value as `/${string}`;
 }
 
+/**
+ * Raw sizes of the engine files, for the download progress bar: GitHub Pages gzips them, so the
+ * browser can't learn the raw size from Content-Length (engine/client.svelte.ts).
+ */
+function engineBytes() {
+	const require = createRequire(import.meta.url);
+	const size = (f: string) => statSync(require.resolve(`@electric-sql/pglite/${f}`)).size;
+	return { wasm: size('pglite.wasm'), data: size('pglite.data'), initdb: size('initdb.wasm') };
+}
+
 export default defineConfig({
+	define: { __ENGINE_BYTES__: JSON.stringify(engineBytes()) },
+	// The engine runs in a module worker (engine/worker.ts). PGlite finds its .wasm/.data files
+	// relative to its own module, which pre-bundling would break.
+	worker: { format: 'es' },
+	optimizeDeps: { exclude: ['@electric-sql/pglite'] },
 	plugins: [
 		sveltekit({
 			compilerOptions: {

@@ -1,0 +1,381 @@
+/**
+ * The main thread's side of the engine (ARCHITECTURE §3). One per tab, kept across client-side
+ * navigation so moving between problems doesn't restart Postgres.
+ *
+ * - Downloads the engine files itself (so it can show progress), compiles the WebAssembly once
+ *   and hands the compiled modules to every worker it starts.
+ * - The first worker ever dumps a clean data directory; it is kept for restarts in this tab and,
+ *   gzipped, in Cache Storage so later visits skip initdb.
+ * - Requests run one at a time. A query gets a deadline (`statement_timeout` does nothing in
+ *   WASM); past it the worker is terminated and a new one boots from the data directory, then
+ *   the current problem's tests are loaded again.
+ *
+ * Browser only: nothing here runs during prerendering.
+ */
+import pgliteWasmUrl from '@electric-sql/pglite/pglite.wasm?url';
+import pgliteDataUrl from '@electric-sql/pglite/pglite.data?url';
+import initdbWasmUrl from '@electric-sql/pglite/initdb.wasm?url';
+import type { InitResult, Request, ResultFor, Response, WireError } from './protocol';
+import { lineColumn } from './position';
+import { PGLITE_VERSION, checkQueryShape, type ResultSet } from './session';
+
+/** Per-query deadline (ARCHITECTURE §3, §5). */
+export const DEADLINE_MS = 3000;
+
+// Cache Storage is shared by the whole github.io origin, hence the prefixed name. The URL is only
+// a key: nothing is ever fetched from it.
+const CACHE_NAME = 'sql-atlas:v1:engine';
+const dataDirUrl = (version: string) =>
+	new URL(`/sql-atlas-engine/datadir-pglite-${version}.tar.gz`, location.origin).href;
+
+export type EngineStatus =
+	| { state: 'idle' }
+	| { state: 'downloading'; loaded: number; total: number }
+	| { state: 'starting' }
+	| { state: 'ready' }
+	| { state: 'restarting' }
+	| { state: 'failed'; message: string };
+
+export type RunOutcome =
+	| { kind: 'ok'; result: ResultSet; ms: number }
+	/** Caught before running: empty input, or not a SELECT. */
+	| { kind: 'invalid'; message: string }
+	/** Postgres rejected the query. */
+	| { kind: 'error'; message: string; line: number | null; column: number | null; code: string | null }
+	| { kind: 'timeout'; seconds: number }
+	/** The engine itself failed (download, start, crash). */
+	| { kind: 'engine'; message: string };
+
+export interface ProblemData {
+	slug: string;
+	schemaSql: string;
+	/** Each test's INSERTs; index 0 is the sample. */
+	tests: string[];
+}
+
+interface Assets {
+	wasmModule: WebAssembly.Module;
+	initdbModule: WebAssembly.Module;
+	fsBundle: Blob;
+}
+
+class TimeoutError extends Error {}
+class EngineError extends Error {}
+class WireQueryError extends Error {
+	constructor(readonly wire: WireError) {
+		super(wire.message);
+	}
+}
+
+/** One worker and its pending requests. */
+class Connection {
+	readonly worker: Worker;
+	private seq = 0;
+	private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+	dead = false;
+
+	constructor(onDeath: () => void) {
+		this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+		this.worker.onmessage = ({ data }: MessageEvent<Response>) => {
+			const p = this.pending.get(data.id);
+			if (!p) return;
+			this.pending.delete(data.id);
+			if (data.ok) p.resolve(data.result);
+			else p.reject(data.error.query ? new WireQueryError(data.error) : new EngineError(data.error.message));
+		};
+		const die = (message: string) => {
+			if (this.dead) return;
+			this.kill(new EngineError(message));
+			onDeath();
+		};
+		this.worker.onerror = (e) => die(e.message || 'The engine stopped unexpectedly.');
+		this.worker.onmessageerror = () => die('The engine sent a message the page could not read.');
+	}
+
+	call<R extends Request>(req: R, deadlineMs = 0, transfer: Transferable[] = []): Promise<ResultFor<R>> {
+		if (this.dead) return Promise.reject(new EngineError('The engine is not running.'));
+		const id = ++this.seq;
+		return new Promise((resolve, reject) => {
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			this.pending.set(id, {
+				resolve: (v) => (clearTimeout(timer), resolve(v as ResultFor<R>)),
+				reject: (e) => (clearTimeout(timer), reject(e))
+			});
+			if (deadlineMs) timer = setTimeout(() => this.kill(new TimeoutError()), deadlineMs);
+			this.worker.postMessage({ id, ...req }, transfer);
+		});
+	}
+
+	/** Terminates the worker and fails everything still waiting on it. */
+	kill(reason: Error): void {
+		if (this.dead) return;
+		this.dead = true;
+		this.worker.terminate();
+		for (const p of this.pending.values()) p.reject(reason);
+		this.pending.clear();
+	}
+}
+
+class Engine {
+	status: EngineStatus = $state({ state: 'idle' });
+	/** Postgres version reported by the running engine, once started. */
+	version = $state('');
+	/**
+	 * How the running engine started: `initdb` (first visit), `cache` (data directory from an
+	 * earlier visit) or `restart` (data directory kept in this tab). For tests and debugging.
+	 */
+	bootSource: '' | 'initdb' | 'cache' | 'restart' = $state('');
+
+	private assetsP: Promise<Assets> | null = null;
+	private dataDir: Blob | null = null;
+	private dataDirP: Promise<Blob | null> | null = null;
+	private conn: Connection | null = null;
+	private bootP: Promise<Connection> | null = null;
+	private problem: ProblemData | null = null;
+	private loadedSlug: string | null = null;
+	private queue: Promise<unknown> = Promise.resolve();
+
+	/** Starts downloading and booting, if not already under way. Safe to call repeatedly. */
+	start(): void {
+		void this.connection().catch(() => {});
+	}
+
+	/** Makes `problem` the one whose tests are loaded, and loads them as soon as possible. */
+	use(problem: ProblemData): void {
+		this.problem = problem;
+		void this.enqueue(() => this.ready()).catch(() => {});
+	}
+
+	/** Runs one query against one loaded test (0 = the sample). */
+	run(sql: string, test = 0): Promise<RunOutcome> {
+		const shape = checkQueryShape(sql);
+		if (shape) return Promise.resolve({ kind: 'invalid', message: shape });
+		return this.enqueue(async () => {
+			let conn: Connection;
+			try {
+				conn = await this.ready();
+			} catch (e) {
+				return { kind: 'engine', message: messageOf(e) };
+			}
+			try {
+				const r = await conn.call({ type: 'run', test, sql }, DEADLINE_MS);
+				return { kind: 'ok', result: r.result, ms: r.ms };
+			} catch (e) {
+				if (e instanceof WireQueryError) {
+					const at = e.wire.position === null ? null : lineColumn(sql, e.wire.position);
+					return {
+						kind: 'error',
+						message: e.wire.message,
+						line: at?.line ?? null,
+						column: at?.column ?? null,
+						code: e.wire.code
+					};
+				}
+				if (e instanceof TimeoutError) {
+					this.lost(conn);
+					return { kind: 'timeout', seconds: DEADLINE_MS / 1000 };
+				}
+				return { kind: 'engine', message: messageOf(e) };
+			}
+		});
+	}
+
+	private enqueue<T>(job: () => Promise<T>): Promise<T> {
+		const next = this.queue.then(job, job);
+		this.queue = next.catch(() => {});
+		return next;
+	}
+
+	/** A running worker with the current problem's tests loaded. Call only from a queued job. */
+	private async ready(): Promise<Connection> {
+		const conn = await this.connection();
+		const p = this.problem;
+		if (p && this.loadedSlug !== p.slug) {
+			await conn.call({ type: 'load', schemaSql: p.schemaSql, tests: p.tests });
+			this.loadedSlug = p.slug;
+		}
+		if (this.status.state !== 'ready') this.status = { state: 'ready' };
+		return conn;
+	}
+
+	/** The running worker, booting one if needed. */
+	private connection(): Promise<Connection> {
+		if (this.conn && !this.conn.dead) return Promise.resolve(this.conn);
+		this.bootP ??= this.boot().finally(() => (this.bootP = null));
+		return this.bootP;
+	}
+
+	private async boot(): Promise<Connection> {
+		const restarting = this.version !== '';
+		try {
+			const assets = await this.assets();
+			this.status = { state: restarting ? 'restarting' : 'starting' };
+			const inTab = this.dataDir;
+			const cached = inTab ?? (await this.cachedDataDir());
+			let source: typeof this.bootSource = inTab ? 'restart' : cached ? 'cache' : 'initdb';
+			let init: { conn: Connection; result: InitResult };
+			try {
+				init = await this.spawn(assets, cached);
+			} catch (e) {
+				// A bad cached data directory must not brick the site: forget it and run initdb.
+				if (!cached) throw e;
+				this.dataDir = null;
+				void deleteCachedDataDirs();
+				init = await this.spawn(assets, null);
+				source = 'initdb';
+			}
+			this.bootSource = source;
+			if (init.result.dataDir) this.keepDataDir(init.result.dataDir);
+			this.version = init.result.version;
+			this.conn = init.conn;
+			this.loadedSlug = null;
+			this.status = { state: 'ready' };
+			return init.conn;
+		} catch (e) {
+			this.status = { state: 'failed', message: messageOf(e) };
+			// Let a later Run try again from the start (a network blip during download, say).
+			this.assetsP = null;
+			throw e;
+		}
+	}
+
+	private async spawn(assets: Assets, dataDir: Blob | null) {
+		const conn = new Connection(() => this.lost(conn));
+		try {
+			const result = await conn.call({
+				type: 'init',
+				wasmModule: assets.wasmModule,
+				initdbModule: assets.initdbModule,
+				fsBundle: assets.fsBundle,
+				...(dataDir ? { dataDir } : {})
+			});
+			return { conn, result };
+		} catch (e) {
+			conn.kill(new EngineError('start failed'));
+			throw e;
+		}
+	}
+
+	/** The worker died (timeout or crash): boot a replacement now, so it is ready sooner. */
+	private lost(conn: Connection): void {
+		if (this.conn !== conn) return;
+		this.conn = null;
+		this.loadedSlug = null;
+		this.status = { state: 'restarting' };
+		void this.enqueue(() => this.ready()).catch(() => {});
+	}
+
+	private assets(): Promise<Assets> {
+		this.assetsP ??= downloadAssets((loaded, total) => {
+			this.status = { state: 'downloading', loaded, total };
+		});
+		return this.assetsP;
+	}
+
+	private cachedDataDir(): Promise<Blob | null> {
+		this.dataDirP ??= readCachedDataDir().then((b) => (this.dataDir ??= b));
+		return this.dataDirP;
+	}
+
+	/** Keeps the fresh dump for restarts and stores it gzipped for later visits. */
+	private keepDataDir(raw: Blob): void {
+		this.dataDir = raw;
+		void gzip(raw)
+			.then(async (gz) => {
+				this.dataDir = gz;
+				await writeCachedDataDir(gz);
+			})
+			.catch(() => {});
+	}
+}
+
+function messageOf(e: unknown): string {
+	return e instanceof Error ? e.message : String(e);
+}
+
+// ---- Downloads ----
+
+declare const __ENGINE_BYTES__: { wasm: number; data: number; initdb: number };
+
+async function downloadAssets(progress: (loaded: number, total: number) => void): Promise<Assets> {
+	// Pages gzips these files, so Content-Length is the compressed size while the stream yields
+	// the raw bytes. The raw sizes come from the installed package at build time.
+	const sizes = __ENGINE_BYTES__;
+	const total = sizes.wasm + sizes.data + sizes.initdb;
+	let loaded = 0;
+	const tick = (n: number) => progress((loaded = Math.min(total, loaded + n)), total);
+	progress(0, total);
+	const [wasm, data, initdb] = await Promise.all([
+		fetchBytes(pgliteWasmUrl, tick),
+		fetchBytes(pgliteDataUrl, tick),
+		fetchBytes(initdbWasmUrl, tick)
+	]);
+	const [wasmModule, initdbModule] = await Promise.all([
+		WebAssembly.compile(wasm),
+		WebAssembly.compile(initdb)
+	]);
+	return { wasmModule, initdbModule, fsBundle: new Blob([data]) };
+}
+
+async function fetchBytes(url: string, tick: (n: number) => void): Promise<ArrayBuffer> {
+	const res = await fetch(url);
+	if (!res.ok || !res.body) throw new EngineError(`Couldn't download the engine (${res.status}).`);
+	const reader = res.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		chunks.push(value);
+		size += value.length;
+		tick(value.length);
+	}
+	const out = new Uint8Array(size);
+	let at = 0;
+	for (const c of chunks) {
+		out.set(c, at);
+		at += c.length;
+	}
+	return out.buffer;
+}
+
+// ---- Data directory cache ----
+
+const GZIP_TYPE = 'application/x-gzip';
+
+async function gzip(blob: Blob): Promise<Blob> {
+	const stream = blob.stream().pipeThrough(new CompressionStream('gzip'));
+	return new Blob([await new Response(stream).arrayBuffer()], { type: GZIP_TYPE });
+}
+
+async function readCachedDataDir(): Promise<Blob | null> {
+	try {
+		if (typeof caches === 'undefined') return null;
+		const cache = await caches.open(CACHE_NAME);
+		const res = await cache.match(dataDirUrl(PGLITE_VERSION));
+		if (!res) return null;
+		// PGlite recognises a gzipped tarball by its MIME type.
+		return new Blob([await res.arrayBuffer()], { type: GZIP_TYPE });
+	} catch {
+		return null;
+	}
+}
+
+async function writeCachedDataDir(gz: Blob): Promise<void> {
+	if (typeof caches === 'undefined') return;
+	const cache = await caches.open(CACHE_NAME);
+	const url = dataDirUrl(PGLITE_VERSION);
+	await cache.put(url, new Response(gz, { headers: { 'content-type': GZIP_TYPE } }));
+	// Drop dumps made by other PGlite versions.
+	for (const req of await cache.keys()) if (req.url !== url) await cache.delete(req);
+}
+
+async function deleteCachedDataDirs(): Promise<void> {
+	try {
+		if (typeof caches !== 'undefined') await caches.delete(CACHE_NAME);
+	} catch {
+		// Nothing to clean up.
+	}
+}
+
+export const engine = new Engine();

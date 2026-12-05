@@ -109,10 +109,12 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   one to load its code into the editor.
 
 **Right pane**
-- Editor: SQL highlighting, autocomplete of table and column names for this problem, bracket
-  matching, comment toggle (`⌘/`), format button (later), font size setting.
+- Editor: SQL highlighting, autocomplete of table and column names for this problem (also after
+  an alias once the `FROM` names it; never keywords after a dot), bracket matching, comment
+  toggle (`⌘/`), format button (later), font size setting (A− / A+, 11–22 px, remembered).
+  Postgres errors mark the line they point at until the next edit.
 - Drafts autosave per problem as you type (debounced). Reset restores the starter code after a
-  confirm.
+  confirm (built as a two-step button: "Click again to reset", which lapses after 4 s).
 - **Run** (`⌘/Ctrl+Enter`): runs on the sample dataset only. Shows your output as a table (first
   200 rows, with a row count and timing) and, beneath it, whether it matches the sample expected
   output. Errors show the Postgres message and line.

@@ -75,6 +75,28 @@ and reasoning: `docs/spikes/engine.md`. DuckDB-WASM and sql.js were not needed.
 - Download ≈ 5.5 MB gzip / 3.9 MB brotli, cached. Start it as soon as a problem page opens.
 - Node (build) and browser produce byte-identical results with this setup.
 
+**As built (chunk 6, 2026-12-05):**
+- `src/lib/engine/worker.ts` (module worker) imports `session.ts`, so it loads tests
+  (`loadSchema(tN, schemaSql, setupSql)`) and runs queries (`runInSchema`) exactly as the build
+  does. Messages are typed in `protocol.ts`.
+- `src/lib/engine/client.svelte.ts` is the main-thread service, a per-tab singleton that survives
+  client-side navigation. It downloads `pglite.wasm`, `pglite.data` and `initdb.wasm` itself
+  (Vite `?url` imports, served from Pages under `_app/immutable/assets/`) to show progress. Pages
+  gzips them, so the raw sizes for the progress bar come from the installed package at build
+  time (`__ENGINE_BYTES__` in `vite.config.ts`). It compiles both modules once and passes them,
+  with the data bundle, to every worker it starts.
+- Data dir: the first worker dumps it uncompressed; the client keeps it for restarts, gzips it
+  with `CompressionStream` and stores it in Cache Storage `sql-atlas:v1:engine` under a synthetic
+  key `/sql-atlas-engine/datadir-pglite-<version>.tar.gz` (other versions are deleted). If a
+  cached dump fails to boot, it is dropped and the worker runs initdb.
+- Requests are queued one at a time. Only `run` has a deadline (3 s). On timeout or a worker
+  crash, the client terminates the worker and boots a replacement right away, then reloads the
+  current problem's tests. The chip's `data-boot` attribute says how the engine started
+  (`initdb` / `cache` / `restart`); the e2e tests check it.
+- The worker bundle also gets its own copies of the engine files (PGlite's `new URL(…)`
+  references), ≈ 16 MB extra on Pages. Browsers never download them, because the client passes
+  the compiled modules in.
+
 ## 4. Problem format: Decided (built in chunk 2)
 
 ```

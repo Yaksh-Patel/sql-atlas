@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { PREFS_KEY, STORAGE_PREFIX, readPrefs, writePrefs } from './prefs';
+import { EDITOR_FONT, PREFS_KEY, STORAGE_PREFIX, editorFontSize, readPrefs, writePrefs } from './prefs';
 
 class MemoryStorage {
 	#data = new Map<string, string>();
@@ -39,5 +39,13 @@ describe('prefs', () => {
 		expect(readPrefs()).toEqual({ theme: 'dark' });
 		localStorage.setItem(PREFS_KEY, '{not json');
 		expect(readPrefs()).toEqual({});
+	});
+
+	it('accepts only whole editor font sizes in range', () => {
+		expect(editorFontSize({})).toBe(EDITOR_FONT.default);
+		expect(editorFontSize({ editorFontSize: 16 })).toBe(16);
+		expect(editorFontSize({ editorFontSize: EDITOR_FONT.max + 1 })).toBe(EDITOR_FONT.default);
+		expect(editorFontSize({ editorFontSize: 13.5 })).toBe(EDITOR_FONT.default);
+		expect(editorFontSize({ editorFontSize: '18' as unknown as number })).toBe(EDITOR_FONT.default);
 	});
 });

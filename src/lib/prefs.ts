@@ -21,6 +21,18 @@ export interface Prefs {
 		/** Focus mode: left pane hidden. */
 		focus?: boolean;
 	};
+	/** Editor font size in px (EDITOR_FONT.min–max). */
+	editorFontSize?: number;
+}
+
+export const EDITOR_FONT = { min: 11, max: 22, default: 14 } as const;
+
+/** The saved editor font size, or the default when it is missing or out of range. */
+export function editorFontSize(prefs: Prefs): number {
+	const v = prefs.editorFontSize;
+	return typeof v === 'number' && Number.isInteger(v) && v >= EDITOR_FONT.min && v <= EDITOR_FONT.max
+		? v
+		: EDITOR_FONT.default;
 }
 
 export function readPrefs(): Prefs {

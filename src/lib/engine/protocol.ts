@@ -1,0 +1,63 @@
+/**
+ * Messages between the main thread (engine/client.ts) and the engine worker (engine/worker.ts).
+ * Every request carries an id; the worker answers each with exactly one Response.
+ */
+import type { ResultSet } from './session';
+
+export interface InitRequest {
+	type: 'init';
+	/** pglite.wasm, compiled once on the main thread and reused by every worker. */
+	wasmModule: WebAssembly.Module;
+	/** initdb.wasm, compiled likewise; PGlite only runs it when there is no data directory. */
+	initdbModule: WebAssembly.Module;
+	/** pglite.data (Postgres share files). */
+	fsBundle: Blob;
+	/** A clean data directory dumped by an earlier worker; absent on the very first boot. */
+	dataDir?: Blob;
+}
+
+export interface LoadRequest {
+	type: 'load';
+	schemaSql: string;
+	/** Each test's INSERTs, loaded into schemas t0…tN-1 after the schema SQL. */
+	tests: string[];
+}
+
+export interface RunRequest {
+	type: 'run';
+	/** Index into the loaded tests (0 = the sample). */
+	test: number;
+	sql: string;
+}
+
+export type Request = InitRequest | LoadRequest | RunRequest;
+
+export interface InitResult {
+	/** Set on a first boot: the clean data directory, dumped before any test was loaded. */
+	dataDir?: Blob;
+	version: string;
+}
+export interface RunResult {
+	result: ResultSet;
+	/** Time spent in the worker, in ms. */
+	ms: number;
+}
+
+export type ResultFor<R extends Request> = R extends InitRequest
+	? InitResult
+	: R extends RunRequest
+		? RunResult
+		: null;
+
+export interface WireError {
+	message: string;
+	/** 1-based character offset into the user's SQL. */
+	position: number | null;
+	code: string | null;
+	/** True for errors in the user's SQL (QueryError); false for engine failures. */
+	query: boolean;
+}
+
+export type Response =
+	| { id: number; ok: true; result: unknown }
+	| { id: number; ok: false; error: WireError };

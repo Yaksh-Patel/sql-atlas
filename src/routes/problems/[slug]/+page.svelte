@@ -3,11 +3,16 @@
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import DesktopNotice from '#lib/components/DesktopNotice.svelte';
+	import EngineChip from '#lib/components/EngineChip.svelte';
+	import RunOutput from '#lib/components/RunOutput.svelte';
+	import SqlEditor from '#lib/components/SqlEditor.svelte';
+	import { engine, type RunOutcome } from '#lib/engine/client.svelte.js';
+	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
 	import SchemaCard from '#lib/components/SchemaCard.svelte';
 	import Splitter from '#lib/components/Splitter.svelte';
 	import { ms } from '#lib/motion.js';
-	import { readPrefs, writePrefs } from '#lib/prefs.js';
+	import { EDITOR_FONT, editorFontSize, readPrefs, writePrefs } from '#lib/prefs.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -74,7 +79,19 @@
 		leftFrac = frac(saved?.left, DEFAULT_LEFT);
 		editorFrac = frac(saved?.editor, DEFAULT_EDITOR);
 		focus = saved?.focus === true;
-		return () => clearTimeout(saveTimer);
+		fontSize = editorFontSize(readPrefs());
+		mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+		// Same query as the CSS below: narrow or touch-only screens get the notice, not the
+		// workspace, so they must not download and boot a ~400 MB engine.
+		const narrow = matchMedia('(max-width: 1023.98px), (hover: none) and (pointer: coarse)');
+		const sync = () => (desktop = !narrow.matches);
+		sync();
+		narrow.addEventListener('change', sync);
+		return () => {
+			narrow.removeEventListener('change', sync);
+			clearTimeout(saveTimer);
+			clearTimeout(resetTimer);
+		};
 	});
 
 	// ---- Left pane tabs ----
@@ -114,7 +131,89 @@
 		}
 	});
 
-	const lines = $derived(p.starter.replace(/\n$/, '').split('\n'));
+	// ---- Editor and Run ----
+	let editor: SqlEditor | undefined = $state();
+	let fontSize = $state<number>(EDITOR_FONT.default);
+	let mac = $state(true);
+	let running = $state(false);
+	let outcome: RunOutcome | null = $state(null);
+	let match: CompareResult | null = $state(null);
+	let confirmReset = $state(false);
+	let resetTimer: ReturnType<typeof setTimeout> | undefined;
+
+	let desktop = $state(false);
+
+	// Start the engine as soon as the workspace shows (the user reads the problem meanwhile),
+	// and load this problem's test datasets into it, again whenever the problem changes.
+	$effect(() => {
+		if (!desktop) return;
+		engine.start();
+		engine.use({ slug: p.meta.slug, schemaSql: p.schemaSql, tests: p.tests.map((t) => t.setupSql) });
+	});
+
+	// A new problem starts with a clean output pane.
+	let outputSlug = '';
+	$effect.pre(() => {
+		if (m.slug !== outputSlug) {
+			outputSlug = m.slug;
+			outcome = null;
+			match = null;
+			confirmReset = false;
+		}
+	});
+
+	const waiting = $derived.by(() => {
+		if (!running) return null;
+		const s = engine.status;
+		if (s.state === 'downloading')
+			return `Waiting for PostgreSQL to load (${s.total ? Math.floor((s.loaded / s.total) * 100) : 0}%)…`;
+		if (s.state === 'idle' || s.state === 'starting') return 'Waiting for PostgreSQL to start…';
+		if (s.state === 'restarting') return 'Waiting for PostgreSQL to restart…';
+		return null;
+	});
+
+	async function run() {
+		if (running || !editor) return;
+		const slug = m.slug;
+		const sql = editor.getDoc();
+		running = true;
+		editor.markError(null);
+		try {
+			const r = await engine.run(sql, 0);
+			if (slug !== m.slug) return; // moved to another problem meanwhile
+			outcome = r;
+			match =
+				r.kind === 'ok'
+					? compare(r.result, p.tests[0].expected, {
+							ordered: m.ordered,
+							compareColumnNames: m.compareColumnNames,
+							floatTolerance: m.floatTolerance
+						})
+					: null;
+			if (r.kind === 'error') editor.markError(r.line);
+		} finally {
+			running = false;
+		}
+	}
+
+	function resizeFont(delta: number) {
+		fontSize = Math.max(EDITOR_FONT.min, Math.min(EDITOR_FONT.max, fontSize + delta));
+		writePrefs({ editorFontSize: fontSize });
+	}
+
+	function reset() {
+		if (!confirmReset) {
+			confirmReset = true;
+			clearTimeout(resetTimer);
+			resetTimer = setTimeout(() => (confirmReset = false), 4000);
+			return;
+		}
+		clearTimeout(resetTimer);
+		confirmReset = false;
+		editor?.setDoc(p.starter);
+	}
+
+	const runKeys = $derived(mac ? '⌘↵' : 'Ctrl+↵');
 </script>
 
 <svelte:head>
@@ -285,8 +384,38 @@
 		>
 			<div class="editor" id="pane-editor">
 				<div class="toolbar">
-					<span class="lang">PostgreSQL</span>
-					<span class="soon">Editor coming soon</span>
+					<EngineChip status={engine.status} version={engine.version} source={engine.bootSource} />
+					<div class="tools">
+						<div class="font" role="group" aria-label="Editor font size">
+							<button
+								type="button"
+								class="icon"
+								title="Smaller text"
+								disabled={fontSize <= EDITOR_FONT.min}
+								onclick={() => resizeFont(-1)}
+								><span class="visually-hidden">Smaller text</span><span aria-hidden="true" class="a a--sm"
+									>A</span
+								></button
+							>
+							<span class="size" aria-live="polite">{fontSize}px</span>
+							<button
+								type="button"
+								class="icon"
+								title="Larger text"
+								disabled={fontSize >= EDITOR_FONT.max}
+								onclick={() => resizeFont(1)}
+								><span class="visually-hidden">Larger text</span><span aria-hidden="true" class="a">A</span
+								></button
+							>
+						</div>
+						<button
+							type="button"
+							class="btn btn--sm reset"
+							class:confirm={confirmReset}
+							title="Replace your query with the starter code"
+							onclick={reset}>{confirmReset ? 'Click again to reset' : 'Reset'}</button
+						>
+					</div>
 					<button
 						type="button"
 						class="icon"
@@ -306,10 +435,9 @@
 						{/if}
 					</button>
 				</div>
-				<!-- Placeholder: chunk 6 puts CodeMirror here. -->
-				<pre class="code" aria-label="Starter code"><span class="gutter" aria-hidden="true"
-						>{#each lines as _, i (i)}<span>{i + 1}</span>{/each}</span
-					><code>{p.starter}</code></pre>
+				{#key m.slug}
+					<SqlEditor bind:this={editor} doc={p.starter} tables={p.tables} {fontSize} onrun={run} />
+				{/key}
 			</div>
 
 			<Splitter
@@ -326,15 +454,34 @@
 			<div class="results">
 				<div class="toolbar">
 					<span class="rtab on">Output</span>
-					<span class="rtab">Test results</span>
+					<span class="rtab" title="Arrives with Submit">Test results</span>
 				</div>
-				<div class="out">
-					<p class="empty">Run your query to see its output here.</p>
+				<div class="out" aria-live="polite" aria-busy={running}>
+					{#if outcome || waiting}
+						<RunOutput {outcome} {match} {waiting} />
+					{:else}
+						<p class="empty">
+							Run your query to see its output here. Run uses the example's data; Submit will check
+							every hidden test.
+						</p>
+					{/if}
 				</div>
 				<div class="actions">
-					<span class="kbd-hint">Running queries arrives with the editor.</span>
-					<button type="button" class="btn btn--sm" disabled>Run</button>
-					<button type="button" class="btn btn--sm btn--primary" disabled>Submit</button>
+					<span class="kbd-hint"><kbd>{runKeys}</kbd> runs on the example</span>
+					<button
+						type="button"
+						class="btn btn--sm run"
+						class:busy={running}
+						aria-keyshortcuts={mac ? 'Meta+Enter' : 'Control+Enter'}
+						aria-disabled={running}
+						onclick={run}
+					>
+						{#if running}<span class="spin" aria-hidden="true"></span>{/if}
+						Run
+					</button>
+					<button type="button" class="btn btn--sm btn--primary" disabled title="Submit is coming soon"
+						>Submit</button
+					>
 				</div>
 			</div>
 		</section>
@@ -624,25 +771,48 @@
 		border-bottom: 1px solid var(--border);
 		flex: none;
 	}
-	.lang {
-		font-family: var(--font-mono);
-		font-size: 0.76rem;
-		font-weight: 500;
-		color: var(--text-muted);
+	.tools {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-left: auto;
 	}
-	.soon {
-		padding: 1px 8px;
-		border-radius: 999px;
-		background: var(--bg-alt);
+	.font {
+		display: flex;
+		align-items: center;
+	}
+	.font .icon {
+		margin-left: 0;
+	}
+	.icon:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.a {
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+		font-weight: 600;
+		line-height: 1;
+	}
+	.a--sm {
 		font-size: 0.72rem;
-		color: var(--text-muted);
+	}
+	.size {
+		min-width: 34px;
+		text-align: center;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		color: var(--text-faint);
+	}
+	.reset.confirm {
+		border-color: var(--fail);
+		color: var(--fail);
 	}
 	.icon {
 		display: grid;
 		place-items: center;
 		width: 30px;
 		height: 30px;
-		margin-left: auto;
 		border: 1px solid transparent;
 		border-radius: var(--radius-sm);
 		background: none;
@@ -653,31 +823,6 @@
 	.icon[aria-pressed='true'] {
 		border-color: var(--border);
 		color: var(--accent);
-	}
-	.code {
-		flex: 1;
-		min-height: 0;
-		display: flex;
-		gap: 14px;
-		margin: 0;
-		padding: 12px 0;
-		overflow: auto;
-		background: var(--code-bg);
-		font-size: 0.86rem;
-		line-height: 1.6;
-	}
-	.gutter {
-		display: flex;
-		flex-direction: column;
-		min-width: 40px;
-		padding-right: 4px;
-		text-align: right;
-		color: var(--text-faint);
-		user-select: none;
-	}
-	.code code {
-		color: var(--syn-comment);
-		font-style: italic;
 	}
 	.rtab {
 		position: relative;
@@ -725,6 +870,40 @@
 		margin-right: auto;
 		font-size: 0.78rem;
 		color: var(--text-faint);
+	}
+	kbd {
+		padding: 1px 6px;
+		border: 1px solid var(--border);
+		border-bottom-width: 2px;
+		border-radius: 4px;
+		background: var(--surface-2);
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--text-muted);
+	}
+	.run {
+		min-width: 76px;
+	}
+	.run.busy {
+		cursor: progress;
+	}
+	.spin {
+		width: 12px;
+		height: 12px;
+		border: 2px solid currentColor;
+		border-right-color: transparent;
+		border-radius: 50%;
+		animation: spin 0.7s linear infinite;
+	}
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.spin {
+			animation-duration: 2s;
+		}
 	}
 	.actions .btn:disabled {
 		opacity: 0.5;
