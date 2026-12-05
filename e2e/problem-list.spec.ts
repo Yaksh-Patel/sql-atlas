@@ -103,3 +103,18 @@ test('unknown query values are ignored', async ({ page }) => {
 	await expect(rows(page)).toHaveCount(index.problems.length);
 	await expect(page.getByRole('button', { name: 'Clear all' })).toHaveCount(0);
 });
+
+test('data requests are tied to the build, so a stale cached copy is never used', async ({ page }) => {
+	// A browser that visited before a deploy may hold the old index.json in its HTTP cache
+	// (Pages: max-age=600). Simulate that copy at the plain URL; the site must not ask for it.
+	let plain = 0;
+	await page.route(/\/data\/index\.json$/, (route) => {
+		plain++;
+		return route.fulfill({ json: { ...index, dataVersion: 0 } });
+	});
+	await page.goto('');
+	await page.getByRole('link', { name: 'Browse problems' }).click();
+	await expect(page.locator('section[data-ready]')).toBeVisible();
+	await expect(rows(page)).toHaveCount(index.problems.length);
+	expect(plain).toBe(0);
+});

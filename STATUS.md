@@ -40,6 +40,17 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 
 ## Log
 
+### 2026-12-05: Fix: problem list broke for browsers with a cached old index.json
+- Yaksh saw "Browse problems" fail after the chunk 5 deploy. Cause: Pages serves `data/*.json`
+  with `max-age=600`; a browser that visited before the deploy reused the cached version-1
+  `index.json` on a client-side navigation, and the new code's `DATA_VERSION` check (now 2)
+  threw a 500. Reproduced against the live site by serving a v1 copy.
+- Fix: `load.ts` adds `?v=<build version>` (`version` from `$app/env`, Kit 3's name for
+  `$app/environment`) to every data URL, so each deploy asks for fresh files. Prerendering
+  ignores the query. Regression test in `e2e/problem-list.spec.ts`.
+- Old tabs (old code, new data) were already covered: SvelteKit reloads when a navigation fails
+  and `updated.check()` finds a new version.
+
 ### 2026-12-05: Chunk 5, workspace layout + left pane
 - Build: columns carry `pk` and `ref` (from `pg_constraint`); new `sampleTables` (test 01's rows
   per table, insertion order, as text). `DATA_VERSION` 1 → 2. `load.ts` now has `loadProblem`.
