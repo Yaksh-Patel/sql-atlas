@@ -192,7 +192,7 @@ checks that the browser stops at the same first failing test as the build's trap
   happen, grading has to move to a server (Phase 3, not planned).
 - "Runtime" shown is browser time, useful only as a rough signal; no percentile rankings.
 
-## 7. Progress storage (no sign-in): Proposed (built in chunk 8)
+## 7. Progress storage (no sign-in): Decided (built in chunk 8)
 
 All access goes through one interface so cloud sync can slot in later:
 
@@ -201,11 +201,13 @@ interface ProgressStore {
   get(slug): ProblemProgress | undefined
   all(): Record<string, ProblemProgress>
   recordRun(slug, code): void
-  recordSubmit(slug, code, verdict): void      // sets attempted / solved
+  recordSubmit(slug, code, verdict, detail?): void  // sets attempted / solved; adds to history
+  submissions(slug): Submission[]              // newest first, last 20
   saveDraft(slug, code): void                  // debounced by caller
+  clearDraft(slug): void                       // editor back to the starter code
   getDraft(slug): string | undefined
   export(): ProgressFile
-  import(file: ProgressFile): MergeReport
+  import(file: unknown): MergeReport           // validates; throws ProgressFileError
   subscribe(cb): Unsubscribe                   // UI reactivity + cross-tab sync
 }
 ```
@@ -215,20 +217,38 @@ interface ProgressStore {
   `sql-atlas:v1:draft:<slug>` (one key per draft so typing doesn't rewrite the whole blob),
   `sql-atlas:v1:subs:<slug>` (last 20 submissions), `sql-atlas:v1:prefs` (theme, pane sizes, font size,
   last filters).
-- **Now (chunk 4)**: the interface is `src/lib/progress/types.ts`; pages import the one store from
-  `src/lib/progress/index.ts`, which is an in-memory stub (`memory.ts`) until chunk 8 swaps in
-  localStorage. The stub's `import()` throws. Never rename the prefix after launch; it would orphan everyone's progress.
+- **As built (chunk 8)**: interface `src/lib/progress/types.ts`; pages import the one store from
+  `src/lib/progress/index.ts` = `createLocalStore` (`local.ts`). Pure rules (cleaning untrusted
+  data, migrations, merge) are in `merge.ts`; transfer links in `transfer.ts`. The progress blob
+  is `{ version, progress }`; drafts are `{ code, savedAt }`. Without usable storage (blocked,
+  prerendering) the store runs on an in-memory `Storage`; a refused write (quota) lasts for the
+  page. Pages read progress only after mount, so prerendered HTML and hydration agree. Never
+  rename the prefix after launch; it would orphan everyone's progress.
 - **Why namespacing matters**: `yaksh-patel.github.io/sql-atlas` shares an origin, and so a
   `localStorage`, with the personal site and ML Atlas.
-- **Cross-tab**: listen to the `storage` event so two open tabs agree.
-- **Durability**: call `navigator.storage.persist()` after the first solve (Chrome/Firefox may
-  grant it). Safari can delete script-written storage for a site not visited in 7 days (installed
+- **Cross-tab**: listen to the `storage` event so two open tabs agree (the progress cache is
+  dropped on a change to `sql-atlas:v1:progress`; any `sql-atlas:v1:` change notifies subscribers).
+- **Drafts**: the workspace saves 400 ms after the last keystroke, and flushes at once on leaving
+  the problem or the page (`pagehide`). Back at the starter code (e.g. Reset) clears the draft.
+- **Export / import / transfer**: `/progress` downloads `sql-atlas-progress-YYYY-MM-DD.json`
+  (progress, drafts, submissions), imports a file (merge + report; ≤ 5 MB; bad entries skipped,
+  not fatal), and copies a transfer link `<site>/progress/#import=1<base64url(deflate-raw(JSON))>`
+  (progress + drafts, no history; ~0.5 KB for one problem). Opening a link drops the hash at once
+  and asks before importing. The leading `1` is the link format. Chunk 13 forwards to this URL.
+- **Durability**: `navigator.storage.persist()` is called when a problem becomes solved (unless
+  already persisted). Chrome decides silently; Firefox shows a permission prompt. Safari can delete script-written storage for a site not visited in 7 days (installed
   home-screen web apps are exempt), which is why export/import and the transfer link exist.
 - **ProblemProgress**: `{ status: 'attempted'|'solved', firstSolvedAt?, lastAttemptAt,
   runs, submits, bestCode? }`.
 - **Merge rule** (used by import now and by sync later): solved beats attempted; earliest
   `firstSolvedAt`; latest `lastAttemptAt`; counters take the max; drafts keep the newer one.
-- **Schema migrations**: a `version` field and a `migrate()` step on load; never silently drop data.
+- **Merge, as built**: best code comes from the side that attempted more recently; submission
+  histories union by (time, code) and keep the newest 20. The report counts problems added /
+  updated / unchanged, drafts taken and submissions added.
+- **Schema migrations**: a `version` field and `migrate()` (a `MIGRATIONS[n]: vn → vn+1` chain,
+  none yet). Never silently drop data: when a load had to repair, migrate or discard anything, or
+  found a newer build's data, the raw text is first copied to `sql-atlas:v1:progress:backup:<time>`
+  and the cleaned version written back. Imported files from a newer version are refused.
 
 ## 8. Deploy: Decided (built in chunk 3)
 

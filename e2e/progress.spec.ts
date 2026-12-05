@@ -1,0 +1,188 @@
+// Chunk 8: progress survives reloads, drafts restore, and export / import / transfer link
+// move progress between browsers. Each test gets a fresh browser context (empty storage).
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import type { CompiledProblem, ProblemIndex } from '../src/lib/problems/types';
+
+test.describe.configure({ timeout: 90_000 });
+
+const index = JSON.parse(readFileSync('static/data/index.json', 'utf8')) as ProblemIndex;
+const [first, second] = [...index.problems].sort((a, b) => a.id - b.id);
+const compiled = (slug: string) =>
+	JSON.parse(readFileSync(`static/data/problems/${slug}.json`, 'utf8')) as CompiledProblem;
+
+async function open(page: Page, slug: string) {
+	await page.goto(`problems/${slug}/`);
+	await expect(page.locator('.cm-content')).toBeVisible();
+	await expect(page.locator('[data-engine]')).toHaveAttribute('data-engine', 'ready', { timeout: 60_000 });
+}
+
+async function type(page: Page, sql: string) {
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.insertText(sql);
+}
+
+async function solve(page: Page, slug: string) {
+	await open(page, slug);
+	await type(page, compiled(slug).solution);
+	await page.keyboard.press('ControlOrMeta+Shift+Enter');
+	await expect(page.locator('[data-verdict="accepted"]')).toBeVisible({ timeout: 20_000 });
+}
+
+/** The status cell of a problem's row in the list. */
+const statusCell = (page: Page, title: string) =>
+	page.locator('.body [role="row"]').filter({ hasText: title }).locator('.c-st');
+
+const storageKeys = (page: Page) => page.evaluate(() => Object.keys(localStorage).sort());
+
+test('a solve survives a reload, in the workspace and the list', async ({ page }) => {
+	await solve(page, first.slug);
+	await expect(page.locator('[data-status]')).toHaveAttribute('data-status', 'solved');
+
+	await page.reload();
+	await expect(page.locator('[data-status]')).toHaveAttribute('data-status', 'solved');
+
+	await page.goto('problems/');
+	await expect(statusCell(page, first.title)).toHaveClass(/st--solved/);
+	await expect(page.locator('.summary .big')).toHaveText('1');
+
+	// Status filter.
+	await page.goto('problems/?status=solved');
+	await expect(page.locator('.body [role="row"]')).toHaveCount(1);
+
+	// Every key is namespaced.
+	for (const k of await storageKeys(page)) expect(k).toMatch(/^sql-atlas:v1:/);
+});
+
+test('a wrong submission marks the problem attempted', async ({ page }) => {
+	await open(page, second.slug);
+	await type(page, 'SELECT 1');
+	await page.keyboard.press('ControlOrMeta+Shift+Enter');
+	await expect(page.locator('[data-verdict]')).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('[data-status]')).toHaveAttribute('data-status', 'attempted');
+	await page.goto('problems/');
+	await expect(statusCell(page, second.title)).toHaveClass(/st--attempted/);
+});
+
+test('a draft is restored after a reload, and Reset clears it', async ({ page }) => {
+	const draft = 'SELECT 42 AS answer -- my draft';
+	await open(page, first.slug);
+	await type(page, draft);
+	await expect
+		.poll(() => page.evaluate((s) => localStorage.getItem(`sql-atlas:v1:draft:${s}`), first.slug))
+		.toContain('my draft');
+
+	await page.reload();
+	await expect(page.locator('.cm-content')).toContainText(draft);
+
+	// Another problem keeps its own starter code.
+	await page.goto(`problems/${second.slug}/`);
+	await expect(page.locator('.cm-content')).not.toContainText('my draft');
+
+	await page.goto(`problems/${first.slug}/`);
+	await expect(page.locator('.cm-content')).toContainText(draft);
+	const reset = page.getByRole('button', { name: 'Reset' });
+	await reset.click();
+	await page.getByRole('button', { name: 'Click again to reset' }).click();
+	await expect
+		.poll(() => page.evaluate((s) => localStorage.getItem(`sql-atlas:v1:draft:${s}`), first.slug))
+		.toBeNull();
+	await page.reload();
+	await expect(page.locator('.cm-content')).not.toContainText('my draft');
+});
+
+test('a draft typed just before leaving is not lost', async ({ page }) => {
+	await open(page, first.slug);
+	await type(page, 'SELECT 7 -- quick');
+	await page.goto('problems/'); // within the debounce
+	await page.goto(`problems/${first.slug}/`);
+	await expect(page.locator('.cm-content')).toContainText('SELECT 7 -- quick');
+});
+
+test('export, clear storage, import: progress and drafts come back', async ({ page }) => {
+	await solve(page, first.slug);
+	await page.goto(`problems/${second.slug}/`);
+	await type(page, 'SELECT 3 -- unfinished');
+	await page.goto('progress/');
+	await expect(page.locator('[data-totals]')).toContainText('1 solved');
+
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: 'Export progress' }).click()
+	]);
+	expect(download.suggestedFilename()).toMatch(/^sql-atlas-progress-\d{4}-\d{2}-\d{2}\.json$/);
+	const path = await download.path();
+	const file = JSON.parse(readFileSync(path, 'utf8'));
+	expect(file).toMatchObject({ app: 'sql-atlas', version: 1 });
+	expect(file.progress[first.slug].status).toBe('solved');
+
+	await page.evaluate(() => localStorage.clear());
+	await page.reload();
+	await expect(page.locator('[data-totals]')).toContainText('0 solved');
+
+	await page.locator('input[type="file"]').setInputFiles(path);
+	await expect(page.locator('[data-note="ok"]')).toContainText('Imported 1 new problem');
+	await expect(page.locator('[data-totals]')).toContainText('1 solved');
+
+	// Importing the same file again changes nothing.
+	await page.locator('input[type="file"]').setInputFiles(path);
+	await expect(page.locator('[data-note="ok"]')).toContainText('Nothing new');
+
+	await page.goto('problems/');
+	await expect(statusCell(page, first.title)).toHaveClass(/st--solved/);
+	await page.goto(`problems/${second.slug}/`);
+	await expect(page.locator('.cm-content')).toContainText('SELECT 3 -- unfinished');
+});
+
+test('a file that is not ours is refused with a message', async ({ page }) => {
+	await page.goto('progress/');
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'other.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify({ hello: 'world' }))
+	});
+	await expect(page.getByRole('alert')).toContainText("isn't a SQL Atlas progress file");
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'notes.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from('not json at all')
+	});
+	await expect(page.getByRole('alert')).toContainText('notes.json');
+});
+
+test('a transfer link moves progress to another browser after a confirm', async ({ page, browser }) => {
+	await solve(page, first.slug);
+	await page.goto('progress/');
+	await page.getByRole('button', { name: 'Copy transfer link' }).click();
+	const link = await page.getByRole('textbox').inputValue();
+	expect(link).toMatch(/\/progress\/#import=1[A-Za-z0-9_-]+$/);
+
+	const other = await browser.newContext();
+	const tab = await other.newPage();
+	await tab.goto(link);
+	const confirm = tab.getByRole('region', { name: 'Import from a transfer link?' });
+	await expect(confirm).toContainText('1 problem (1 solved)');
+	await expect(tab).toHaveURL(/\/progress\/$/); // the hash is dropped at once
+	await confirm.getByRole('button', { name: 'Import' }).click();
+	await expect(tab.locator('[data-note="ok"]')).toContainText('Imported 1 new problem');
+	await expect(tab.locator('[data-totals]')).toContainText('1 solved');
+	await other.close();
+});
+
+test('a damaged transfer link says so and imports nothing', async ({ page }) => {
+	await page.goto('progress/#import=1abc');
+	await expect(page.getByRole('alert')).toContainText('transfer link');
+	await expect(page.locator('[data-totals]')).toContainText('0 solved');
+});
+
+test('two open tabs agree', async ({ context }) => {
+	const list = await context.newPage();
+	await list.goto('problems/');
+	await expect(statusCell(list, first.title)).not.toHaveClass(/st--solved/);
+
+	const work = await context.newPage();
+	await solve(work, first.slug);
+	await expect(statusCell(list, first.title)).toHaveClass(/st--solved/);
+	await expect(list.locator('.summary .big')).toHaveText('1');
+});

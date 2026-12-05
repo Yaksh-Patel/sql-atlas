@@ -32,7 +32,8 @@ browser, so the two can never disagree on dialect.
 - **CodeMirror 6** + `@codemirror/lang-sql` (PostgreSQL dialect, schema-aware autocomplete).
 - Tests: **Vitest** (grader, store, build pipeline, filters) and **Playwright** (`e2e/`, in the
   installed Google Chrome).
-- Progress: pages import `progress` from `src/lib/progress/index.ts` (in-memory stub until chunk 8).
+- Progress: pages import `progress` from `src/lib/progress/index.ts` (localStorage store, `local.ts`;
+  rules in `merge.ts`). Read it only after mount (prerendered HTML has no progress).
 - Theme: copied from yaksh-patel.github.io / ML Atlas. Tokens in `src/lib/styles/tokens.css`
   (contrast-tested); rules in `docs/DESIGN.md`.
 

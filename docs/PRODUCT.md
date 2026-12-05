@@ -155,6 +155,11 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
 - **Export progress** (downloads a JSON file) and **Import** (merges; solved always wins).
 - **Copy transfer link**: progress compressed into a URL; open it on another device to import.
 - Reset all progress (typed confirm).
+- *As built (chunk 8):* the storage note, solved/attempted totals and three cards: Export
+  progress, Import a file (the report says what was added, updated or already up to date) and
+  Copy transfer link (also shown in a box to copy by hand). Opening a transfer link shows "Import
+  from a transfer link?" with what it carries, Import / Not now. The workspace bar shows
+  ✓ Solved or ◐ Attempted after the difficulty. Rings, categories, activity and reset: chunk 9.
 - A note in plain words: "Progress is saved in this browser only. Clearing site data, private
   windows, or (on Safari) not visiting for 7 days can erase it. Export to keep a copy."
 

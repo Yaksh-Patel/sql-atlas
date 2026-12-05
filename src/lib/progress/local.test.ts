@@ -1,0 +1,225 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+	BACKUP_PREFIX,
+	MemoryStorage,
+	PROGRESS_KEY,
+	createLocalStore,
+	createMemoryStore,
+	draftKey,
+	subsKey
+} from './local';
+import { ProgressFileError, SUBMISSIONS_KEPT } from './merge';
+import { decodeTransfer, encodeTransfer, transferPayload } from './transfer';
+
+const at = (n: number) => new Date(Date.UTC(2026, 11, 1, 0, 0, n)).toISOString();
+
+function setup(storage: Storage = new MemoryStorage()) {
+	let t = 0;
+	const events = new EventTarget();
+	const persist = vi.fn();
+	const store = createLocalStore({ storage: () => storage, now: () => at(++t), persist, events });
+	return { store, storage, events, persist };
+}
+
+describe('local progress store', () => {
+	it('records attempts and solves and notifies subscribers', () => {
+		const store = createMemoryStore((() => {
+			let t = 0;
+			return () => at(++t);
+		})());
+		let calls = 0;
+		const off = store.subscribe(() => calls++);
+		store.recordRun('x', 'SELECT 1');
+		store.recordSubmit('x', 'SELECT 1', 'wrong');
+		expect(store.get('x')).toMatchObject({ status: 'attempted', runs: 1, submits: 1 });
+		store.recordSubmit('x', 'SELECT 2', 'accepted');
+		store.recordSubmit('x', 'SELECT 3', 'wrong');
+		expect(store.get('x')).toMatchObject({
+			status: 'solved',
+			firstSolvedAt: at(3),
+			lastAttemptAt: at(4),
+			bestCode: 'SELECT 2'
+		});
+		off();
+		store.recordRun('x', '');
+		expect(calls).toBe(4);
+	});
+
+	it('writes namespaced, versioned keys that a fresh store reads back', () => {
+		const { store, storage } = setup();
+		store.recordSubmit('a', 'SELECT 1', 'accepted', { passed: 3, total: 3, ms: 12 });
+		store.saveDraft('a', 'SELECT 2');
+		expect(JSON.parse(storage.getItem(PROGRESS_KEY)!)).toMatchObject({
+			version: 1,
+			progress: { a: { status: 'solved' } }
+		});
+		expect(storage.getItem(draftKey('a'))).not.toBeNull();
+		expect(storage.getItem(subsKey('a'))).not.toBeNull();
+		for (let i = 0; i < storage.length; i++) expect(storage.key(i)).toMatch(/^sql-atlas:v1:/);
+
+		const again = setup(storage).store;
+		expect(again.get('a')?.status).toBe('solved');
+		expect(again.getDraft('a')).toBe('SELECT 2');
+		expect(again.submissions('a')[0]).toMatchObject({ verdict: 'accepted', passed: 3, total: 3, ms: 12 });
+	});
+
+	it(`keeps the last ${SUBMISSIONS_KEPT} submissions, newest first`, () => {
+		const { store } = setup();
+		for (let i = 0; i < SUBMISSIONS_KEPT + 5; i++) store.recordSubmit('a', `SELECT ${i}`, 'wrong', { passed: 1, total: 4 });
+		const list = store.submissions('a');
+		expect(list).toHaveLength(SUBMISSIONS_KEPT);
+		expect(list[0].code).toBe(`SELECT ${SUBMISSIONS_KEPT + 4}`);
+		expect(store.get('a')?.submits).toBe(SUBMISSIONS_KEPT + 5);
+	});
+
+	it('saves, replaces and clears drafts without touching progress', () => {
+		const { store, storage } = setup();
+		const calls = vi.fn();
+		store.subscribe(calls);
+		store.saveDraft('a', 'one');
+		store.saveDraft('a', 'two');
+		expect(store.getDraft('a')).toBe('two');
+		store.clearDraft('a');
+		expect(store.getDraft('a')).toBeUndefined();
+		expect(storage.getItem(PROGRESS_KEY)).toBeNull();
+		expect(calls).not.toHaveBeenCalled();
+	});
+
+	it('asks to persist storage only when a problem becomes solved', () => {
+		const { store, persist } = setup();
+		store.recordSubmit('a', 'x', 'wrong');
+		store.recordSubmit('a', 'x', 'accepted');
+		store.recordSubmit('a', 'x', 'accepted');
+		store.recordSubmit('b', 'x', 'accepted');
+		expect(persist).toHaveBeenCalledTimes(2);
+	});
+
+	it('picks up another tab’s changes from the storage event', () => {
+		const storage = new MemoryStorage();
+		const a = setup(storage);
+		const b = setup(storage);
+		const seen = vi.fn();
+		b.store.subscribe(seen);
+		expect(b.store.get('x')).toBeUndefined(); // b has now cached an empty map
+
+		a.store.recordSubmit('x', 'SELECT 1', 'accepted');
+		expect(b.store.get('x')).toBeUndefined(); // still cached
+		const ev = Object.assign(new Event('storage'), { key: PROGRESS_KEY, storageArea: storage });
+		b.events.dispatchEvent(ev);
+		expect(seen).toHaveBeenCalledTimes(1);
+		expect(b.store.get('x')?.status).toBe('solved');
+
+		// Other sites on the origin don't wake us.
+		b.events.dispatchEvent(Object.assign(new Event('storage'), { key: 'theme', storageArea: storage }));
+		expect(seen).toHaveBeenCalledTimes(1);
+	});
+
+	it('backs up damaged data before repairing it, and never loses it', () => {
+		const storage = new MemoryStorage();
+		const raw = JSON.stringify({ version: 1, progress: { a: { status: 'solved', lastAttemptAt: at(1), runs: 'x', submits: 1 } } });
+		storage.setItem(PROGRESS_KEY, raw);
+		const { store } = setup(storage);
+		expect(store.get('a')).toMatchObject({ status: 'solved', runs: 0, submits: 1 });
+		const backups = Array.from({ length: storage.length }, (_, i) => storage.key(i)!).filter((k) =>
+			k.startsWith(BACKUP_PREFIX)
+		);
+		expect(backups).toHaveLength(1);
+		expect(storage.getItem(backups[0])).toBe(raw);
+		// The repaired blob is written back, so the next visit doesn't back up again.
+		expect(JSON.parse(storage.getItem(PROGRESS_KEY)!).progress.a.runs).toBe(0);
+	});
+
+	it('backs up a newer build’s data rather than overwriting it unseen', () => {
+		const storage = new MemoryStorage();
+		const raw = JSON.stringify({ version: 2, progress: {}, newThing: [1] });
+		storage.setItem(PROGRESS_KEY, raw);
+		setup(storage).store.all();
+		const values = Array.from({ length: storage.length }, (_, i) => storage.getItem(storage.key(i)!));
+		expect(values).toContain(raw);
+	});
+
+	it('falls back to memory when storage is blocked', () => {
+		const store = createLocalStore({
+			storage: () => {
+				throw new DOMException('denied', 'SecurityError');
+			}
+		});
+		store.recordSubmit('a', 'x', 'accepted');
+		store.saveDraft('a', 'y');
+		expect(store.get('a')?.status).toBe('solved');
+		expect(store.getDraft('a')).toBe('y');
+	});
+
+	it('keeps working for the visit when writes fail (quota full)', () => {
+		const storage = new MemoryStorage();
+		const { store } = setup(storage);
+		store.all();
+		storage.setItem = () => {
+			throw new DOMException('full', 'QuotaExceededError');
+		};
+		store.recordSubmit('a', 'x', 'accepted');
+		expect(store.get('a')?.status).toBe('solved');
+	});
+});
+
+describe('export and import', () => {
+	it('round-trips everything through a file into an empty browser', () => {
+		const a = setup().store;
+		a.recordRun('one', 'x');
+		a.recordSubmit('one', 'SELECT 1', 'accepted', { passed: 2, total: 2, ms: 5 });
+		a.recordSubmit('two', 'SELECT 2', 'wrong', { passed: 1, total: 3 });
+		a.saveDraft('two', 'SELECT 3');
+		const file = JSON.parse(JSON.stringify(a.export()));
+
+		const b = setup().store;
+		const report = b.import(file);
+		expect(report).toEqual({ added: 2, updated: 0, unchanged: 0, drafts: 1, submissions: 2 });
+		expect(b.all()).toEqual(a.all());
+		expect(b.getDraft('two')).toBe('SELECT 3');
+		expect(b.submissions('one')).toEqual(a.submissions('one'));
+	});
+
+	it('merges into existing progress and reports a second import as unchanged', () => {
+		const a = setup().store;
+		a.recordSubmit('one', 'SELECT 1', 'accepted');
+		const b = setup().store;
+		b.recordRun('one', 'x');
+		b.recordRun('one', 'x');
+		const calls = vi.fn();
+		b.subscribe(calls);
+
+		expect(b.import(a.export())).toMatchObject({ added: 0, updated: 1 });
+		expect(b.get('one')).toMatchObject({ status: 'solved', runs: 2, submits: 1 });
+		expect(calls).toHaveBeenCalledTimes(1);
+		expect(b.import(a.export())).toMatchObject({ added: 0, updated: 0, unchanged: 1, submissions: 0 });
+	});
+
+	it('rejects a file that is not ours and changes nothing', () => {
+		const { store, storage } = setup();
+		expect(() => store.import({ app: 'other' })).toThrow(ProgressFileError);
+		expect(storage.length).toBe(0);
+	});
+
+	it('round-trips progress and drafts through a transfer link, without the history', async () => {
+		const a = setup().store;
+		a.recordSubmit('one', 'SELECT 1', 'accepted', { passed: 1, total: 1 });
+		a.saveDraft('one', 'SELECT 2 -- naïve ✓');
+		const payload = await encodeTransfer(a.export());
+		expect(payload).toMatch(/^1[A-Za-z0-9_-]+$/);
+		expect(transferPayload(`#import=${payload}`)).toBe(payload);
+
+		const b = setup().store;
+		const report = b.import(await decodeTransfer(payload));
+		expect(report).toMatchObject({ added: 1, drafts: 1, submissions: 0 });
+		expect(b.get('one')?.status).toBe('solved');
+		expect(b.getDraft('one')).toBe('SELECT 2 -- naïve ✓');
+	});
+
+	it('rejects a cut-off or tampered transfer link with a readable message', async () => {
+		const payload = await encodeTransfer(setup().store.export());
+		await expect(decodeTransfer(payload.slice(0, -4))).rejects.toThrow(/transfer link/);
+		await expect(decodeTransfer('2abc')).rejects.toThrow(/transfer link/);
+		await expect(decodeTransfer('1a b')).rejects.toThrow(/transfer link/);
+		expect(transferPayload('#other=1')).toBeNull();
+	});
+});

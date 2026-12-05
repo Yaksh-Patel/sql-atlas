@@ -39,7 +39,8 @@
 	let ready = $state(false);
 	// Rows stagger in on first paint only; after the first filter change they flip instead.
 	let changed = $state(false);
-	let prog = $state.raw(progress.all());
+	// This browser's progress, read once hydrated (the prerendered HTML has none).
+	let prog = $state.raw<ReturnType<typeof progress.all>>({});
 
 	const filters: FilterState = $derived(
 		ready ? parseQuery(page.url.searchParams, index) : EMPTY_FILTERS
@@ -96,6 +97,7 @@
 	}
 
 	onMount(() => {
+		prog = progress.all();
 		const off = progress.subscribe(() => (prog = progress.all()));
 		(async () => {
 			// A bare /problems reopens the last filtered view.

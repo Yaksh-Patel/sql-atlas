@@ -15,7 +15,6 @@ import {
 	type ProgressMap
 } from './filters';
 import type { Difficulty, ProblemIndex, ProblemMeta } from './problems/types';
-import { createMemoryStore } from './progress/memory';
 
 function meta(
 	id: number,
@@ -344,28 +343,5 @@ describe('solvedSummary', () => {
 				hard: { solved: 0, total: 3 }
 			}
 		});
-	});
-});
-
-describe('memory progress store', () => {
-	it('records attempts and solves and notifies subscribers', () => {
-		let t = 0;
-		const store = createMemoryStore({}, () => at(++t));
-		let calls = 0;
-		const off = store.subscribe(() => calls++);
-		store.recordRun('x', 'SELECT 1');
-		store.recordSubmit('x', 'SELECT 1', 'wrong');
-		expect(store.get('x')).toMatchObject({ status: 'attempted', runs: 1, submits: 1 });
-		store.recordSubmit('x', 'SELECT 2', 'accepted');
-		store.recordSubmit('x', 'SELECT 3', 'wrong');
-		expect(store.get('x')).toMatchObject({
-			status: 'solved',
-			firstSolvedAt: at(3),
-			lastAttemptAt: at(4),
-			bestCode: 'SELECT 2'
-		});
-		off();
-		store.recordRun('x', '');
-		expect(calls).toBe(4);
 	});
 });

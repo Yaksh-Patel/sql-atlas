@@ -92,12 +92,48 @@
 		const sync = () => (desktop = !narrow.matches);
 		sync();
 		narrow.addEventListener('change', sync);
+		mounted = true;
+		const off = progress.subscribe(() => progVersion++);
+		addEventListener('pagehide', flushDraft);
 		return () => {
 			narrow.removeEventListener('change', sync);
+			removeEventListener('pagehide', flushDraft);
+			off();
+			flushDraft();
 			clearTimeout(saveTimer);
 			clearTimeout(resetTimer);
 		};
 	});
+
+	// ---- Progress: status badge and drafts ----
+	// Read only after mount: the prerendered HTML knows nothing of this browser's progress.
+	let mounted = $state(false);
+	let progVersion = $state(0);
+	const status = $derived.by(() => {
+		void progVersion;
+		return mounted ? progress.get(m.slug)?.status : undefined;
+	});
+
+	/** The editor's text when the problem opens: this browser's draft, else the starter. */
+	const openingDoc = $derived(progress.getDraft(m.slug) ?? p.starter);
+
+	const DRAFT_DELAY = 400;
+	let draftTimer: ReturnType<typeof setTimeout> | undefined;
+	let pendingDraft: { slug: string; code: string; starter: string } | null = null;
+	function onEdit(code: string) {
+		pendingDraft = { slug: m.slug, code, starter: p.starter };
+		clearTimeout(draftTimer);
+		draftTimer = setTimeout(flushDraft, DRAFT_DELAY);
+	}
+	/** Saves the pending draft now (also on leaving the problem or the page). */
+	function flushDraft() {
+		clearTimeout(draftTimer);
+		if (!pendingDraft) return;
+		const { slug, code, starter } = pendingDraft;
+		pendingDraft = null;
+		if (code === starter) progress.clearDraft(slug);
+		else progress.saveDraft(slug, code);
+	}
 
 	// ---- Left pane tabs ----
 	const TABS = [
@@ -169,6 +205,7 @@
 	$effect.pre(() => {
 		if (m.slug !== outputSlug) {
 			outputSlug = m.slug;
+			flushDraft();
 			outcome = null;
 			match = null;
 			verdict = null;
@@ -247,8 +284,10 @@
 			if (slug !== m.slug) return;
 			verdict = v;
 			if (v.kind === 'error') editor.markError(v.line);
-			if (v.kind === 'accepted' || v.kind === 'wrong' || v.kind === 'error' || v.kind === 'timeout') {
-				progress.recordSubmit(slug, sql, v.kind);
+			if (v.kind === 'accepted') {
+				progress.recordSubmit(slug, sql, v.kind, { passed: v.total, total: v.total, ms: v.ms });
+			} else if (v.kind === 'wrong' || v.kind === 'error' || v.kind === 'timeout') {
+				progress.recordSubmit(slug, sql, v.kind, { passed: v.test, total: v.total });
 			}
 			if (v.kind === 'wrong' || v.kind === 'error') inputs = await loadInputs(slug, v.test);
 		} finally {
@@ -325,6 +364,12 @@
 			<span class="title">{m.title}</span>
 		</h1>
 		<span class="pill pill--{m.difficulty}">{m.difficulty}</span>
+		{#if status}
+			<span class="status status--{status}" data-status={status} in:fade={{ duration: ms(160) }}
+				><span aria-hidden="true">{status === 'solved' ? '✓' : '◐'}</span>
+				{status === 'solved' ? 'Solved' : 'Attempted'}</span
+			>
+		{/if}
 		<nav class="pn" aria-label="Neighbouring problems">
 			{#if data.prev}
 				<a class="btn btn--sm" href={problemHref(data.prev.slug)} title="{num(data.prev.id)} · {data.prev.title}"
@@ -522,9 +567,10 @@
 				{#key m.slug}
 					<SqlEditor
 						bind:this={editor}
-						doc={p.starter}
+						doc={openingDoc}
 						tables={p.tables}
 						{fontSize}
+						onchange={onEdit}
 						onrun={run}
 						onsubmit={submit}
 					/>
@@ -720,6 +766,18 @@
 	.bar .pill {
 		text-transform: capitalize;
 		flex: none;
+	}
+	.status {
+		flex: none;
+		font-size: 0.8rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.status--solved {
+		color: var(--pass);
+	}
+	.status--attempted {
+		color: var(--warn);
 	}
 	.pn {
 		display: flex;

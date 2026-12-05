@@ -1,27 +1,30 @@
 # Status
 
-**Current chunk:** 8, Local progress store. Read `docs/PLAN.md` → Chunk 8 and ARCHITECTURE §7
-(progress storage).
+**Current chunk:** 9, Hints, solution, submissions, home, progress page. Read `docs/PLAN.md` →
+Chunk 9 and PRODUCT (workspace left-pane tabs, home, `/progress`).
 
-**Where things stand (2026-12-05):** chunks 0–7 done. **Live at
+**Where things stand (2026-12-05):** chunks 0–8 done. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). The site shell exists: theme tokens (contrast-tested), self-hosted
-fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, a "coming soon"
-stub for Progress, the **problem list with filters** (chunk 4) and the **workspace layout** (chunk 5: problem bar,
-resizable panes, Description and Tables tabs, desktop notice) and the **editor + Run** (chunk 6:
-CodeMirror, the PGlite worker, Run on the sample with "matches the example") and **Submit**
-(chunk 7: all tests, first failure, verdict panel with the side-by-side diff). Runs and submits
-already call `progress.recordRun` / `recordSubmit`, but the store is still the in-memory stub,
-so nothing survives a reload until chunk 8. `npm run build` = problems + site; CI builds,
-tests and deploys on `main`. `npm test` = 202 tests green; `npm run check` clean;
-`npm run test:e2e` = 39 Playwright tests green (system Chrome; CI runs them too). Spike code in
-`spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
+fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, the **problem
+list with filters** (chunk 4), the **workspace layout** (chunk 5), **editor + Run** (chunk 6),
+**Submit** with verdicts and diff (chunk 7) and the **localStorage progress store** (chunk 8:
+statuses survive reloads, drafts restore, last 20 submissions per problem kept, cross-tab sync,
+backups before any repair; `/progress` has the storage note, totals, Export / Import / Copy
+transfer link). Chunk 9 builds the rest of `/progress` around those cards, and its Submissions
+tab reads `progress.submissions(slug)` (time, verdict, passed/total, ms). `npm run build` =
+problems + site; CI builds, tests and deploys on `main`. `npm test` = 246 tests green;
+`npm run check` clean; `npm run test:e2e` = 48 Playwright tests green (system Chrome; CI runs
+them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
+in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
 **Decided 2026-12-05 (Yaksh): Opus 5.5 for every chunk**; ignore the model tags in PLAN.
 
 **Decided 2026-12-05 (Yaksh): desktop only for now** (window ≥ 1024 px; phones get a notice).
 
-**Risks carried forward:** engine memory ~400 MB per tab (desktop Safari/Firefox check, chunk 11);
+**Risks carried forward:** Firefox shows a permission prompt for `navigator.storage.persist()`
+on the first solve (Chrome decides silently); check it in chunk 11 and drop the call on Firefox if
+it feels intrusive. Engine memory ~400 MB per tab (desktop Safari/Firefox check, chunk 11);
 engine download ≈ 5.3 MB gzipped from Pages on a first visit (now loaded on page open with a
 progress chip; the data dir is cached, the engine files rely on the HTTP cache, `max-age=600`).
 
@@ -41,6 +44,30 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 8, local progress store
+- `src/lib/progress/`: `local.ts` (`createLocalStore`: namespaced keys, versioned blob, one key
+  per draft and per submission history, last 20 submissions, `storage`-event sync, memory
+  fallback when storage is blocked, quota failures last for the page, `persist()` when a problem
+  becomes solved), `merge.ts` (pure: clean untrusted data, `migrate()` chain, merge rule,
+  `readProgressFile`), `transfer.ts` (deflate-raw + base64url hash, format prefix `1`). The
+  in-memory stub (`memory.ts`) is gone; `createMemoryStore` is the local store on a `MemoryStorage`.
+- Interface grew: `recordSubmit(…, detail)`, `submissions(slug)`, `clearDraft(slug)`,
+  `import(unknown)` (throws `ProgressFileError` with a readable message), `MergeReport` has
+  `drafts` and `submissions`. ARCHITECTURE §7 updated with the as-built details.
+- Never drops data: any load that repairs, migrates, discards or finds a newer build's blob first
+  copies the raw text to `sql-atlas:v1:progress:backup:<time>`.
+- UI: workspace restores the draft, saves 400 ms after typing and flushes on problem change /
+  `pagehide`; Reset (back to starter) clears it; ✓ Solved / ◐ Attempted in the problem bar.
+  List reads progress after mount (hydration-safe). `/progress` replaces the coming-soon stub
+  with the note, totals and the three back-up cards; a transfer link asks before importing.
+- Tests: `merge.test.ts` + `local.test.ts` (45; merge rule, migrations, backups, quota, blocked
+  storage, cross-tab, export/import and transfer round trips). `e2e/progress.spec.ts` (9): solve →
+  reload → solved (bar, list, Status filter, keys namespaced); wrong → attempted; draft restore,
+  Reset clears it; draft typed within the debounce survives navigation; export → clear → import
+  → restored (and a re-import says nothing new); foreign/non-JSON file refused; transfer link
+  into a fresh context with confirm; damaged link; two tabs agree.
+- Looked at `/progress`, the incoming-link panel and the bar badge in both themes; no console errors.
 
 ### 2026-12-05: Chunk 7, Submit, verdicts, diff
 - `src/lib/verdict.ts` (+11 tests): `submitAll` (tests in order through an injected `run(i)`,
