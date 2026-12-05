@@ -33,6 +33,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 7 | Submit, verdicts, diff view | sonnet (opus for diff UX) | |
 | 8 | Local progress store, export/import | sonnet | |
 | 9 | Hints, solution, submissions, home, progress page | sonnet | |
+| 9b | Editor upgrades (find/replace, multi-cursor, format, run selection, …) | | |
 | 10a–c | Content: ~40 problems in three batches | sonnet write, opus review | ✅ review each batch |
 | 11 | Polish: browsers, a11y, performance, SEO, motion | sonnet + opus design pass | ✅ final look |
 | 12 | Launch v1 | haiku/sonnet | ✅ go-live |
@@ -157,6 +158,53 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
   plain-words storage note.
 - **Done when:** all v1 pages exist and are reachable from the nav; Playwright smoke test of each.
 
+### Chunk 9b: Editor upgrades · added 2026-12-05 (Yaksh asked for VS Code-like editing)
+Already working (checked 2026-12-05 in Chrome, keep them working): auto-close `( [ { ' "`,
+wrap a selection in brackets/quotes, type over a closing bracket, Backspace deletes an empty
+pair, bracket match highlight, `⌘/` comment, Alt+↑/↓ move line, Shift+Alt+↑/↓ copy line,
+⌘⇧K delete line, ⌘[ / ⌘] and Tab / Shift+Tab indent, undo/redo, auto-indent on Enter,
+table/column/keyword completion, error-line marker, A−/A+ font size.
+
+**Tier 1: standard CodeMirror pieces, little code, do all of them**
+- **Find and replace** in the editor (`⌘F`, `⌘⌥F`; Enter / Shift+Enter next/previous, regex and
+  case toggles, go to line), themed with the tokens. Today `⌘F` opens the browser's find, which
+  misses lines CodeMirror hasn't drawn. (`@codemirror/search`)
+- **`⌘D` adds the next occurrence** of the selection; **`⌘⇧L` selects all occurrences**
+  (VS Code bindings). Today `⌘D` does nothing useful.
+- **Highlight other occurrences** of the selected word (`highlightSelectionMatches`).
+- **Multiple cursors**: Alt+click adds a cursor, `⌘⌥↑/↓` adds one above/below, Escape back to
+  one (`allowMultipleSelections`). Today the second cursor is refused.
+- **Column (box) selection** with Alt+drag (`rectangularSelection` + `crosshairCursor`).
+- **Drag-and-drop text** inside the editor with a drop cursor (`dropCursor`).
+
+**Tier 2: SQL-specific, more work**
+- **Format SQL**: a toolbar button and Shift+Alt+F (PostgreSQL dialect, e.g. `sql-formatter`),
+  keywords upper-case, one undo step. Moved here from the backlog.
+- **Run selection**: with text selected, Run executes only the selection, as DataGrip and pgAdmin
+  do; the output says "Ran the selection". Submit always grades the whole editor.
+- **Hover info**: a table or column name shows its type and table; a built-in function shows
+  its signature and a one-line description.
+- **Function completions** with the signature in the detail (`DATE_TRUNC(field, source)`,
+  `COALESCE`, window functions) and argument placeholders to Tab through.
+- **Keyboard shortcuts sheet**: a `?` button in the editor toolbar listing Run, Submit and the
+  editing keys (⌘ or Ctrl shown per platform).
+- **Click to insert**: clicking a table or column name in the Tables tab or a schema card
+  inserts it at the cursor.
+
+**Tier 3: preferences (only if cheap after tiers 1–2, else backlog)**
+- Vim key bindings toggle (LeetCode offers one; `@replit/codemirror-vim`), saved in prefs.
+- Word-wrap toggle (Alt+Z), saved in prefs.
+- Coloured nested brackets (helps with nested subqueries); indentation guides.
+- Live syntax check as you type (underline before Run). Investigate first: it needs a
+  parse-only path in the worker that never blocks Run and costs nothing when the engine is busy.
+
+- **Also:** Yaksh saw auto-close and wrap fail on 2026-12-05, but both work in Chrome locally and
+  live (real Shift+9 key events, keyboard and mouse selections). By design (as in VS Code)
+  `(` doesn't auto-close right before a word. Retest in his browser, and in Safari and Firefox
+  (chunk 11), before changing anything.
+- **Done when:** Playwright covers find/replace, `⌘D`, multi-cursor, format (one undo step), run
+  selection vs Submit, and the shortcuts sheet; the existing editor tests stay green.
+
 ### Chunks 10a / 10b / 10c: Content · `sonnet` to write, `opus` to review · Needs Yaksh
 - 10a: 14 Easy. 10b: 16 Medium. 10c: 10 Hard (see CONTENT §5 for coverage targets).
 - Each batch: write → build gates green → an Opus review pass (ambiguity, originality, trap
@@ -211,7 +259,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 **Mobile and tablet support** (layouts, touch editor, and a real-phone check of engine memory:
 see `docs/spikes/engine.md` → Memory) ·
 Study plans / curated lists · bookmarks and notes · playground per domain · DML problems
-graded on table state · SQL formatter button · "explain this error" helper · streak calendar ·
+graded on table state · "explain this error" helper · streak calendar ·
 GitHub Discussions link per problem · **MySQL** (no in-browser engine: needs a hosted database,
 which could cost money; or start with per-problem "In MySQL" notes; see
 `docs/brainstorming/decisions.md`) · second dialect (DuckDB or SQLite) toggle · problem

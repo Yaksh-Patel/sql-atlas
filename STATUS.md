@@ -2,6 +2,7 @@
 
 **Current chunk:** 9, Hints, solution, submissions, home, progress page. Read `docs/PLAN.md` →
 Chunk 9 and PRODUCT (workspace left-pane tabs, home, `/progress`).
+Then **chunk 9b, editor upgrades** (added 2026-12-05 at Yaksh's request).
 
 **Where things stand (2026-12-05):** chunks 0–8 done. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
@@ -44,6 +45,18 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Filter fix, editor review (after chunk 8)
+- Fixed: in the Category / Domain / Status filters, clicking an option's text (not its box)
+  closed the panel and selected nothing. Pressing on non-focusable text fired `focusout` with no
+  target, which closed the panel before the click landed. Now only focus moving to an element
+  outside closes it (outside presses are already handled). Checkboxes get the pointer cursor
+  too. E2e test (text, count, outside click, Tab out) fails without the fix.
+- Yaksh reported brackets not auto-closing / not wrapping a selection; both work in Chrome
+  locally and live, so it's noted in chunk 9b to retest in his browser.
+- Probed the editor against VS Code habits and wrote chunk 9b (find/replace, ⌘D, multi-cursor,
+  box selection, format, run selection, hover info, shortcuts sheet, …). SQL formatter moved
+  out of the backlog into it.
 
 ### 2026-12-05: Chunk 8, local progress store
 - `src/lib/progress/`: `local.ts` (`createLocalStore`: namespaced keys, versioned blob, one key
