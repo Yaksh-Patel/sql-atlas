@@ -3,9 +3,9 @@
 **Current chunk:** 10a, content batch 1 (needs Yaksh's review). Read `docs/PLAN.md` → Chunks
 10a/10b/10c and `docs/CONTENT.md`.
 
-**Next step with Yaksh (2026-12-05):** chunks 9 and 9b are committed but **not pushed**; he said
-"push it later if not urgent". When he's ready: push `main` (deploys), then he checks the live
-site and decides the explanation-vs-reference-solution question below before 10a starts.
+**Next step with Yaksh:** chunks 9 and 9b are **live** (pushed 2026-12-06; the first CI run
+failed on a Mac-only e2e assertion, fixed in `4b6033c`). He checks the live site and decides the
+explanation-vs-reference-solution question below before 10a starts.
 
 **Where things stand (2026-12-05):** chunks 0–9b done; every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
@@ -41,7 +41,13 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
-**Waiting on Yaksh:** the push of chunks 9 + 9b, then the 10a content review.
+**Waiting on Yaksh:** a look at the live site and the explanation question, then the 10a content
+review.
+
+**CI lesson (2026-12-06):** CI runs on Linux, so e2e tests must not assume ⌘ labels or Mac key
+behaviour; check `navigator.platform` in the test as `pages.spec.ts` does. Read a failed run
+without `gh`: `api.github.com/repos/Yaksh-Patel/sql-atlas/actions/runs` → jobs → the check-run
+`annotations` endpoint (public; full logs need sign-in).
 
 **For chunk 10a (content), Yaksh to decide after the push:** each `explanation.md` repeats the
 reference solution's SQL, which the Solution tab now shows right above it. Either the explanation
