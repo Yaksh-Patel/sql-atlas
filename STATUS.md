@@ -1,11 +1,11 @@
 # Status
 
-**Current chunk:** 10a, content batch 1 (needs Yaksh's review). Read `docs/PLAN.md` → Chunks
-10a/10b/10c and `docs/CONTENT.md`.
+**Current chunk:** 10b, content batch 2: 15 Medium problems, ids 17–31 (0002 is the 16th).
+Read `docs/PLAN.md` → Chunks 10a/10b/10c and `docs/CONTENT.md`.
 
-**Next step with Yaksh:** review batch 10a (problems 0004–0016, 13 Easy, committed locally,
-**not pushed**). Review locally (`npm run build && npm run preview`) or push and review live (the
-site isn't announced yet). Then 10b (16 Medium).
+**Next step with Yaksh:** batch 10a (0004–0016) is **live** (pushed 2026-12-06, `b922bd7`) and
+he is reviewing it there. 10b started the same day (8 parallel writers, one per domain; shared
+brief kept in the session scratchpad, its rules now in CONTENT). Then 10c (9 Hard).
 
 **Where things stand (2026-12-06):** chunks 0–9b done, 10a written (16 problems); every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine

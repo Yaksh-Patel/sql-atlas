@@ -66,18 +66,21 @@ still declares its own tables; nothing is shared at run time.
 2. **Statement**: the business question first, then the precise output spec: columns (in order,
    with names), one row per what, rounding, how to treat NULLs and ties, and whether order
    matters. If order matters, say exactly how (`ORDER BY revenue DESC, product_id`) and set
-   `ordered: true`.
+   `ordered: true`. Name the output **type** wherever a natural answer could print differently
+   (a `date` vs a timestamp at midnight, `2` vs `2.0`): the grader compares Postgres text exactly.
 3. **Ambiguity check**: if two reasonable readings give different answers, the statement is
    wrong, not the solver. Fix the wording or pin it with an example in the sample.
 4. **Sample data** (test 01): 8–20 rows per table, realistic values, and enough to show the
    tricky part exists (e.g. one tie), without giving the full solution away.
 5. **Reference solution**: clear, idiomatic Postgres. Add `alt/` solutions for the common other
-   correct approaches (window vs subquery), so tests never punish a valid style.
+   correct approaches (window vs subquery), so tests never punish a valid style. Each alt and
+   trap starts with a `-- ` line saying what it does (an alt's is shown to users as its note).
 6. **Traps** (`traps/*.sql`): the wrong answers people actually write: `COUNT(*)` vs
    `COUNT(col)`, `INNER` where `LEFT` is needed, `RANK` vs `DENSE_RANK` vs `ROW_NUMBER`, `WHERE`
    instead of `HAVING`, `NOT IN` with a NULL in the subquery, `BETWEEN` on timestamps missing the
    last day, integer division, a join that fans out and double-counts. Aim for 3–6 per problem.
-7. **Hints**: 1–3, from a nudge to almost the answer.
+7. **Hints**: 1–3, from a nudge to almost the answer. The last may quote a key line, never the
+   whole query.
 8. **Explanation**: the approach, why the traps fail, and one "in a real interview, mention…"
    note where relevant. The Solution tab already shows the full reference query right above the
    explanation (with Copy to editor), so **never repeat the whole query**: quote only the line
