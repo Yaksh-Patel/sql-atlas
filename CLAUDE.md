@@ -69,5 +69,5 @@ browser, so the two can never disagree on dialect.
 
 ## Session ritual
 
-Read STATUS → read the current chunk in PLAN → set the model the chunk names → work → verify →
+Read STATUS → read the current chunk in PLAN → work (Opus 5.5 throughout) → verify →
 update STATUS → commit by explicit paths → `/clear`.

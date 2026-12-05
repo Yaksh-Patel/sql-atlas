@@ -13,9 +13,8 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 - One chunk per session by default, then `/clear`. When Yaksh says "do as many chunks as you
   can", run consecutive chunks, commit each separately, verify each before starting the next,
   and stop at anything that needs his eyes (content review, deploy settings, decisions).
-- **Models**: **Haiku** for mechanical work (boilerplate, data entry, renames), **Sonnet** for
-  most implementation, **Opus** for design decisions, the engine spike, grader rules, hard
-  debugging and reviewing problem quality. Start cheap, escalate after ~20 min stuck, drop back.
+- **Model**: **Opus 5.5 for every chunk** (Yaksh, 2026-12-05). The `sonnet`/`opus`/`haiku` tags
+  on the chunks below are historical; ignore them and don't suggest switching models.
 - Every chunk ends with: tests green, STATUS.md updated, a commit by explicit paths.
 - Order is **risk-first**: the engine spike and grader come before any UI, because if
   in-browser Postgres can't isolate tests or kill runaway queries, the architecture changes.

@@ -1,6 +1,6 @@
 # Status
 
-**Current chunk:** 5, Workspace layout + left pane (`sonnet`). Read `docs/PLAN.md` → Chunk 5 and
+**Current chunk:** 5, Workspace layout + left pane. Read `docs/PLAN.md` → Chunk 5 and
 `docs/PRODUCT.md` → Problem workspace.
 
 **Where things stand (2026-12-05):** chunks 0–4 done. **Live at
@@ -13,6 +13,8 @@ on `main`. `npm test` = 182 tests green; `npm run check` clean; `npm run test:e2
 green (system Chrome; CI runs them too). Spike code in `spikes/engine/` is
 still there for chunk 6 to copy the worker from (its `node_modules` has `playwright-core`, used for
 screenshot checks).
+
+**Decided 2026-12-05 (Yaksh): Opus 5.5 for every chunk**; ignore the model tags in PLAN.
 
 **Decided 2026-12-05 (Yaksh): desktop only for now** (window ≥ 1024 px; phones get a notice).
 
