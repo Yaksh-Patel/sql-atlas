@@ -1,0 +1,194 @@
+# Plan
+
+> **Read only the current chunk** (STATUS.md names it), not the whole file.
+
+Asked for on 2026-12-05 (Yaksh): a public SQL practice site like LeetCode / DataLemur, with
+categories, multi-select filters for difficulty and category, a question-beside-editor layout,
+varied and strict test cases with Run and Submit, progress saved in the browser without sign-in,
+optional sign-in later (with a custom domain), hosted on GitHub Pages for now, themed like the
+personal site / ML Atlas. Everything in the repo so work can continue on another machine.
+
+## Working mode
+
+- One chunk per session by default, then `/clear`. When Yaksh says "do as many chunks as you
+  can", run consecutive chunks, commit each separately, verify each before starting the next,
+  and stop at anything that needs his eyes (content review, deploy settings, decisions).
+- **Models**: **Haiku** for mechanical work (boilerplate, data entry, renames), **Sonnet** for
+  most implementation, **Opus** for design decisions, the engine spike, grader rules, hard
+  debugging and reviewing problem quality. Start cheap, escalate after ~20 min stuck, drop back.
+- Every chunk ends with: tests green, STATUS.md updated, a commit by explicit paths.
+- Order is **risk-first**: the engine spike and grader come before any UI, because if
+  in-browser Postgres can't isolate tests or kill runaway queries, the architecture changes.
+
+## v1 at a glance
+
+| # | Chunk | Model | Needs Yaksh |
+|---|---|---|---|
+| 0 | Decisions + GitHub repo ✅ | sonnet | ✅ name, repo |
+| 1 | Engine spike (PGlite in a worker) | opus | |
+| 2 | Problem format, build pipeline, grader, 3 pilot problems | sonnet + opus review | |
+| 3 | App skeleton, theme, deploy to Pages | sonnet | enable Pages |
+| 4 | Problem list + filters | sonnet | |
+| 5 | Workspace layout + left pane | sonnet | |
+| 6 | Editor + Run | sonnet | |
+| 7 | Submit, verdicts, diff view | sonnet (opus for diff UX) | |
+| 8 | Local progress store, export/import | sonnet | |
+| 9 | Hints, solution, submissions, home, progress page | sonnet | |
+| 10a–c | Content: ~40 problems in three batches | sonnet write, opus review | ✅ review each batch |
+| 11 | Polish: mobile, a11y, performance, SEO, motion | sonnet + opus design pass | ✅ look on phone |
+| 12 | Launch v1 | haiku/sonnet | ✅ go-live |
+
+Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
+
+---
+
+### Chunk 0: Decisions + GitHub repo · `sonnet` · ✅ DONE 2026-12-05
+- ✅ Name: **SQL Atlas** (2026-12-05). Rename the folder, update CLAUDE.md, README,
+  and the storage prefix (`sql-atlas:v1:`). ✅ done 2026-12-05.
+- Create a **public** repo under the personal GitHub account (web UI or personal `gh`), add the
+  remote over SSH, push `main`.
+- ✅ PostgreSQL only for v1. Licence ✅ MIT + CC BY 4.0, files added 2026-12-05.
+- Record answers in `docs/brainstorming/decisions.md`.
+- **Done when:** repo on GitHub, decisions logged, STATUS points at chunk 1.
+
+### Chunk 1: Engine spike · `opus`
+- Throwaway Vite page in `spikes/engine/` (deleted or kept small at the end) that loads PGlite in
+  a Web Worker and answers the eight questions in ARCHITECTURE §3 with numbers.
+- Try the three isolation strategies; time an 8-test submit on 3 tables × 50 rows, plus one
+  5,000-row test.
+- Runaway query test: `SELECT count(*) FROM generate_series(1,1e9)` and a Cartesian join.
+  Try `statement_timeout`; then worker terminate + re-init; record the recovery time.
+- Write-protection test: user SQL `DROP TABLE orders;`, `UPDATE …`, `COMMIT; DELETE …`,
+  multiple statements. None may affect the next test.
+- Same query in Node PGlite vs browser PGlite: identical normalised results for numeric, date,
+  timestamp, interval, boolean, NULL, text.
+- **Done when:** `docs/spikes/engine.md` has the numbers and a go / no-go, ARCHITECTURE §3 is
+  updated from Proposed to Decided (or switched to DuckDB-WASM with reasons).
+- **Risks:** WASM size on slow mobile; worker + bundler config (Vite `?worker`,
+  `optimizeDeps.exclude`); single-user Postgres ignoring timeouts.
+
+### Chunk 2: Problem format, build pipeline, grader · `sonnet`, grader rules reviewed on `opus`
+- Scaffold the real project now if not already (SvelteKit + TS + Vitest; see chunk 3 for UI).
+- `problems/_taxonomy.yaml`, `problems/_domains/*.md` (2 domains to start).
+- `tools/build-problems.ts`: parse front matter (zod schema), load each test into PGlite (Node),
+  run reference, `alt/`, `traps/`, compute expected, run all quality gates in CONTENT §4,
+  write `index.json` + one JSON per problem. Clear error messages naming the file and test.
+- `src/lib/grader/compare.ts` + exhaustive unit tests (ARCHITECTURE §5).
+- **3 pilot problems** (one per difficulty) written to the full CONTENT standard; they double
+  as the format's test fixtures.
+- A deliberately broken fixture (trap that passes; ambiguous ORDER) to prove the gates fire.
+- **Done when:** `npm run build:problems` passes on the pilots and fails on the broken fixtures
+  with readable messages; grader tests green.
+
+### Chunk 3: App skeleton, theme, deploy · `sonnet` · Needs Yaksh (Pages setting)
+- SvelteKit `adapter-static`, base path from env, prerender all, `trailingSlash` set for Pages.
+- Theme tokens from DESIGN.md as CSS custom properties, fonts, no-flash theme script, header
+  (logo placeholder, nav, theme toggle), footer, 404, About stub.
+- Difficulty / verdict / diff colours chosen and contrast-checked in both themes.
+- GitHub Actions: build problems → unit tests → build → deploy to Pages. Yaksh sets
+  *Settings → Pages → Source: GitHub Actions*.
+- **Done when:** the live URL shows the themed shell in light and dark; a push to `main`
+  redeploys.
+
+### Chunk 4: Problem list + filters · `sonnet`
+- `/problems` from `index.json`: table (desktop) / cards (mobile), status column (reads the
+  store; empty until chunk 8, wire the interface now with an in-memory stub).
+- Filters per PRODUCT.md: difficulty chips, category and domain multi-selects with search and
+  live counts, Match any/all, status, search, sort, Random. State in the URL; Clear all;
+  empty state. Pure filter logic in `src/lib/filters.ts` with unit tests.
+- Motion: stagger in, `flip` on filter change.
+- **Done when:** unit tests for filter combinations; Playwright: pick Medium + Hard + Joins,
+  reload, same view; mobile bottom sheet works.
+
+### Chunk 5: Workspace layout + left pane · `sonnet`
+- `/problems/[slug]` prerendered for every problem. Header with back, number, title,
+  difficulty, prev/next.
+- Splitters (horizontal and vertical), keyboard-accessible, sizes remembered; focus mode; tabbed
+  layout under ~900 px.
+- Description tab: statement markdown, tables-used schema, sample input tables, sample expected
+  output; Tables tab. Result-table component (sticky header, NULL chip, numbers right-aligned,
+  edge fades) built here and reused for outputs.
+- **Done when:** every pilot renders correctly at 1440, 1024 and 390 px wide, both themes.
+
+### Chunk 6: Editor + Run · `sonnet`
+- CodeMirror 6, Postgres dialect, per-problem schema autocomplete, theme from tokens, font-size
+  setting, `⌘/Ctrl+Enter`.
+- Engine service on the main thread wrapping the worker from chunk 1: starts loading on page
+  open, status chip, queue, timeout + restart.
+- Run: sample test only; output table, row count, time, "matches sample ✓/✗", errors with
+  the Postgres message and line.
+- **Done when:** Playwright types a correct and a wrong query on a pilot and sees the right
+  outputs; a runaway query times out and the next run works.
+
+### Chunk 7: Submit, verdicts, diff · `sonnet`, `opus` for the diff UX
+- Submit across all tests, stop at first failure, tick-in progress per test.
+- Verdict panel: Accepted (celebration, `k/N`, runtime, Next problem); Wrong answer (test name,
+  what it checks, input tables, your vs expected side by side with highlighted rows, plain
+  reason); Error; Timeout with a hint.
+- **Done when:** every pilot trap shows a sensible failure screen; reference shows Accepted.
+
+### Chunk 8: Local progress store · `sonnet`
+- `LocalProgressStore` implementing ARCHITECTURE §7: namespaced keys, versioned schema with
+  `migrate()`, debounced drafts, last 20 submissions, cross-tab `storage` sync,
+  `navigator.storage.persist()` after first solve.
+- Wire into the list (status column, Status filter, progress bar) and the workspace (draft
+  restore, attempted/solved).
+- Export (JSON file), Import (merge with report), transfer link (compressed into URL hash).
+- **Done when:** unit tests for merge rules and migration; Playwright: solve → reload → still
+  solved; export → clear storage → import → restored.
+
+### Chunk 9: Hints, solution, submissions, home, progress page · `sonnet`
+- Hints revealed one by one; Solution tab gated by confirm until solved; Submissions tab
+  (load old code); Reset to starter.
+- Home page: hero, progress summary, continue-where-you-left-off, category grid, featured.
+- `/progress`: rings per difficulty, solved per category, export/import/transfer, reset, the
+  plain-words storage note.
+- **Done when:** all v1 pages exist and are reachable from the nav; Playwright smoke test of each.
+
+### Chunks 10a / 10b / 10c: Content · `sonnet` to write, `opus` to review · Needs Yaksh
+- 10a: 14 Easy. 10b: 16 Medium. 10c: 10 Hard (see CONTENT §5 for coverage targets).
+- Each batch: write → build gates green → an Opus review pass (ambiguity, originality, trap
+  realism, explanation quality) → Yaksh reviews in the live preview → fix → ship.
+- Keep a coverage table in STATUS (categories × difficulty) so gaps are visible.
+- **Done when:** batch merged to `main` and live; coverage table updated.
+
+### Chunk 11: Polish · `sonnet`, one `opus` design pass · Needs Yaksh (phone look)
+- Mobile pass on a real phone; keyboard-only pass; screen-reader labels on filters, splitters,
+  verdicts; focus outlines.
+- Performance: engine loads after first paint; list page LCP < 2 s on throttled 4G; JSON per
+  problem lazy-loaded; fonts subset/preloaded.
+- SEO: titles, descriptions, Open Graph image per problem (generated at build), sitemap,
+  `robots.txt`.
+- Motion review against DESIGN.md; reduced-motion check.
+- **Done when:** Lighthouse ≥ 90 on list and workspace (performance, a11y, best practices, SEO).
+
+### Chunk 12: Launch v1 · `haiku`/`sonnet` · Needs Yaksh
+- README (what, how grading works, how to contribute a problem), About page final, GitHub issue
+  templates ("report a problem with a question", "suggest a problem"), licence files (already added in chunk 0; check the README links).
+- Optional privacy-friendly page-view counter (e.g. GoatCounter); decide with Yaksh.
+- **Done when:** Yaksh announces it.
+
+---
+
+## Phase 2 (after v1; detail these chunks when v1 is live)
+
+### Chunk 13: Custom domain · `sonnet` · Needs Yaksh (buy domain, DNS)
+- Launch was on github.io (decided 2026-12-05), so users will have progress there. Follow
+  ARCHITECTURE §9 **option 2**: serve the new domain from Cloudflare Pages / Netlify, keep the
+  github.io build as a "we moved" page that forwards progress via `#import=…`, and only then
+  announce the new address. Don't set a custom domain on the GitHub Pages repo itself (that
+  redirects server-side and strands the data).
+
+### Chunk 14: Sign-in + sync design · `opus` · Needs Yaksh (accounts)
+- Choose Supabase vs Firebase, write the schema and RLS policy, sync protocol and conflict rules
+  (ARCHITECTURE §10), privacy page draft. Keys outside the repo (`~/.sql-atlas/`) and in CI secrets.
+
+### Chunk 15: Sign-in + sync build · `sonnet`
+- `SyncedProgressStore`, sign-in UI (header avatar menu, "sync your progress" prompt after a few
+  solves), first-sign-in merge, sign-out, delete account.
+
+### Backlog (unordered)
+Study plans / curated lists · bookmarks and notes · playground per domain · DML problems
+graded on table state · SQL formatter button · "explain this error" helper · streak calendar ·
+GitHub Discussions link per problem · second dialect (DuckDB or SQLite) toggle · problem
+contribution guide and PR template · content batches of 10–15.

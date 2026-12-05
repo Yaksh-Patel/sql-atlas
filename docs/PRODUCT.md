@@ -1,0 +1,146 @@
+# Product spec
+
+What the site does and how it behaves. Engine and storage details are in `ARCHITECTURE.md`.
+
+## Audience and promise
+
+People preparing for data analyst, data scientist and analytics engineer interviews, and anyone
+who wants to get better at SQL. The promise: **open the site, pick a problem, write SQL, know
+whether it's right, with no sign-up.** Progress stays on your device. Signing in to carry it
+across devices is optional and comes later.
+
+What sets it apart from the sites it resembles:
+- **Free and no login wall.** Every problem, hint and solution is open.
+- **Strict, honest grading.** Every problem ships with edge-case datasets (NULLs, ties, empty
+  groups, duplicates, boundary dates) and known-wrong answers that are checked to fail.
+- **Real PostgreSQL**, the dialect most interview platforms use.
+- **Explains why an answer failed**: which test, what it was checking, your output next to the
+  expected output.
+
+## Pages (v1)
+
+| Route | Page |
+|---|---|
+| `/` | Home: hero, progress summary, "continue where you left off", categories, featured problems |
+| `/problems` | Problem list with filters |
+| `/problems/<slug>` | Problem workspace (statement + editor + results) |
+| `/progress` | Your progress: solved by difficulty and category, export/import, reset |
+| `/about` | What this is, how grading works, credits, feedback link (GitHub issues) |
+| `404` | Themed not-found page |
+
+## Problem list (`/problems`)
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ [logo] SQL Atlas             Problems  Progress  About          [◐ theme]   │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Solved 12 / 60   ▓▓▓▓░░░░  Easy 8/20 · Medium 4/28 · Hard 0/12               │
+│                                                                              │
+│ [ Search problems…            ]  [Difficulty ▾] [Category ▾] [Domain ▾]      │
+│                                  [Status ▾]  [Sort: Default ▾]  [Random ▷]   │
+│ Active: (Medium ×) (Window functions ×) (Joins ×)            Clear all       │
+├────┬──────┬──────────────────────────────┬──────────┬─────────────────────── │
+│ St │  #   │ Title                        │ Diff.    │ Categories             │
+├────┼──────┼──────────────────────────────┼──────────┼─────────────────────── │
+│ ✓  │ 0004 │ Second-highest order value   │ Medium   │ Window fns · Ranking   │
+│ ◐  │ 0007 │ Customers who never ordered  │ Easy     │ Joins · NULLs          │
+│    │ 0012 │ Monthly retention cohorts    │ Hard     │ Dates · CTEs · Cohorts │
+└────┴──────┴──────────────────────────────┴──────────┴─────────────────────── ┘
+  ✓ solved   ◐ attempted   (blank) not started
+```
+
+**Filters** (all combine with AND across filters, OR within one filter):
+
+| Filter | Type | Values |
+|---|---|---|
+| Difficulty | multi-select chips | Easy, Medium, Hard |
+| Category (concept) | multi-select dropdown with search and counts | taxonomy in `CONTENT.md` |
+| Domain | multi-select dropdown | E-commerce, Product analytics, Finance, HR, Streaming, Logistics, … |
+| Status | multi-select | Not started, Attempted, Solved |
+| Search | text | title, slug, number, category names |
+| Sort | single | Default (#), Difficulty, Title, Recently attempted |
+
+- Category filter has a **Match any / Match all** toggle (any = OR, all = problem must have every
+  picked category). Default: any.
+- Each option shows how many problems it would leave (`Joins (14)`).
+- Filter state lives in the **URL query** (`?difficulty=medium,hard&cat=joins`), so a filtered
+  view can be bookmarked and shared. Last-used filters are also remembered locally.
+- "Random" opens a random problem from the current filtered set, preferring unsolved ones.
+- Empty state: "No problems match", with a "Clear filters" button.
+- Mobile: filters collapse into a "Filters (3)" button that opens a bottom sheet; the table
+  becomes cards.
+
+## Problem workspace (`/problems/<slug>`)
+
+Two panes like LeetCode / DataLemur, with a draggable divider. The right pane splits again into
+editor (top) and results (bottom), also draggable. Divider positions are remembered.
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ← Problems   0004 · Second-highest order value   Medium   [< Prev] [Next >]  │
+├───────────────────────────────────┬──────────────────────────────────────────┤
+│ [Description][Tables][Hints][Solution][Submissions]  │ PostgreSQL  [Reset] [⤢]      │
+│                                   │  1 SELECT customer_id,                  │
+│ Statement (markdown)              │  2        MAX(amount) …                 │
+│                                   │  3                                      │
+│ Tables used: orders, customers    │                                         │
+│                                   ├─────────────────── ═══ ─────────────────┤
+│ Example input (sample tables)     │ [Output][Test results]                  │
+│ Expected output (sample)          │  customer_id │ second_highest          │
+│                                   │  101         │ 250.00                  │
+│ Categories · Domain · Added date  │  3 rows · 12 ms                         │
+│                                   │            [ Run  ⌘↵ ]   [ Submit  ⌘⇧↵ ]│
+└───────────────────────────────────┴──────────────────────────────────────────┘
+```
+
+**Left pane tabs**
+- **Description**: statement, the tables it uses (columns, types, keys), the sample input
+  rendered as tables, the sample expected output, and notes ("order by X", "round to 2 dp").
+  Category and domain pills link back to the filtered list.
+- **Tables**: every table's schema with the full sample data, scrollable.
+- **Hints**: 1–3 hints, each revealed one at a time.
+- **Solution**: reference solution and explanation, plus alternatives where useful. Hidden behind
+  a "Show solution" confirm until the problem is solved; after that it opens directly.
+- **Submissions**: this device's past submissions (time, verdict, tests passed, runtime); click
+  one to load its code into the editor.
+
+**Right pane**
+- Editor: SQL highlighting, autocomplete of table and column names for this problem, bracket
+  matching, comment toggle (`⌘/`), format button (later), font size setting.
+- Drafts autosave per problem as you type (debounced). Reset restores the starter code after a
+  confirm.
+- **Run** (`⌘/Ctrl+Enter`): runs on the sample dataset only. Shows your output as a table (first
+  200 rows, with a row count and timing) and, beneath it, whether it matches the sample expected
+  output. Errors show the Postgres message and line.
+- **Submit** (`⌘/Ctrl+Shift+Enter`): runs on every test dataset, sample and hidden.
+  - **Accepted**: a brief celebration (respects reduced motion), tests passed `8/8`, runtime, a
+    "Next problem" button. Marks the problem solved.
+  - **Wrong answer**: the first failing test's name and what it checks (e.g. "Ties for the
+    second-highest value"), that dataset's input tables, your output next to the expected output
+    with differing rows highlighted, and the reason (`wrong row count: 3 vs 4`,
+    `column count 2 vs 3`, `row order differs, and this problem asks for ORDER BY …`).
+  - **Error / Timeout**: message, which test, and a hint for timeouts (likely a Cartesian join).
+- Engine status chip: "Loading PostgreSQL…" while the WASM loads (it starts loading as soon as
+  the page opens), then ready.
+- Focus mode (`⤢`): hide the left pane.
+
+**Mobile**: tabs across the top (Problem / Code / Result) instead of side-by-side panes. Usable
+for reading and light editing; the plan doesn't optimise for writing long queries on a phone.
+
+## Progress (`/progress`)
+
+- Totals and a ring per difficulty, solved per category (bar list), recent activity.
+- **Export progress** (downloads a JSON file) and **Import** (merges; solved always wins).
+- **Copy transfer link**: progress compressed into a URL; open it on another device to import.
+- Reset all progress (typed confirm).
+- A note in plain words: "Progress is saved in this browser only. Clearing site data, private
+  windows, or (on Safari) not visiting for 7 days can erase it. Export to keep a copy."
+
+## Phase 2 (planned, not built in v1)
+
+- Optional sign-in (GitHub, Google, email link) to sync progress across devices; local progress
+  merges into the account on first sign-in. The site keeps working fully without it.
+- Custom domain.
+- Later ideas, unordered: study plans / curated lists, bookmarks and personal notes, a
+  playground with the domain datasets, DML problems (graded on table state), "explain my
+  error" helper, streak calendar, per-problem discussion via GitHub Discussions.

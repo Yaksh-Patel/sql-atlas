@@ -1,0 +1,22 @@
+SQL Atlas problem content
+Copyright (c) 2026 Yaksh Patel
+
+The problem content of SQL Atlas is licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0).
+
+This covers everything in the `problems/` folder: problem statements, schemas,
+test datasets, reference and alternative solutions, trap solutions, hints and
+explanations.
+
+You are free to share and adapt this content for any purpose, including
+commercially, as long as you give appropriate credit, provide a link to the
+license, and indicate if changes were made.
+
+Suggested credit: "From SQL Atlas by Yaksh Patel
+(https://yaksh-patel.github.io/sql-atlas/), licensed under CC BY 4.0."
+
+Summary: https://creativecommons.org/licenses/by/4.0/
+Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Everything else in this repository (the site's source code, build tools and
+configuration) is licensed under the MIT License; see LICENSE.

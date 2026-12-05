@@ -1,0 +1,124 @@
+# Content guide
+
+How problems are organised and written, and the rules every test suite must meet. The quality
+of the test cases is the product: a problem that accepts a wrong answer is worse than no problem.
+
+## 1. Taxonomy
+
+### Difficulty
+
+| Level | Meaning | Typical size |
+|---|---|---|
+| **Easy** | One idea: filter, aggregate, a single join, a simple CASE | 1 table or 1 join, < 10 lines |
+| **Medium** | Two or three ideas combined: join + group + having, a window function, a CTE, date bucketing | 2–3 tables, 10–25 lines |
+| **Hard** | A pattern you have to recognise: gaps and islands, sessionisation, cohorts/retention, recursive CTEs, median/percentiles, multi-step funnels | 25+ lines or a non-obvious trick |
+
+### Categories (concepts; a problem has 1–4)
+
+| Slug | Label |
+|---|---|
+| `filtering` | Filtering & sorting |
+| `aggregation` | Aggregation & GROUP BY |
+| `having` | HAVING |
+| `joins` | Joins |
+| `self-joins` | Self-joins |
+| `anti-joins` | Anti-joins & NOT EXISTS |
+| `subqueries` | Subqueries |
+| `ctes` | CTEs |
+| `recursive-ctes` | Recursive CTEs |
+| `window-functions` | Window functions |
+| `ranking` | Ranking & top-N |
+| `running-totals` | Running totals & moving averages |
+| `lag-lead` | LAG / LEAD |
+| `case-when` | Conditional logic (CASE) |
+| `nulls` | NULL handling |
+| `dates` | Dates & times |
+| `strings` | String functions |
+| `set-ops` | UNION / INTERSECT / EXCEPT |
+| `pivoting` | Pivoting & conditional aggregation |
+| `dedup` | Deduplication |
+| `gaps-islands` | Gaps & islands |
+| `cohorts` | Cohorts & retention |
+| `funnels` | Funnels & conversion |
+| `percentiles` | Medians & percentiles |
+| `data-cleaning` | Data cleaning |
+
+Kept in one file (`problems/_taxonomy.yaml`, chunk 2); the build fails on an unknown slug.
+
+### Domains (fictional datasets; a problem has exactly 1)
+
+E-commerce (orders, customers, products, returns) · Product analytics (events, sessions,
+signups) · Finance (accounts, transactions, loans) · HR (employees, departments, salaries) ·
+Streaming (users, titles, plays) · Logistics (shipments, warehouses, drivers) · Healthcare
+(appointments, providers) · Gaming (players, matches) · Social (posts, follows, likes) ·
+Marketing (campaigns, clicks, spend).
+
+Each domain has a short "house style" (table names, column naming, realistic value ranges) in
+`problems/_domains/<domain>.md`, so problems in one domain feel like one company. Every problem
+still declares its own tables; nothing is shared at run time.
+
+## 2. Writing a problem
+
+1. **Original.** Invent the scenario. Don't paraphrase a problem from LeetCode, DataLemur,
+   StrataScratch, HackerRank or a book. Generic patterns ("second-highest salary") are fair game
+   as ideas, but the wording, tables and data must be new. No real company names or "asked at"
+   claims. No employer data or schemas.
+2. **Statement**: the business question first, then the precise output spec: columns (in order,
+   with names), one row per what, rounding, how to treat NULLs and ties, and whether order
+   matters. If order matters, say exactly how (`ORDER BY revenue DESC, product_id`) and set
+   `ordered: true`.
+3. **Ambiguity check**: if two reasonable readings give different answers, the statement is
+   wrong, not the solver. Fix the wording or pin it with an example in the sample.
+4. **Sample data** (test 01): 8–20 rows per table, realistic values, and enough to show the
+   tricky part exists (e.g. one tie), without giving the full solution away.
+5. **Reference solution**: clear, idiomatic Postgres. Add `alt/` solutions for the common other
+   correct approaches (window vs subquery), so tests never punish a valid style.
+6. **Traps** (`traps/*.sql`): the wrong answers people actually write: `COUNT(*)` vs
+   `COUNT(col)`, `INNER` where `LEFT` is needed, `RANK` vs `DENSE_RANK` vs `ROW_NUMBER`, `WHERE`
+   instead of `HAVING`, `NOT IN` with a NULL in the subquery, `BETWEEN` on timestamps missing the
+   last day, integer division, a join that fans out and double-counts. Aim for 3–6 per problem.
+7. **Hints**: 1–3, from a nudge to almost the answer.
+8. **Explanation**: the approach, why the traps fail, and one "in a real interview, mention…"
+   note where relevant.
+
+## 3. Test-case checklist
+
+Each problem has **at least 5 tests** (Easy) / **7** (Medium) / **8** (Hard). Pick the ones that
+apply; every test file states what it checks (`-- checks:`), which is shown when it fails.
+
+| Kind | What it catches |
+|---|---|
+| Sample | The visible example; must match the statement exactly |
+| NULLs | NULL in join keys, in measured columns, in the GROUP BY column; `NOT IN` + NULL |
+| Ties | Equal values at the ranking boundary (top-N, second-highest, "most") |
+| Empty / no match | A group with no rows, a customer with no orders, a whole table empty when that's legal |
+| Duplicates | Repeated rows, the same event twice, a one-to-many join that fans out |
+| Boundaries | First/last day of month, year end, leap day, midnight timestamps, `>=` vs `>` |
+| Single row / single group | Off-by-one in LAG/LEAD, windows of size 1 |
+| Case & whitespace | Mixed-case or padded strings when the problem involves text |
+| Larger dataset | A few thousand generated rows: catches accidental Cartesian joins and wrong grain |
+| Order | When `ordered: true`, data inserted in an order that differs from the expected order |
+
+## 4. Quality gates (enforced by `tools/build-problems.ts`; the build fails on any)
+
+1. Front matter valid; categories and domain in the taxonomy; slug matches folder; ids unique.
+2. `schema.sql` and every test load without error.
+3. Reference solution runs on every test; result is non-empty on the sample (unless the problem
+   is about empty results).
+4. Every `alt/` solution passes every test.
+5. **Every trap fails at least one test.** (The "are the tests any good" check.)
+6. **Determinism**: the reference is re-run with every table's rows inserted in reverse order;
+   results must match (multiset when unordered, exact sequence when ordered). Catches tie-order
+   ambiguity in "top N" and ORDER BY specs.
+7. Not all tests produce the same expected output (a suite that can't tell answers apart).
+8. Minimum test count for the difficulty (§3).
+9. Expected output on every test is under 1,000 rows (keeps the JSON small and diffs readable).
+
+Warnings (printed, not fatal): a test that kills no trap and isn't the sample (possibly
+redundant); fewer than 3 traps; statement doesn't mention ordering when `ordered: true`.
+
+## 5. Launch set target (v1)
+
+About **40 problems**: 14 Easy, 16 Medium, 10 Hard, covering every category at least once and
+at least 6 domains. Written in batches (PLAN chunks 10a–10c); each batch reviewed by Yaksh
+before it ships. After launch, batches of 10–15.
