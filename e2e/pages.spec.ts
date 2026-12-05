@@ -70,8 +70,10 @@ test('every v1 page is reachable from the nav and renders', async ({ page }) => 
 
 test('Run and Submit show their shortcuts inside the buttons', async ({ page }) => {
 	await open(page, byId[0].slug);
-	await expect(page.locator('.actions .run kbd')).toHaveText(/↵/);
-	await expect(page.locator('.actions .submit kbd')).toHaveText(/⇧↵/);
+	// ⌘ symbols on macOS, Ctrl words elsewhere (CI runs on Linux).
+	const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
+	await expect(page.locator('.actions .run kbd')).toHaveText(mac ? '⌘↵' : 'Ctrl+↵');
+	await expect(page.locator('.actions .submit kbd')).toHaveText(mac ? '⌘⇧↵' : 'Ctrl+Shift+↵');
 	await expect(page.locator('.kbd-hint')).toHaveCount(0);
 });
 
