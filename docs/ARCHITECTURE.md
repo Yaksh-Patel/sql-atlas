@@ -181,7 +181,10 @@ interface ProgressStore {
   namespaced and versioned: `sql-atlas:v1:progress` (statuses, timestamps, counters),
   `sql-atlas:v1:draft:<slug>` (one key per draft so typing doesn't rewrite the whole blob),
   `sql-atlas:v1:subs:<slug>` (last 20 submissions), `sql-atlas:v1:prefs` (theme, pane sizes, font size,
-  last filters). Never rename the prefix after launch; it would orphan everyone's progress.
+  last filters).
+- **Now (chunk 4)**: the interface is `src/lib/progress/types.ts`; pages import the one store from
+  `src/lib/progress/index.ts`, which is an in-memory stub (`memory.ts`) until chunk 8 swaps in
+  localStorage. The stub's `import()` throws. Never rename the prefix after launch; it would orphan everyone's progress.
 - **Why namespacing matters**: `yaksh-patel.github.io/sql-atlas` shares an origin, and so a
   `localStorage`, with the personal site and ML Atlas.
 - **Cross-tab**: listen to the `storage` event so two open tabs agree.
@@ -258,7 +261,10 @@ Sign-in doesn't technically need the custom domain, but it's planned to land wit
   (`src/lib/engine/session.test.ts`), the build on the pilots and on `tools/fixtures/broken/`
   (`tools/build-problems.test.ts`); later: merge rules, store migrations, filter logic.
 - **Build gates**: `tools/build-problems.ts` runs on every CI build (see `CONTENT.md` §4).
-- **Playwright**: list filtering, solve a problem end to end (type, run, submit, accepted,
+- **Playwright** (`npm run test:e2e`, specs in `e2e/`; built in chunk 4): runs against the
+  production build served at `/sql-atlas/`, in the installed Google Chrome (`channel: 'chrome'`,
+  no browser download; GitHub's runners have Chrome too). CI runs it before deploying. Covers:
+  list filtering, solve a problem end to end (type, run, submit, accepted,
   status shows on list after reload), wrong answer shows the diff, timeout recovery, the
   narrow-window notice, light/dark screenshots; run in Chromium, Firefox and WebKit.
 - Lighthouse budget checked in chunk 11: list page LCP < 2 s; engine loads after first paint.

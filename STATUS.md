@@ -1,14 +1,16 @@
 # Status
 
-**Current chunk:** 4, Problem list + filters (`sonnet`). Read `docs/PLAN.md` → Chunk 4 and
-`docs/PRODUCT.md` → Problem list.
+**Current chunk:** 5, Workspace layout + left pane (`sonnet`). Read `docs/PLAN.md` → Chunk 5 and
+`docs/PRODUCT.md` → Problem workspace.
 
-**Where things stand (2026-12-05):** chunks 0–3 done. **Live at
+**Where things stand (2026-12-05):** chunks 0–4 done. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). The site shell exists: theme tokens (contrast-tested), self-hosted
-fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, and "coming soon"
-stubs for Problems and Progress. `npm run build` = problems + site; CI builds, tests and deploys
-on `main`. `npm test` = 147 tests green; `npm run check` clean. Spike code in `spikes/engine/` is
+fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, a "coming soon"
+stub for Progress, and the **problem list with filters** (chunk 4). `/problems/<slug>/` is a
+placeholder page that chunk 5 replaces. `npm run build` = problems + site; CI builds, tests and deploys
+on `main`. `npm test` = 182 tests green; `npm run check` clean; `npm run test:e2e` = 6 Playwright tests
+green (system Chrome; CI runs them too). Spike code in `spikes/engine/` is
 still there for chunk 6 to copy the worker from (its `node_modules` has `playwright-core`, used for
 screenshot checks).
 
@@ -34,6 +36,37 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 4, problem list + filters
+- `src/lib/filters.ts` (pure): URL query parse/serialise (unknown values dropped, taxonomy
+  order, defaults omitted), filtering (AND across, OR within, categories any/all), search
+  (title, slug, `12`/`0012`/`#12`, category names; every term must match), sorts, facet counts,
+  `pickRandom` (unsolved first), solved summary. 35 tests in `filters.test.ts`.
+- Facet counts: OR facets ignore their own picks (picking Easy doesn't zero Medium); categories
+  in *all* mode count picked + this one. Written into PRODUCT.md.
+- Progress interface in `src/lib/progress/` (`types.ts`, in-memory `memory.ts`, singleton in
+  `index.ts`). Chunk 8 swaps the store; the stub's `import()` throws.
+- `/problems` loads `index.json` via `loadIndex()` (`src/lib/problems/load.ts`, universal load;
+  prerender inlines the response). The query is read only after hydration (`data-ready` on the
+  section marks that); a bare `/problems/` restores `prefs.lastFilters`. Rows: CSS stagger on
+  first paint, then `flip` + fade on change; JS transitions go through `ms()` in
+  `src/lib/motion.ts` (reduced-motion → 0). `/` focuses search. `MultiSelect.svelte` is the
+  dropdown (search, counts, Clear, Escape/outside click close).
+- Kit 3 API notes: `goto(url, { replace: true, reset: false })` (no `keepFocus`/`noScroll`/
+  `replaceState`); `asset('data/index.json')` takes no leading slash and is typed from `static/`,
+  so `npm run check` needs `build:problems` run first; `page.url.searchParams` is read-only.
+- Added a Domain column (not in the PRODUCT sketch; documented there).
+- `/problems/[slug]` placeholder (title + difficulty) so the prerender crawl has targets.
+- Playwright 1.65.2 (`@playwright/test`, exact), `playwright.config.ts`, `e2e/problem-list.spec.ts`:
+  Medium + Hard + Joins survives reload, bare `/problems` restores filters, search/empty
+  state/Clear all, sort + Match all, Random, unknown query values. Expectations read from
+  `index.json`. 30/30 across `--repeat-each 5`. CI step added before *Build site*;
+  **not yet run on GitHub** (first push will show whether the runner's Chrome is found).
+- Locally, Playwright's trace writer hits EPERM inside Claude's sandbox; run with `--trace off`
+  there. Not a code problem.
+- Screenshots (light/dark: list, open category dropdown, empty state) looked right; no console
+  errors.
+- Ran on Opus 5.5 (session model), not the planned Sonnet.
 
 ### 2026-12-05: Chunk 3 finished: live
 - Yaksh enabled Pages; re-run deployed. Live check (headless Chrome against the real URL): all

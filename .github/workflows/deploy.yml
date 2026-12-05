@@ -39,6 +39,11 @@ jobs:
       - name: Type check
         run: npm run check
 
+      # Uses the runner's installed Google Chrome (playwright.config.ts: channel 'chrome'), so
+      # no browser download. Builds the site itself under /sql-atlas and serves it.
+      - name: End-to-end tests
+        run: npm run test:e2e
+
       - name: Build site
         run: npm run build:site
         env:

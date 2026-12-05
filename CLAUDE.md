@@ -30,7 +30,9 @@ browser, so the two can never disagree on dialect.
 - **PGlite** (`@electric-sql/pglite`, exact version pinned) in one module Web Worker per tab.
   Dialect: **PostgreSQL**. Engine rules: ARCHITECTURE §3 (spike: `docs/spikes/engine.md`).
 - **CodeMirror 6** + `@codemirror/lang-sql` (PostgreSQL dialect, schema-aware autocomplete).
-- Tests: **Vitest** (grader, store, build pipeline) and **Playwright** (end to end).
+- Tests: **Vitest** (grader, store, build pipeline, filters) and **Playwright** (`e2e/`, in the
+  installed Google Chrome).
+- Progress: pages import `progress` from `src/lib/progress/index.ts` (in-memory stub until chunk 8).
 - Theme: copied from yaksh-patel.github.io / ML Atlas. Tokens in `src/lib/styles/tokens.css`
   (contrast-tested); rules in `docs/DESIGN.md`.
 

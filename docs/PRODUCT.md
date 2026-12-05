@@ -62,9 +62,14 @@ What sets it apart from the sites it resembles:
 
 - Category filter has a **Match any / Match all** toggle (any = OR, all = problem must have every
   picked category). Default: any.
-- Each option shows how many problems it would leave (`Joins (14)`).
+- Each option shows how many problems it would leave (`Joins (14)`). For OR filters (difficulty,
+  domain, status, categories in *any* mode) an option's count ignores that filter's own picks, so
+  picking Easy doesn't zero Medium. In *all* mode a category's count is the problems that have the
+  picked categories and this one. Logic: `src/lib/filters.ts`.
+- The table also shows each problem's **domain** (a column after Categories).
 - Filter state lives in the **URL query** (`?difficulty=medium,hard&cat=joins`), so a filtered
-  view can be bookmarked and shared. Last-used filters are also remembered locally.
+  view can be bookmarked and shared. Last-used filters are also remembered locally: opening a
+  bare `/problems/` restores them. Unknown values in a link are ignored. Press `/` to search.
 - "Random" opens a random problem from the current filtered set, preferring unsolved ones.
 - Empty state: "No problems match", with a "Clear filters" button.
 - No mobile layout (desktop only for now; see *Supported devices* below).

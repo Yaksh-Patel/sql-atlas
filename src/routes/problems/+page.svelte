@@ -1,9 +1,864 @@
 <script lang="ts">
-	import ComingSoon from '#lib/components/ComingSoon.svelte';
+	import { onMount, tick } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { fade, fly } from 'svelte/transition';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import MultiSelect from '#lib/components/MultiSelect.svelte';
+	import {
+		EMPTY_FILTERS,
+		SORTS,
+		STATUSES,
+		applyFilters,
+		facetCounts,
+		isFiltered,
+		labelMap,
+		parseQuery,
+		pickRandom,
+		solvedSummary,
+		statusOf,
+		toQuery,
+		toggle,
+		type Facet,
+		type FilterState,
+		type SortKey,
+		type Status
+	} from '#lib/filters.js';
+	import { ms } from '#lib/motion.js';
+	import type { Difficulty } from '#lib/problems/types.js';
+	import { progress } from '#lib/progress/index.js';
+	import { readPrefs, writePrefs } from '#lib/prefs.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const index = $derived(data.index);
+	const labels = $derived(labelMap(index));
+
+	// The prerendered HTML shows the unfiltered list; the query is read once hydrated.
+	let ready = $state(false);
+	// Rows stagger in on first paint only; after the first filter change they flip instead.
+	let changed = $state(false);
+	let prog = $state.raw(progress.all());
+
+	const filters: FilterState = $derived(
+		ready ? parseQuery(page.url.searchParams, index) : EMPTY_FILTERS
+	);
+	const visible = $derived(applyFilters(index.problems, filters, prog, labels));
+	const summary = $derived(solvedSummary(index.problems, prog));
+	const filtered = $derived(isFiltered(filters));
+
+	// Taxonomy order for each facet: lists stay in this order in the URL and the pills.
+	const order = $derived({
+		difficulty: index.difficulties.map((d) => d.slug as Difficulty),
+		cats: index.categories.map((c) => c.slug),
+		domains: index.domains.map((d) => d.slug),
+		status: STATUSES.map((s) => s.slug)
+	});
+	const counts = (facet: Facet) =>
+		facetCounts(facet, order[facet], index.problems, filters, prog, labels);
+	const diffCounts = $derived(counts('difficulty'));
+	const catCounts = $derived(counts('cats'));
+	const domainCounts = $derived(counts('domains'));
+	const statusCounts = $derived(counts('status'));
+
+	const domainLabel = $derived(new Map(index.domains.map((d) => [d.slug, d.label])));
+	const diffLabel = $derived(new Map(index.difficulties.map((d) => [d.slug, d.label])));
+	const statusLabel = new Map(STATUSES.map((s) => [s.slug, s.label]));
+
+	// ---- State changes go through the URL ----
+
+	async function apply(next: FilterState) {
+		changed = true;
+		const query = toQuery(next);
+		writePrefs({ lastFilters: query });
+		await goto(`${page.url.pathname}${query ? `?${query}` : ''}`, { replace: true, reset: false });
+	}
+	const update = (patch: Partial<FilterState>) => apply({ ...filters, ...patch });
+
+	function clearAll() {
+		searchText = '';
+		apply({ ...EMPTY_FILTERS, sort: filters.sort });
+	}
+
+	// Search: typed text updates the URL after a short pause.
+	let searchText = $state('');
+	let searchBox: HTMLInputElement | undefined = $state();
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	function onSearchInput() {
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(() => update({ q: searchText }), 160);
+	}
+
+	function random() {
+		const pick = pickRandom(visible, prog);
+		if (pick) goto(`${resolve('/problems/[slug]', { slug: pick.slug })}/`);
+	}
+
+	onMount(() => {
+		const off = progress.subscribe(() => (prog = progress.all()));
+		(async () => {
+			// A bare /problems reopens the last filtered view.
+			const last = readPrefs().lastFilters;
+			if (!page.url.search && last) {
+				await goto(`${page.url.pathname}?${last}`, { replace: true, reset: false });
+			}
+			ready = true;
+			await tick();
+			searchText = filters.q;
+		})();
+		return () => {
+			off();
+			clearTimeout(searchTimer);
+		};
+	});
+
+	function onKey(e: KeyboardEvent) {
+		const t = e.target as HTMLElement | null;
+		const typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+		if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) {
+			e.preventDefault();
+			searchBox?.focus();
+		}
+	}
+
+	// Active filter pills, in the order the controls appear.
+	const active = $derived([
+		...filters.difficulty.map((v) => ({
+			key: `d:${v}`,
+			text: diffLabel.get(v) ?? v,
+			remove: () => update({ difficulty: filters.difficulty.filter((x) => x !== v) })
+		})),
+		...filters.cats.map((v) => ({
+			key: `c:${v}`,
+			text: labels.get(v) ?? v,
+			remove: () => update({ cats: filters.cats.filter((x) => x !== v) })
+		})),
+		...filters.domains.map((v) => ({
+			key: `o:${v}`,
+			text: domainLabel.get(v) ?? v,
+			remove: () => update({ domains: filters.domains.filter((x) => x !== v) })
+		})),
+		...filters.status.map((v) => ({
+			key: `s:${v}`,
+			text: statusLabel.get(v) ?? v,
+			remove: () => update({ status: filters.status.filter((x) => x !== v) })
+		})),
+		...(filters.q.trim()
+			? [
+					{
+						key: 'q',
+						text: `“${filters.q.trim()}”`,
+						remove: () => {
+							searchText = '';
+							update({ q: '' });
+						}
+					}
+				]
+			: [])
+	]);
+
+	const pct = (a: number, b: number) => (b ? (a / b) * 100 : 0);
+	const num = (id: number) => String(id).padStart(4, '0');
+	const statusIcon: Record<Status, string> = { solved: '✓', attempted: '◐', todo: '' };
 </script>
 
-<ComingSoon
-	kicker="Coming soon"
-	title="Problems"
-	text="The problem list, with filters for difficulty, category and domain, is being built."
-/>
+<svelte:head>
+	<title>Problems · SQL Atlas</title>
+	<meta
+		name="description"
+		content="PostgreSQL practice problems by difficulty, concept and domain. Graded in your browser."
+	/>
+</svelte:head>
+
+<svelte:window onkeydown={onKey} />
+
+<section class="wrap list" data-ready={ready || undefined}>
+	<header class="top">
+		<div>
+			<span class="kicker">Practice</span>
+			<h1>Problems</h1>
+		</div>
+
+		<div class="summary" aria-label="Your progress">
+			<div class="solved">
+				<span class="big">{summary.solved}</span>
+				<span class="of">/ {summary.total} solved</span>
+			</div>
+			<div class="bar" aria-hidden="true">
+				{#each index.difficulties as d (d.slug)}
+					{@const s = summary.byDifficulty[d.slug as Difficulty]}
+					<span
+						class="seg seg--{d.slug}"
+						style="width: {pct(s.solved, summary.total)}%"
+					></span>
+				{/each}
+			</div>
+			<ul class="by">
+				{#each index.difficulties as d (d.slug)}
+					{@const s = summary.byDifficulty[d.slug as Difficulty]}
+					<li class="d--{d.slug}">{d.label} <b>{s.solved}/{s.total}</b></li>
+				{/each}
+			</ul>
+		</div>
+	</header>
+
+	<div class="toolbar" role="search">
+		<label class="searchbox">
+			<svg viewBox="0 0 16 16" aria-hidden="true"
+				><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg
+			>
+			<span class="visually-hidden">Search problems</span>
+			<input
+				bind:this={searchBox}
+				bind:value={searchText}
+				oninput={onSearchInput}
+				onkeydown={(e) => {
+					if (e.key === 'Escape' && searchText) {
+						searchText = '';
+						update({ q: '' });
+					}
+				}}
+				type="search"
+				placeholder="Search by title, number or concept"
+				autocomplete="off"
+				spellcheck="false"
+			/>
+			<kbd aria-hidden="true">/</kbd>
+		</label>
+
+		<div class="chips" role="group" aria-label="Difficulty">
+			{#each index.difficulties as d (d.slug)}
+				{@const on = filters.difficulty.includes(d.slug as Difficulty)}
+				<button
+					type="button"
+					class="chip chip--{d.slug}"
+					class:on
+					aria-pressed={on}
+					onclick={() =>
+						update({
+							difficulty: toggle(filters.difficulty, d.slug as Difficulty, order.difficulty)
+						})}
+				>
+					{d.label}<span class="n">{diffCounts[d.slug]}</span>
+				</button>
+			{/each}
+		</div>
+
+		<div class="selects">
+			<MultiSelect
+				label="Category"
+				searchable
+				options={index.categories.map((c) => ({ ...c, count: catCounts[c.slug] }))}
+				selected={filters.cats}
+				ontoggle={(slug) => update({ cats: toggle(filters.cats, slug, order.cats) })}
+				onclear={() => update({ cats: [] })}
+			>
+				{#snippet header()}
+					<div class="mode" role="radiogroup" aria-label="Match categories">
+						{#each [['any', 'Match any'], ['all', 'Match all']] as [value, text] (value)}
+							<button
+								type="button"
+								role="radio"
+								aria-checked={filters.catMode === value}
+								class:on={filters.catMode === value}
+								onclick={() => update({ catMode: value as FilterState['catMode'] })}
+								>{text}</button
+							>
+						{/each}
+					</div>
+				{/snippet}
+			</MultiSelect>
+			<MultiSelect
+				label="Domain"
+				options={index.domains.map((d) => ({ ...d, count: domainCounts[d.slug] }))}
+				selected={filters.domains}
+				ontoggle={(slug) => update({ domains: toggle(filters.domains, slug, order.domains) })}
+				onclear={() => update({ domains: [] })}
+			/>
+			<MultiSelect
+				label="Status"
+				options={STATUSES.map((s) => ({ ...s, count: statusCounts[s.slug] }))}
+				selected={filters.status}
+				ontoggle={(slug) =>
+					update({ status: toggle(filters.status, slug as Status, order.status) })}
+				onclear={() => update({ status: [] })}
+			/>
+
+			<label class="sort">
+				<span>Sort</span>
+				<select
+					value={filters.sort}
+					onchange={(e) => update({ sort: e.currentTarget.value as SortKey })}
+				>
+					{#each SORTS as s (s.slug)}
+						<option value={s.slug}>{s.label}</option>
+					{/each}
+				</select>
+			</label>
+
+			<button
+				type="button"
+				class="btn random"
+				onclick={random}
+				disabled={visible.length === 0}
+				title="Open a random problem from this list, unsolved first"
+			>
+				<svg viewBox="0 0 16 16" aria-hidden="true"
+					><path d="M2 4h2.5c1.5 0 2.4.7 3.2 2l1.6 3c.7 1.3 1.6 2 3.2 2H14M12 9l2 2-2 2M2 11h2.5c.8 0 1.4-.2 1.9-.6M9.6 4.6c.5-.4 1.1-.6 1.9-.6H14M12 2l2 2-2 2" /></svg
+				>
+				Random
+			</button>
+		</div>
+	</div>
+
+	<div class="active" aria-live="polite">
+		<span class="shown"
+			>{visible.length}
+			{visible.length === 1 ? 'problem' : 'problems'}{filtered ? ` of ${index.problems.length}` : ''}</span
+		>
+		{#each active as a (a.key)}
+			<button
+				type="button"
+				class="tag"
+				onclick={a.remove}
+				aria-label="Remove filter {a.text}"
+				transition:fly={{ y: 4, duration: ms(140) }}
+			>
+				{a.text}<span aria-hidden="true">×</span>
+			</button>
+		{/each}
+		{#if filters.catMode === 'all' && filters.cats.length > 1}
+			<span class="hint">all categories</span>
+		{/if}
+		{#if filtered}
+			<button type="button" class="clear" onclick={clearAll}>Clear all</button>
+		{/if}
+	</div>
+
+	<div class="table" role="table" aria-label="Problems" aria-rowcount={visible.length + 1}>
+		<div class="row head" role="row">
+			<span role="columnheader" class="c-st"><span class="visually-hidden">Status</span></span>
+			<span role="columnheader" class="c-id">#</span>
+			<span role="columnheader">Title</span>
+			<span role="columnheader">Difficulty</span>
+			<span role="columnheader">Categories</span>
+			<span role="columnheader">Domain</span>
+		</div>
+
+		<div class="body" role="rowgroup">
+			{#each visible as p, i (p.slug)}
+				{@const st = statusOf(p.slug, prog)}
+				<div
+					class="row"
+					class:stagger={!changed}
+					style="--i: {Math.min(i, 24)}"
+					role="row"
+					animate:flip={{ duration: ms(260) }}
+					in:fade={{ duration: ms(180), delay: ms(80) }}
+					out:fade={{ duration: ms(120) }}
+				>
+					<span role="cell" class="c-st st--{st}" title={statusLabel.get(st)}>
+						{statusIcon[st]}<span class="visually-hidden">{statusLabel.get(st)}</span>
+					</span>
+					<span role="cell" class="c-id">{num(p.id)}</span>
+					<span role="cell" class="c-title">
+						<a href={`${resolve('/problems/[slug]', { slug: p.slug })}/`}>{p.title}</a>
+					</span>
+					<span role="cell"><span class="pill pill--{p.difficulty}">{diffLabel.get(p.difficulty)}</span></span>
+					<span role="cell" class="c-cats" title={p.categories.map((c) => labels.get(c) ?? c).join(' · ')}>
+						{#each p.categories as c, j (c)}
+							<span class:hit={filters.cats.includes(c)}>{labels.get(c) ?? c}</span>{#if j < p.categories.length - 1}<span
+									class="sep"
+									aria-hidden="true">·</span
+								>{/if}
+						{/each}
+					</span>
+					<span role="cell" class="c-dom">{domainLabel.get(p.domain) ?? p.domain}</span>
+				</div>
+			{/each}
+		</div>
+
+		{#if visible.length === 0}
+			<div class="empty" in:fade={{ duration: ms(200), delay: ms(120) }}>
+				<p class="t">No problems match.</p>
+				<p>Try fewer filters, or switch categories to <em>Match any</em>.</p>
+				<button type="button" class="btn btn--primary" onclick={clearAll}>Clear filters</button>
+			</div>
+		{/if}
+	</div>
+
+	<p class="legend" aria-hidden="true">
+		<span class="st--solved">✓</span> solved <span class="st--attempted">◐</span> attempted
+		<span class="blank"></span> not started
+	</p>
+</section>
+
+<style>
+	.list {
+		padding-top: 52px;
+		padding-bottom: 80px;
+	}
+
+	/* ---- Heading and summary ---- */
+	.top {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 32px;
+		margin-bottom: 28px;
+	}
+	h1 {
+		margin-top: 10px;
+		font-size: 2.4rem;
+	}
+	.summary {
+		min-width: 340px;
+		padding: 14px 18px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.solved {
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+	}
+	.big {
+		font-family: var(--font-display);
+		font-size: 1.6rem;
+		font-weight: 600;
+		line-height: 1;
+	}
+	.of {
+		color: var(--text-muted);
+		font-size: 0.88rem;
+	}
+	.bar {
+		display: flex;
+		height: 6px;
+		margin: 10px 0 8px;
+		border-radius: 999px;
+		background: var(--bg-alt);
+		overflow: hidden;
+	}
+	.seg {
+		height: 100%;
+		transition: width 0.6s var(--ease);
+	}
+	.seg--easy {
+		background: var(--easy);
+	}
+	.seg--medium {
+		background: var(--medium);
+	}
+	.seg--hard {
+		background: var(--hard);
+	}
+	.by {
+		display: flex;
+		gap: 16px;
+		list-style: none;
+		font-size: 0.8rem;
+		color: var(--text-muted);
+	}
+	.by b {
+		font-family: var(--font-mono);
+		font-weight: 500;
+	}
+	.d--easy b {
+		color: var(--easy);
+	}
+	.d--medium b {
+		color: var(--medium);
+	}
+	.d--hard b {
+		color: var(--hard);
+	}
+
+	/* ---- Toolbar ---- */
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+	}
+	.searchbox {
+		position: relative;
+		flex: 1 1 300px;
+		display: flex;
+		align-items: center;
+	}
+	.searchbox svg {
+		position: absolute;
+		left: 12px;
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: var(--text-muted);
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		pointer-events: none;
+	}
+	.searchbox input {
+		width: 100%;
+		height: 38px;
+		padding: 0 36px 0 36px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+		color: var(--text);
+		font: inherit;
+		font-size: 0.9rem;
+		transition: border-color 0.18s var(--ease);
+	}
+	.searchbox input:hover,
+	.searchbox input:focus {
+		border-color: var(--accent);
+	}
+	.searchbox input:focus-visible {
+		outline-offset: 0;
+	}
+	/* The query pill and Escape clear the search; the native × doesn't match the theme. */
+	.searchbox input::-webkit-search-cancel-button {
+		appearance: none;
+	}
+	.searchbox kbd {
+		position: absolute;
+		right: 10px;
+		padding: 0 6px;
+		border: 1px solid var(--border);
+		border-radius: 4px;
+		color: var(--text-faint);
+		font-size: 0.72rem;
+		line-height: 18px;
+		pointer-events: none;
+	}
+	.searchbox input:focus ~ kbd {
+		opacity: 0;
+	}
+
+	.chips {
+		display: flex;
+		gap: 6px;
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		height: 38px;
+		padding: 0 13px;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		background: var(--surface);
+		font-size: 0.86rem;
+		font-weight: 500;
+		cursor: pointer;
+		transition:
+			background 0.18s var(--ease),
+			border-color 0.18s var(--ease),
+			color 0.18s var(--ease),
+			transform 0.18s var(--ease);
+	}
+	.chip:active {
+		transform: scale(0.96);
+	}
+	.chip .n {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--text-muted);
+	}
+	.chip--easy:hover,
+	.chip--easy.on {
+		border-color: var(--easy);
+		color: var(--easy);
+	}
+	.chip--medium:hover,
+	.chip--medium.on {
+		border-color: var(--medium);
+		color: var(--medium);
+	}
+	.chip--hard:hover,
+	.chip--hard.on {
+		border-color: var(--hard);
+		color: var(--hard);
+	}
+	.chip--easy.on {
+		background: var(--easy-soft);
+	}
+	.chip--medium.on {
+		background: var(--medium-soft);
+	}
+	.chip--hard.on {
+		background: var(--hard-soft);
+	}
+	.chip.on .n {
+		color: inherit;
+	}
+
+	.selects {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.mode {
+		display: flex;
+		gap: 2px;
+		margin-bottom: 6px;
+		padding: 3px;
+		border-radius: var(--radius-sm);
+		background: var(--bg-alt);
+	}
+	.mode button {
+		flex: 1;
+		height: 28px;
+		border: 0;
+		border-radius: 5px;
+		background: none;
+		color: var(--text-muted);
+		font-size: 0.8rem;
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.mode button.on {
+		background: var(--surface);
+		color: var(--text);
+		box-shadow: 0 1px 3px var(--shadow);
+	}
+
+	.sort {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		height: 38px;
+		padding: 0 4px 0 12px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+		font-size: 0.86rem;
+	}
+	.sort span {
+		color: var(--text-muted);
+	}
+	.sort select {
+		height: 100%;
+		border: 0;
+		background: none;
+		color: var(--text);
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.sort select option {
+		background: var(--surface);
+		color: var(--text);
+	}
+	.random {
+		height: 38px;
+		padding: 0 14px;
+	}
+	.random svg {
+		width: 15px;
+		height: 15px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.random:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	/* ---- Active filters ---- */
+	.active {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		min-height: 52px;
+		padding: 12px 0;
+	}
+	.shown {
+		margin-right: 6px;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: var(--text-muted);
+	}
+	.tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		height: 26px;
+		padding: 0 6px 0 11px;
+		border: 1px solid var(--accent-line);
+		border-radius: 999px;
+		background: var(--accent-soft);
+		color: var(--accent);
+		font-size: 0.8rem;
+		cursor: pointer;
+	}
+	.tag span {
+		display: grid;
+		place-items: center;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		font-size: 0.9rem;
+		line-height: 1;
+	}
+	.tag:hover span {
+		background: var(--accent);
+		color: var(--on-accent);
+	}
+	.hint {
+		font-size: 0.78rem;
+		color: var(--text-muted);
+		font-style: italic;
+	}
+	.clear {
+		margin-left: auto;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font-size: 0.84rem;
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.clear:hover {
+		color: var(--accent-hover);
+	}
+
+	/* ---- Table ---- */
+	.table {
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		overflow: hidden;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: 44px 64px minmax(0, 2.4fr) 104px minmax(0, 2fr) 150px;
+		align-items: center;
+		min-height: 50px;
+		padding: 0 14px 0 6px;
+		background: var(--surface);
+		border-top: 1px solid var(--border-soft);
+	}
+	.row.head {
+		min-height: 40px;
+		border-top: 0;
+		background: var(--bg-alt);
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		font-weight: 500;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+	.body .row:first-child {
+		border-top: 0;
+	}
+	.body .row:hover {
+		background: var(--bg-alt);
+	}
+	.row > span {
+		min-width: 0;
+		padding: 0 8px;
+	}
+	.c-st {
+		text-align: center;
+		font-size: 0.95rem;
+	}
+	.st--solved {
+		color: var(--pass);
+	}
+	.st--attempted {
+		color: var(--warn);
+	}
+	.c-id {
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		color: var(--text-muted);
+	}
+	.c-title a {
+		color: var(--text);
+		font-weight: 500;
+	}
+	.c-title a:hover {
+		color: var(--accent);
+	}
+	/* The whole row is the link's hit area. */
+	.c-title a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.body .row {
+		position: relative;
+	}
+	.c-cats,
+	.c-dom {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: 0.82rem;
+		color: var(--text-muted);
+	}
+	.c-cats .hit {
+		color: var(--accent);
+	}
+	.sep {
+		margin: 0 6px;
+		color: var(--text-faint);
+	}
+	.stagger {
+		animation: rise 0.45s var(--ease) both;
+		animation-delay: calc(var(--i) * 28ms);
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
+		}
+	}
+
+	.empty {
+		padding: 56px 24px 60px;
+		text-align: center;
+		color: var(--text-muted);
+	}
+	.empty .t {
+		margin-bottom: 4px;
+		font-family: var(--font-display);
+		font-size: 1.2rem;
+		font-weight: 600;
+		color: var(--text);
+	}
+	.empty .btn {
+		margin-top: 22px;
+	}
+
+	.legend {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 12px;
+		font-size: 0.78rem;
+		color: var(--text-faint);
+	}
+	.legend span {
+		margin-left: 10px;
+	}
+	.legend span:first-child {
+		margin-left: 0;
+	}
+	.blank {
+		display: inline-block;
+		width: 10px;
+		height: 10px;
+		border: 1px solid var(--border);
+		border-radius: 2px;
+	}
+</style>

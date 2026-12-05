@@ -10,6 +10,8 @@ export type Theme = 'light' | 'dark';
 export interface Prefs {
 	/** Absent until the user picks one; until then the site follows the OS. */
 	theme?: Theme;
+	/** The problem list's last query string (no `?`), restored when /problems opens bare. */
+	lastFilters?: string;
 }
 
 export function readPrefs(): Prefs {

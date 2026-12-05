@@ -46,7 +46,8 @@ strict hidden test cases. No sign-up; your progress stays in your browser.
 |---|---|
 | `npm run build:problems` | Validate every problem, run the quality gates, write `static/data/` |
 | `npm run build:problems -- --check --matrix` | Same, without writing; shows which tests catch each trap |
-| `npm test` | Unit tests: grader, engine rules, build pipeline, theme contrast, prefs |
+| `npm test` | Unit tests: grader, engine rules, build pipeline, theme contrast, prefs, filters |
+| `npm run test:e2e` | Playwright against the production build at `/sql-atlas/`; needs Google Chrome installed (no browser download) |
 | `npm run check` | Type check (`src/`, `tools/`, generated tests) |
 | `npm run dev` | Site at `http://localhost:5173/` (run `build:problems` once first) |
 | `npm run build` | `build:problems`, then the static site in `build/` |

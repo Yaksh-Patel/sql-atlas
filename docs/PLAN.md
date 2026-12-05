@@ -97,7 +97,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - **Done when:** the live URL shows the themed shell in light and dark; a push to `main`
   redeploys.
 
-### Chunk 4: Problem list + filters · `sonnet`
+### Chunk 4: Problem list + filters · `sonnet` · ✅ DONE 2026-12-05
 - `/problems` from `index.json`: table, status column (reads the
   store; empty until chunk 8, wire the interface now with an in-memory stub).
 - Filters per PRODUCT.md: difficulty chips, category and domain multi-selects with search and
