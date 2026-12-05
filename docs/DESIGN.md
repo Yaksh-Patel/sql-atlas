@@ -31,15 +31,41 @@ Both repos are on GitHub, so this is available on any machine.
 Fonts: **Space Grotesk** (display), **IBM Plex Sans** (body), **JetBrains Mono** (code, editor,
 result tables, metadata). Radii 6 / 10 / 16 px. Easing `cubic-bezier(.22, .61, .36, 1)`.
 
-## New tokens this site needs (decide and contrast-check in chunk 3)
+## Site tokens (decided in chunk 3)
 
-- Difficulty: `--easy` (green-teal, distinct from the accent), `--medium` (amber), `--hard`
-  (rose). Each needs a text colour on `--surface` that passes WCAG AA in both themes, and a soft
-  background for pills.
-- Verdicts: `--pass` (reuse easy), `--fail` (reuse hard), `--warn` (timeouts).
-- Diff highlight: row added / missing / changed backgrounds, readable in both themes.
-- Editor theme: CodeMirror theme built from the tokens (keywords accent, strings amber,
-  numbers violet-ish, comments faint), matching ML Atlas's Prism colours.
+The values live in `src/lib/styles/tokens.css`; `src/lib/styles/tokens.test.ts` checks every
+pair below for WCAG AA in both themes (text ≥ 7:1 on page, cards and diff rows; everything else
+≥ 4.5:1). Change a colour there and run `npm test`. Write colours as `#rrggbb` or `rgba()` so
+the test can read them.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--easy` | `#127538` | `#5bd68a` | A true green, kept apart from the teal accent by hue (test: ≥ 20°) |
+| `--medium` | `#925a00` | `#edb54a` | Amber |
+| `--hard` | `#be3236` | `#f2777a` | Rose |
+| `--*-soft` | colour at 10% | colour at 13% | Pill backgrounds (`.pill--easy` etc. in `base.css`) |
+| `--pass` / `--fail` / `--warn` | = easy / hard / medium | same | Verdicts; `.pill--pass` etc. |
+| `--diff-missing-bg` | green 13% | green 16% | Expected row you didn't return |
+| `--diff-extra-bg` | red 13% | red 16% | Row you returned that isn't expected |
+| `--diff-changed-bg` | amber 13% | amber 16% | Same row, a cell differs |
+| `--syn-*` | | | Editor and code: keyword purple, string amber, number cyan, function accent, operator red, punctuation muted, comment (italic) |
+| `--on-accent`, `--header-bg`, `--shadow`, `--header-h` | | | Text on accent buttons, translucent header, card shadow, 62 px header |
+
+The syntax colours follow ML Atlas's Prism theme (keywords **purple**, not accent), slightly
+darkened in light mode to pass 4.5:1 on `--code-bg`. Colour is never the only signal: the diff
+view also marks rows with + / − / ~ (chunk 7 designs it).
+
+Fonts are self-hosted from `@fontsource-variable/*` (Space Grotesk, IBM Plex Sans + italic,
+JetBrains Mono), not Google Fonts: no third-party request, and the CSS family names end in
+`Variable` (the tokens list the static names as fallbacks).
+
+**Theme toggle:** two states (light/dark), following the OS until the user picks one, stored as
+`{"theme": …}` in `sql-atlas:v1:prefs` (`src/lib/prefs.ts`; the no-flash script in `app.html`
+reads the same key, checked by a test). Switching grows the new theme as a circle from the
+button (View Transitions; instant where unsupported or under reduced motion).
+
+**Placeholder brand:** "SQL Atlas" in JetBrains Mono with "SQL" in the accent, beside an
+inner-join Venn mark in the personal site's dark tile. Final mark in chunk 11.
 
 ## Layout rules
 
@@ -64,5 +90,5 @@ Lively, not busy (Yaksh prefers an expressive UI over a plain one). All of it is
 
 ## Brand
 
-Logo and favicon wait for the name. Direction: a mono-font wordmark plus a small mark built from
-a table grid or a JOIN Venn shape, in the accent colour (like the personal site's mark style).
+Placeholder in place (see *Site tokens*): mono wordmark plus a JOIN Venn mark in a dark tile, the
+same mark as the favicon. Chunk 11's design pass decides the final mark.

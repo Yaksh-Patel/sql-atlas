@@ -24,12 +24,15 @@ browser, so the two can never disagree on dialect.
 
 ## Stack (engine confirmed by the chunk 1 spike; framework confirmed in chunk 3)
 
-- **SvelteKit + adapter-static**, TypeScript, every route prerendered. Deployed by GitHub Actions.
+- **SvelteKit 3 + adapter-static**, TypeScript, every route prerendered, `trailingSlash: always`,
+  base path from `BASE_PATH`. Links: `` `${resolve('/about')}/` `` (Kit 3 `resolve`, plus the slash).
+  Deployed by GitHub Actions (`.github/workflows/deploy.yml`).
 - **PGlite** (`@electric-sql/pglite`, exact version pinned) in one module Web Worker per tab.
   Dialect: **PostgreSQL**. Engine rules: ARCHITECTURE §3 (spike: `docs/spikes/engine.md`).
 - **CodeMirror 6** + `@codemirror/lang-sql` (PostgreSQL dialect, schema-aware autocomplete).
 - Tests: **Vitest** (grader, store, build pipeline) and **Playwright** (end to end).
-- Theme: copied from yaksh-patel.github.io / ML Atlas (tokens in `docs/DESIGN.md`).
+- Theme: copied from yaksh-patel.github.io / ML Atlas. Tokens in `src/lib/styles/tokens.css`
+  (contrast-tested); rules in `docs/DESIGN.md`.
 
 ## Non-negotiables
 

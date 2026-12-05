@@ -23,16 +23,22 @@ dataset in PGlite, stores the expected result, and fails the build on any qualit
 At **run time**, the browser loads PGlite in a Web Worker, loads a test dataset, runs the user's
 query, and compares with the stored expected result. No server anywhere.
 
-## 2. Front end: Proposed (confirm in chunk 3)
+## 2. Front end: Decided (built in chunk 3)
 
-- **SvelteKit 2/3 with `adapter-static`**, TypeScript, `prerender = true` everywhere. Each problem
-  gets its own HTML page (shareable links, search-engine friendly, no SPA-fallback hacks on Pages).
+- **SvelteKit 3 with `adapter-static`**, TypeScript, `prerender = true` and
+  `trailingSlash = 'always'` everywhere (each route is `<route>/index.html`, which Pages serves at
+  `<route>/` with no redirect). Each problem gets its own HTML page (shareable links, search-engine
+  friendly). The only fallback is `404.html` (absolute asset paths), which Pages serves for unknown
+  paths; it boots the client router and shows `+error.svelte`.
+- Kit 3 keeps its config in `vite.config.ts` (no `svelte.config.js`). Links use `resolve()` from
+  `$app/paths` plus a trailing slash; it emits relative hrefs when prerendering, so compare
+  `page.route.id`, not hrefs, for active states.
 - Why Svelte over React: small runtime, built-in transitions and animation (the site should feel
   lively, like ML Atlas), simple stores for state. Why not ML Atlas's no-build vanilla JS: this site
   needs a build anyway (problem compilation, WASM bundling), and the workspace has a lot of
   interacting state (editor, panes, runs, progress).
-- `paths.base` set from an env var so the same code serves `/sql-atlas/` on github.io and `/` on a
-  custom domain.
+- `paths.base` from `BASE_PATH` (CI sets `/sql-atlas`; empty locally and on a custom domain
+  later).
 - Editor: **CodeMirror 6** + `@codemirror/lang-sql` with `PostgreSQL` dialect and a per-problem
   `schema` object for autocomplete. Monaco is heavier and worse on mobile.
 - Split panes: a small hand-written splitter (pointer events + keyboard arrows), not a library.
@@ -188,16 +194,18 @@ interface ProgressStore {
   `firstSolvedAt`; latest `lastAttemptAt`; counters take the max; drafts keep the newer one.
 - **Schema migrations**: a `version` field and a `migrate()` step on load; never silently drop data.
 
-## 8. Deploy: Proposed (built in chunk 3)
+## 8. Deploy: Decided (built in chunk 3)
 
-- Public repo `Yaksh-Patel/sql-atlas` → GitHub Actions (`actions/deploy-pages`) on push to `main`:
-  install, `build-problems` (with quality gates), unit tests, `vite build`, upload `build/`.
+- Public repo `Yaksh-Patel/sql-atlas` → `.github/workflows/deploy.yml` on every push: `npm ci`,
+  `build:problems` (quality gates), `npm test`, `npm run check`, `build:site` with
+  `BASE_PATH=/sql-atlas`; on `main` only, upload `build/` and deploy with `actions/deploy-pages`.
+  Locally `npm run build` runs `build:problems` then `vite build`.
 - Live at `https://yaksh-patel.github.io/sql-atlas/` until the domain move.
 - **Engine files** (`pglite.wasm`, `pglite.data`, `initdb.wasm`): first deploy must confirm GitHub
   Pages serves them gzipped (`curl -sI -H 'Accept-Encoding: gzip'`). If not, load them from
   jsDelivr (`cdn.jsdelivr.net/npm/@electric-sql/pglite@<exact version>/dist/`: brotli, CORS,
   one-year immutable cache), which is worth considering anyway. Same exact version as npm.
-- PRs and branches run the same checks without deploying.
+- PRs and branches run the same checks without deploying; a deploy on `main` is never cancelled.
 - Note: the `gh` CLI on the old machine was logged into a work account. Use the personal account
   for this repo (or the GitHub web UI) on the new machine.
 

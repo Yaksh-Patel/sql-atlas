@@ -1,19 +1,28 @@
 # Status
 
-**Current chunk:** 3, App skeleton, theme, deploy (`sonnet`). Needs Yaksh at the end (enable
-Pages). Read `docs/PLAN.md` → Chunk 3, `docs/DESIGN.md` and ARCHITECTURE §2 and §8.
+**Current chunk:** 3, finishing. Built and pushed; **waiting on Yaksh to enable Pages**
+(Settings → Pages → Source: GitHub Actions, then re-run the failed "Build and deploy" run or push
+anything). Then: check the live URL in both themes, run the compression check below, record the
+result, mark chunk 3 done and start chunk 4 (`docs/PLAN.md` → Chunk 4).
 
-**Where things stand (2026-12-05):** chunks 0–2 done. PGlite is the engine (spike:
-`docs/spikes/engine.md`). The project is scaffolded (SvelteKit 3, Svelte 5, Vitest, adapter-static;
-placeholder page only). `npm run build:problems` compiles the 3 pilot problems into
-`static/data/` (git-ignored) through all quality gates; `npm test` = 72 tests green;
-`npm run check` clean. Spike code in `spikes/engine/` is still there for chunk 6 to copy the
-worker from.
+**Compression check (after the first deploy):**
+`curl -sI -H 'Accept-Encoding: gzip, br' https://yaksh-patel.github.io/sql-atlas/engine-check/pglite.wasm`
+(and `pglite.data`). A `content-encoding` header means Pages compresses it. Record the result in
+ARCHITECTURE §8 and `docs/spikes/engine.md`. If either file is sent raw, chunk 6 loads the engine
+files from jsDelivr. The `engine-check/` step in the workflow is temporary; chunk 6 removes it.
+
+**Where things stand (2026-12-05):** chunks 0–2 done, chunk 3 built. PGlite is the engine
+(spike: `docs/spikes/engine.md`). The site shell exists: theme tokens (contrast-tested), self-hosted
+fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, and "coming soon"
+stubs for Problems and Progress. `npm run build` = problems + site; CI builds, tests and deploys
+on `main`. `npm test` = 147 tests green; `npm run check` clean. Spike code in `spikes/engine/` is
+still there for chunk 6 to copy the worker from (its `node_modules` has `playwright-core`, used for
+screenshot checks).
 
 **Decided 2026-12-05 (Yaksh): desktop only for now** (window ≥ 1024 px; phones get a notice).
 
-**Risks carried forward:** engine memory ~400 MB per tab (desktop Safari/Firefox check, chunk 11); GitHub Pages
-compression of `.wasm`/`.data` unverified (chunk 3; jsDelivr fallback tested).
+**Risks carried forward:** engine memory ~400 MB per tab (desktop Safari/Firefox check, chunk 11);
+GitHub Pages compression of `.wasm`/`.data` (check above).
 
 **Decided 2026-12-05 (Yaksh):**
 - Name **SQL Atlas**, repo `sql-atlas`, storage prefix `sql-atlas:v1:`.
@@ -21,8 +30,7 @@ compression of `.wasm`/`.data` unverified (chunk 3; jsDelivr fallback tested).
 - PostgreSQL only for v1.
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 
-**Waiting on Yaksh:** nothing until chunk 3 (enable Pages: Settings → Pages → Source: GitHub
-Actions).
+**Waiting on Yaksh:** enable Pages (above).
 
 **Machine move:** Yaksh is leaving the current Mac in a few weeks. Everything needed to continue
 is in this repo; see README → *Continue on a new machine*. Nothing lives outside the repo yet
@@ -31,6 +39,29 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 3, app skeleton, theme, deploy (built; live check pending)
+- Config: `adapter({ fallback: '404.html' })`, `paths.base` from `BASE_PATH` (validated),
+  `trailingSlash = 'always'` in `+layout.ts`. Kit 3's `resolve()` rejects trailing-slash paths
+  and emits relative hrefs while prerendering, so links are `` `${resolve('/x')}/` `` and the
+  nav's active state compares `page.route.id`. `#lib/*` imports of `.svelte.ts` need the
+  `.js` extension (`#lib/theme.svelte.js`).
+- Tokens in `src/lib/styles/tokens.css`; `tokens.test.ts` parses it and checks 70 contrast pairs
+  plus the easy-vs-accent hue gap. Needed changes: easy darkened to pass on its pill background,
+  light comment colour darkened. Syntax colours follow ML Atlas (keywords purple); DESIGN.md
+  updated.
+- Fonts self-hosted via `@fontsource-variable/*` 5.3.0 (exact). Theme toggle grows the new
+  theme as a circle (View Transitions), follows the OS until chosen, stored in
+  `sql-atlas:v1:prefs`; `prefs.test.ts` checks `app.html` reads the same key.
+- Verified in headless Chrome against `vite preview` with `/sql-atlas`: every page 200 (404 page
+  404) in both OS themes with the right `data-theme` before hydration, fonts loaded, toggle
+  persists across reload, client nav, no console errors. Screenshots looked right.
+- Workflow `.github/workflows/deploy.yml` (checkout v7, setup-node v7 on Node 24,
+  upload-pages-artifact v5, deploy-pages v5). The first run's deploy job fails until Pages is
+  enabled.
+- Ran on Opus 5.5 (session model), not the planned Sonnet.
+- No Prettier config in the repo (default Prettier disagrees with `sv`'s tabs/single quotes); left
+  unformatted rather than guess. Add a `.prettierrc` if formatting matters.
 
 ### 2026-12-05: Chunk 2, problem format, build pipeline, grader
 - Scaffolded with `sv create` (minimal, TS, Vitest). Kit 3 has no `svelte.config.js`: config is

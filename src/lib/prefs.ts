@@ -1,0 +1,31 @@
+// Display preferences (theme now; pane sizes later). Not progress: that goes through
+// ProgressStore. Every key on this origin is prefixed, because yaksh-patel.github.io is
+// shared with the personal site and ML Atlas.
+
+export const STORAGE_PREFIX = 'sql-atlas:v1:';
+export const PREFS_KEY = `${STORAGE_PREFIX}prefs`;
+
+export type Theme = 'light' | 'dark';
+
+export interface Prefs {
+	/** Absent until the user picks one; until then the site follows the OS. */
+	theme?: Theme;
+}
+
+export function readPrefs(): Prefs {
+	try {
+		const raw = localStorage.getItem(PREFS_KEY);
+		const parsed: unknown = raw ? JSON.parse(raw) : {};
+		return parsed && typeof parsed === 'object' ? (parsed as Prefs) : {};
+	} catch {
+		return {};
+	}
+}
+
+export function writePrefs(patch: Partial<Prefs>): void {
+	try {
+		localStorage.setItem(PREFS_KEY, JSON.stringify({ ...readPrefs(), ...patch }));
+	} catch {
+		// Private mode or storage full: the choice lasts for this page only.
+	}
+}
