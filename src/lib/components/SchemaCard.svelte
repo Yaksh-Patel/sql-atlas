@@ -1,20 +1,37 @@
 <script lang="ts">
-	// One table's columns, types and keys.
+	// One table's columns, types and keys. With `oninsert`, clicking the table or a column name
+	// inserts it into the editor at the cursor.
 	import { shortType } from '#lib/pgtypes.js';
 	import type { TableInfo } from '#lib/problems/types.js';
 
-	let { table, rows }: { table: TableInfo; rows?: number } = $props();
+	let {
+		table,
+		rows,
+		oninsert
+	}: { table: TableInfo; rows?: number; oninsert?: (name: string) => void } = $props();
 </script>
 
 <div class="card">
 	<div class="head">
-		<span class="name">{table.name}</span>
+		{#if oninsert}
+			<button type="button" class="name ins" title="Insert {table.name} at the cursor" onclick={() => oninsert(table.name)}
+				>{table.name}</button
+			>
+		{:else}
+			<span class="name">{table.name}</span>
+		{/if}
 		{#if rows !== undefined}<span class="rows">{rows} sample {rows === 1 ? 'row' : 'rows'}</span>{/if}
 	</div>
 	<ul>
 		{#each table.columns as c (c.name)}
 			<li>
-				<span class="col">{c.name}</span>
+				{#if oninsert}
+					<button type="button" class="col ins" title="Insert {c.name} at the cursor" onclick={() => oninsert(c.name)}
+						>{c.name}</button
+					>
+				{:else}
+					<span class="col">{c.name}</span>
+				{/if}
 				<span class="type" title={c.type}>{shortType(c.type)}</span>
 				<span class="keys">
 					{#if c.pk}<abbr class="key key--pk" title="Primary key">PK</abbr>{/if}
@@ -64,6 +81,26 @@
 	}
 	.type {
 		color: var(--syn-keyword);
+	}
+	.ins {
+		justify-self: start;
+		margin: -1px -4px;
+		padding: 1px 4px;
+		border: 0;
+		border-radius: 4px;
+		background: none;
+		font: inherit;
+		color: inherit;
+		text-align: left;
+		cursor: copy;
+	}
+	.name.ins {
+		font-weight: 600;
+		color: var(--syn-function);
+	}
+	.ins:hover {
+		background: var(--accent-soft);
+		color: var(--accent);
 	}
 	.keys {
 		display: flex;

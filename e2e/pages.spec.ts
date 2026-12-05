@@ -21,7 +21,7 @@ async function open(page: Page, slug: string) {
 	await expect(page.locator('[data-engine]')).toHaveAttribute('data-engine', 'ready', { timeout: 60_000 });
 }
 async function type(page: Page, sql: string) {
-	await page.locator('.cm-content').click();
+	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.insertText(sql);
 }
@@ -140,7 +140,7 @@ test('submissions are listed newest first and load back into the editor', async 
 	await subs.nth(1).getByRole('button', { name: 'Load into editor' }).click();
 	expect(await editorText(page)).toContain('SELECT 1 AS wrong_one');
 	// One undo brings back what was there.
-	await page.locator('.cm-content').click();
+	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+z');
 	expect(squash(await editorText(page))).toBe(squash(p.solution));
 });

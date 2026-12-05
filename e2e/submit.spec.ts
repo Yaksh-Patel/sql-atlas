@@ -44,7 +44,7 @@ async function open(page: Page, slug: string) {
 async function submit(page: Page, sql: string) {
 	const panel = page.locator('[data-submission]');
 	const before = (await panel.count()) ? Number(await panel.getAttribute('data-submission')) : 0;
-	await page.locator('.cm-content').click();
+	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.insertText(sql);
 	await page.keyboard.press('ControlOrMeta+Shift+Enter');

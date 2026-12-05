@@ -1,9 +1,13 @@
 # Status
 
-**Current chunk:** 9b, editor upgrades (added 2026-12-05 at Yaksh's request). Read
-`docs/PLAN.md` → Chunk 9b. Then chunk 10a (content, needs Yaksh's review).
+**Current chunk:** 10a, content batch 1 (needs Yaksh's review). Read `docs/PLAN.md` → Chunks
+10a/10b/10c and `docs/CONTENT.md`.
 
-**Where things stand (2026-12-05):** chunks 0–9 done; every v1 page exists. **Live at
+**Next step with Yaksh (2026-12-05):** chunks 9 and 9b are committed but **not pushed**; he said
+"push it later if not urgent". When he's ready: push `main` (deploys), then he checks the live
+site and decides the explanation-vs-reference-solution question below before 10a starts.
+
+**Where things stand (2026-12-05):** chunks 0–9b done; every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, About, 404, the **problem list with filters**
@@ -12,9 +16,11 @@ verdicts and diff (chunk 7), the **localStorage progress store** (chunk 8: statu
 20 submissions per problem, cross-tab sync, backups before any repair, export / import /
 transfer link) and (chunk 9) the **Hints / Solution / Submissions** tabs, the **home page**
 (continue-or-start card, progress card, featured problems, topics) and the full **`/progress`**
-page (rings, topic bars, recent submissions, back-up tools, typed reset). `npm run build` =
-problems + site; CI builds, tests and deploys on `main`. `npm test` = 258 tests green;
-`npm run check` clean; `npm run test:e2e` = 57 Playwright tests green (system Chrome; CI runs
+page (rings, topic bars, recent submissions, back-up tools, typed reset), and (chunk 9b) the
+VS Code-style editor: find/replace, ⌘D, multiple cursors, box selection, format, Run selection,
+hover help, function snippets, click to insert, wrap, shortcuts sheet. `npm run build` =
+problems + site; CI builds, tests and deploys on `main`. `npm test` = 270 tests green;
+`npm run check` clean; `npm run test:e2e` = 66 Playwright tests green (system Chrome; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
@@ -35,12 +41,12 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
-**Waiting on Yaksh:** nothing until chunk 10a (content review).
+**Waiting on Yaksh:** the push of chunks 9 + 9b, then the 10a content review.
 
-**For chunk 10a (content):** each `explanation.md` repeats the reference solution's SQL, which the
-Solution tab now shows right above it. Decide the house style when writing the batch: either the
-explanation stops repeating the full query (show only the key fragment), or the tab drops the
-separate reference block. Not changed yet.
+**For chunk 10a (content), Yaksh to decide after the push:** each `explanation.md` repeats the
+reference solution's SQL, which the Solution tab now shows right above it. Either the explanation
+stops repeating the full query (show only the key fragment), or the tab drops the separate
+reference block. Not changed yet.
 
 **Machine move:** Yaksh is leaving the current Mac in a few weeks. Everything needed to continue
 is in this repo; see README → *Continue on a new machine*. Nothing lives outside the repo yet
@@ -49,6 +55,32 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 9b, editor upgrades
+- Tier 1 (all): `@codemirror/search` panel at the top, themed, sentence-case labels; `⌘⌥F`
+  focuses Replace; `⌘D` / `⌘⇧L`; selection-match highlight; multiple cursors (Alt+click and
+  ⌘/Ctrl+click, `⌘⌥↑/↓`); box selection on **Shift+Alt+drag** (VS Code's binding; Alt+drag would
+  clash with Alt+click); drop cursor for drag-and-drop.
+- Tier 2 (all): **Format** (`sql-formatter`, loaded on first use; icon + `⇧⌥F`; one undo; parse
+  errors leave the text and say where). **Run selection** (button relabels; output says which
+  lines and skips the example check; error lines mapped to the editor). **Hover** for tables,
+  columns, functions. **Function completions** from `src/lib/editor/functions.ts` (~70, signature
+  + one-line doc, numbered snippet fields; function names removed from the keyword list).
+  **Shortcuts sheet** (`?`, `<dialog>`; data in `editor/shortcuts.ts`). **Click to insert** from
+  schema cards.
+- Tier 3: word wrap only (icon + `⌥Z`, `prefs.editorWrap`). Vim, coloured brackets, indent guides,
+  live syntax check → PLAN backlog.
+- Bugs caught on the way: CodeMirror reads a bare-number placeholder (`${0}`) as a field index, so
+  COALESCE's Tab order was reversed (fields are now numbered explicitly); a `$effect.pre` reading
+  state declared later threw a TDZ error in the built page (declarations moved up).
+- Tests: `src/lib/editor/editor.test.ts` (12: hover, completions, snippets, formatter, key
+  labels) and `e2e/editor-tools.spec.ts` (9: find/replace, ⌘D/⌘⇧L/Escape, cursors + Alt+click,
+  format + undo + error, Run selection vs Submit, hover + snippet, click to insert, wrap persisted,
+  sheet). E2e helpers now `focus()` the editor instead of clicking its middle (the wider
+  suggestion list can cover it). 270 unit, 66 e2e green; editor specs green on
+  `--repeat-each 3 --workers 2`. **With the default 6 workers and repeats, the local preview
+  server ran out of steam** (connection refused, engine "network error"); not a test bug, but use
+  `--workers 2` for repeat runs.
 
 ### 2026-12-05: Chunk 9, hints, solution, submissions, home, progress page
 - Workspace left pane has five tabs (strip scrolls sideways when narrow). **Hints**: numbered

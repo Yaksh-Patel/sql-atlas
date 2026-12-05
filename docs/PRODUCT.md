@@ -130,6 +130,22 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   an alias once the `FROM` names it; never keywords after a dot), bracket matching, comment
   toggle (`⌘/`), format button (later), font size setting (A− / A+, 11–22 px, remembered).
   Postgres errors mark the line they point at until the next edit.
+- *Editor as built (chunk 9b, VS Code habits):* find / replace in the editor (`⌘F`, `⌘⌥F`
+  focuses Replace; panel at the top, themed; go to line `⌘⌥G`); `⌘D` next occurrence, `⌘⇧L` all
+  occurrences, other occurrences of a selected word highlighted; multiple cursors (Alt+click or
+  ⌘/Ctrl+click, `⌘⌥↑/↓`, Escape back to one); box selection with **Shift+Alt+drag** (VS Code's
+  binding; plain Alt+drag stays free for Alt+click); drag-and-drop text. **Format** (toolbar icon,
+  `⇧⌥F`): `sql-formatter`, PostgreSQL, upper-case keywords and functions, 4-space indent, one undo
+  step; unparseable SQL leaves the text alone and says where it stopped. **Run selection**: with
+  text selected the button reads "Run selection" and runs only that; the output says "Ran the
+  selection (lines a–b)" and skips the example check; an error's line is the editor's line.
+  Submit always grades the whole editor. **Hover** a table (its columns), a column (type, table,
+  keys; narrowed after `table.`) or a built-in function (signature + one line).
+  **Function completions** (~70 functions in `src/lib/editor/functions.ts`) show the signature
+  and fill numbered placeholders to Tab through (`DATE_TRUNC('month', source)`, window functions
+  add `OVER ()`). **Click to insert**: table and column names in the schema cards insert at the
+  cursor. **Wrap** toggle (icon, `⌥Z`, remembered as `prefs.editorWrap`). **`?`** opens the
+  shortcuts sheet (`src/lib/editor/shortcuts.ts`, ⌘ or Ctrl per platform).
 - Drafts autosave per problem as you type (debounced). Reset restores the starter code after a
   confirm (built as a two-step button: "Click again to reset", which lapses after 4 s).
 - The Run and Submit buttons carry their shortcut inside the button as a key cap (`Run ⌘↵`,

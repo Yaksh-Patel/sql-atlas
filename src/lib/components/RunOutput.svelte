@@ -9,11 +9,14 @@
 	let {
 		outcome,
 		match,
+		selection = null,
 		waiting
 	}: {
 		outcome: RunOutcome | null;
 		/** Comparison with the sample's expected output, for an `ok` outcome. */
 		match: CompareResult | null;
+		/** The editor lines that ran, when Run executed a selection (no example check then). */
+		selection?: { from: number; to: number } | null;
 		/** Shown while a Run waits for the engine. */
 		waiting?: string | null;
 	} = $props();
@@ -34,6 +37,14 @@
 	<!-- Nothing to show yet. -->
 {:else if outcome.kind === 'ok'}
 	<div class="ok" data-run="ok">
+		{#if selection}
+			<p class="sel" data-ran-selection>
+				Ran the selection ({selection.from === selection.to
+					? `line ${selection.from}`
+					: `lines ${selection.from}–${selection.to}`}). Run with nothing selected to check the whole
+				query against the example.
+			</p>
+		{/if}
 		{#if match}
 			<p class="verdict" class:pass={match.pass} class:fail={!match.pass} data-match={match.pass}>
 				<span class="mark" aria-hidden="true">{match.pass ? '✓' : '✗'}</span>
@@ -50,7 +61,7 @@
 {:else if outcome.kind === 'error'}
 	<div class="box box--fail" data-run="error" role="alert">
 		<p class="head">
-			Error{#if outcome.line !== null}<span class="where"
+			Error{#if selection}<span class="where"> in the selection</span>{/if}{#if outcome.line !== null}<span class="where"
 					>{` · line ${outcome.line}, column ${outcome.column}`}</span
 				>{/if}
 		</p>
@@ -104,6 +115,12 @@
 	}
 	.mark {
 		font-weight: 700;
+	}
+	.sel {
+		padding: 8px 12px;
+		border-radius: var(--radius-sm);
+		background: var(--accent-soft);
+		font-size: 0.86rem;
 	}
 	.meta {
 		font-family: var(--font-mono);

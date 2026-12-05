@@ -16,6 +16,7 @@
 	import ResultTable from '#lib/components/ResultTable.svelte';
 	import SchemaCard from '#lib/components/SchemaCard.svelte';
 	import SqlBlock from '#lib/components/SqlBlock.svelte';
+	import ShortcutsSheet from '#lib/components/ShortcutsSheet.svelte';
 	import { timeAgo } from '#lib/stats.js';
 	import type { Verdict as VerdictKind } from '#lib/progress/index.js';
 	import Splitter from '#lib/components/Splitter.svelte';
@@ -88,6 +89,7 @@
 		editorFrac = frac(saved?.editor, DEFAULT_EDITOR);
 		focus = saved?.focus === true;
 		fontSize = editorFontSize(readPrefs());
+		wrap = readPrefs().editorWrap === true;
 		mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 		// Same query as the CSS below: narrow or touch-only screens get the notice, not the
 		// workspace, so they must not download and boot a ~400 MB engine.
@@ -106,6 +108,7 @@
 			clearTimeout(saveTimer);
 			clearTimeout(resetTimer);
 			clearTimeout(loadedTimer);
+			clearTimeout(editorNoteTimer);
 		};
 	});
 
@@ -239,6 +242,17 @@
 
 	let desktop = $state(false);
 
+	// Editor tools (declared before the effects below read them).
+	/** Text is selected in the editor, so Run runs only that. */
+	let hasSelection = $state(false);
+	/** The lines the last Run executed, when it ran a selection. */
+	let ranSelection: { from: number; to: number } | null = $state(null);
+	let wrap = $state(false);
+	let formatting = $state(false);
+	let editorNote = $state('');
+	let editorNoteTimer: ReturnType<typeof setTimeout> | undefined;
+	let sheet: ShortcutsSheet | undefined = $state();
+
 	// Start the engine as soon as the workspace shows (the user reads the problem meanwhile),
 	// and load this problem's test datasets into it, again whenever the problem changes.
 	$effect(() => {
@@ -255,6 +269,9 @@
 			flushDraft();
 			outcome = null;
 			match = null;
+			ranSelection = null;
+			hasSelection = false;
+			editorNote = '';
 			verdict = null;
 			inputs = null;
 			testStates = [];
@@ -276,16 +293,23 @@
 	async function run() {
 		if (busy || !editor) return;
 		const slug = m.slug;
-		const sql = editor.getDoc();
+		// With text selected, Run executes only the selection (as DataGrip and pgAdmin do).
+		const sel = editor.getSelection();
+		const sql = sel?.text ?? editor.getDoc();
 		running = true;
 		resultsTab = 'output';
 		editor.markError(null);
 		try {
-			const r = await engine.run(sql, 0);
+			let r = await engine.run(sql, 0);
 			if (slug !== m.slug) return; // moved to another problem meanwhile
+			// Errors point at lines of what ran; map them back to the editor's lines.
+			if (sel && r.kind === 'error' && r.line !== null) r = { ...r, line: r.line + sel.line - 1 };
 			outcome = r;
+			ranSelection = sel
+				? { from: sel.line, to: sel.line + sel.text.replace(/\n+$/, '').split('\n').length - 1 }
+				: null;
 			match =
-				r.kind === 'ok'
+				!sel && r.kind === 'ok'
 					? compare(r.result, p.tests[0].expected, {
 							ordered: m.ordered,
 							compareColumnNames: m.compareColumnNames,
@@ -365,6 +389,30 @@
 		document.getElementById(`rtab-${next}`)?.focus();
 	}
 
+	// ---- Editor tools: selection, format, wrap, shortcuts, insert ----
+
+	function showEditorNote(text: string) {
+		editorNote = text;
+		clearTimeout(editorNoteTimer);
+		editorNoteTimer = setTimeout(() => (editorNote = ''), 7000);
+	}
+	async function formatQuery() {
+		if (!editor || formatting) return;
+		formatting = true;
+		try {
+			const err = await editor.format();
+			if (err) showEditorNote(err);
+			else editorNote = '';
+		} finally {
+			formatting = false;
+		}
+	}
+	function toggleWrap() {
+		wrap = !wrap;
+		writePrefs({ editorWrap: wrap });
+	}
+	const insertName = (name: string) => editor?.insert(name);
+
 	function resizeFont(delta: number) {
 		fontSize = Math.max(EDITOR_FONT.min, Math.min(EDITOR_FONT.max, fontSize + delta));
 		writePrefs({ editorFontSize: fontSize });
@@ -383,6 +431,8 @@
 	}
 
 	const runKeys = $derived(mac ? '⌘↵' : 'Ctrl+↵');
+	const fmtKeys = $derived(mac ? '⇧⌥F' : 'Shift+Alt+F');
+	const wrapKeys = $derived(mac ? '⌥Z' : 'Alt+Z');
 	const submitKeys = $derived(mac ? '⌘⇧↵' : 'Ctrl+Shift+↵');
 </script>
 
@@ -500,7 +550,7 @@
 							<h2>Tables</h2>
 							<div class="schemas">
 								{#each p.tables as t (t.name)}
-									<SchemaCard table={t} />
+									<SchemaCard table={t} oninsert={desktop ? insertName : undefined} />
 								{/each}
 							</div>
 
@@ -530,7 +580,11 @@
 							{#each p.sampleTables as t (t.name)}
 								{@const info = p.tables.find((x) => x.name === t.name)}
 								<div class="tbl">
-									{#if info}<SchemaCard table={info} rows={sampleRows.get(t.name)} />{/if}
+									{#if info}<SchemaCard
+										table={info}
+										rows={sampleRows.get(t.name)}
+										oninsert={desktop ? insertName : undefined}
+									/>{/if}
 									<ResultTable data={t.data} types={tableTypes.get(t.name)} label="Rows of {t.name}" />
 								</div>
 							{/each}
@@ -687,6 +741,32 @@
 				<div class="toolbar">
 					<EngineChip status={engine.status} version={engine.version} source={engine.bootSource} />
 					<div class="tools">
+						<button
+							type="button"
+							class="icon"
+							title="Format SQL ({fmtKeys})"
+							aria-keyshortcuts="Shift+Alt+F"
+							disabled={formatting}
+							onclick={formatQuery}
+							data-format
+						>
+							<span class="visually-hidden">Format SQL</span>
+							<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M5 6.5h9M5 9.5h7M2 12.5h12" /></svg>
+						</button>
+						<button
+							type="button"
+							class="icon"
+							aria-pressed={wrap}
+							title={wrap ? `Stop wrapping long lines (${wrapKeys})` : `Wrap long lines (${wrapKeys})`}
+							onclick={toggleWrap}
+							data-wrap
+						>
+							<span class="visually-hidden">Wrap long lines</span>
+							<svg viewBox="0 0 16 16" aria-hidden="true"
+								><path d="M2 4h12M2 8h9.5a2.25 2.25 0 0 1 0 4.5H8m1.5-1.75L7.75 12.5l1.75 1.75M2 12.5h3" /></svg
+							>
+						</button>
+						<span class="sep" aria-hidden="true"></span>
 						<div class="font" role="group" aria-label="Editor font size">
 							<button
 								type="button"
@@ -716,6 +796,17 @@
 							title="Replace your query with the starter code"
 							onclick={reset}>{confirmReset ? 'Click again to reset' : 'Reset'}</button
 						>
+						<button
+							type="button"
+							class="icon"
+							title="Keyboard shortcuts"
+							aria-haspopup="dialog"
+							onclick={() => sheet?.open()}
+							data-shortcuts-open
+						>
+							<span class="visually-hidden">Keyboard shortcuts</span>
+							<span aria-hidden="true" class="q">?</span>
+						</button>
 					</div>
 					<button
 						type="button"
@@ -742,11 +833,19 @@
 						doc={openingDoc}
 						tables={p.tables}
 						{fontSize}
+						{wrap}
 						onchange={onEdit}
 						onrun={run}
 						onsubmit={submit}
+						onselection={(on) => (hasSelection = on)}
+						onformat={formatQuery}
+						onwraptoggle={toggleWrap}
 					/>
 				{/key}
+				{#if editorNote}
+					<p class="enote" role="status" transition:fade={{ duration: ms(160) }}>{editorNote}</p>
+				{/if}
+				<ShortcutsSheet bind:this={sheet} {mac} />
 			</div>
 
 			<Splitter
@@ -788,7 +887,7 @@
 						aria-busy={running}
 					>
 						{#if outcome || (running && waiting)}
-							<RunOutput {outcome} {match} waiting={running ? waiting : null} />
+							<RunOutput {outcome} {match} selection={ranSelection} waiting={running ? waiting : null} />
 						{:else}
 							<p class="empty">
 								Run your query to see its output here. Run uses the example's data; Submit checks
@@ -835,11 +934,14 @@
 						class:busy={running}
 						aria-keyshortcuts={mac ? 'Meta+Enter' : 'Control+Enter'}
 						aria-disabled={busy}
-						title="Run on the example ({runKeys})"
+						title={hasSelection
+							? `Run only the selected SQL on the example (${runKeys})`
+							: `Run on the example (${runKeys})`}
 						onclick={run}
+						data-run-selection={hasSelection}
 					>
 						{#if running}<span class="spin" aria-hidden="true"></span>{/if}
-						Run
+						{hasSelection ? 'Run selection' : 'Run'}
 						<kbd aria-hidden="true">{runKeys}</kbd>
 					</button>
 					<button
@@ -1355,6 +1457,28 @@
 		border-top: 1px solid var(--accent-line);
 		background: var(--accent-soft);
 		font-size: 0.84rem;
+	}
+
+	/* ---- Editor tools ---- */
+	.sep {
+		width: 1px;
+		height: 18px;
+		margin: 0 2px;
+		background: var(--border);
+	}
+	.q {
+		font-family: var(--font-display);
+		font-size: 0.92rem;
+		font-weight: 600;
+		line-height: 1;
+	}
+	.enote {
+		flex: none;
+		margin: 0;
+		padding: 8px 16px;
+		border-top: 1px solid var(--warn-soft);
+		background: var(--warn-soft);
+		font-size: 0.82rem;
 	}
 
 	/* ---- Right pane ---- */

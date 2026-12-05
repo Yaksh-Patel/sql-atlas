@@ -33,7 +33,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 7 | Submit, verdicts, diff view ✅ | sonnet (opus for diff UX) | |
 | 8 | Local progress store, export/import ✅ | sonnet | |
 | 9 | Hints, solution, submissions, home, progress page ✅ | sonnet | |
-| 9b | Editor upgrades (find/replace, multi-cursor, format, run selection, …) | | |
+| 9b | Editor upgrades (find/replace, multi-cursor, format, run selection, …) ✅ | | |
 | 10a–c | Content: ~40 problems in three batches | sonnet write, opus review | ✅ review each batch |
 | 11 | Polish: browsers, a11y, performance, SEO, motion | sonnet + opus design pass | ✅ final look |
 | 12 | Launch v1 | haiku/sonnet | ✅ go-live |
@@ -158,7 +158,11 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
   plain-words storage note.
 - **Done when:** all v1 pages exist and are reachable from the nav; Playwright smoke test of each.
 
-### Chunk 9b: Editor upgrades · added 2026-12-05 (Yaksh asked for VS Code-like editing)
+### Chunk 9b: Editor upgrades · added 2026-12-05 (Yaksh asked for VS Code-like editing) · ✅ DONE 2026-12-05
+*Done: tiers 1 and 2 in full, plus the word-wrap toggle from tier 3. Vim, coloured brackets,
+indentation guides and the live syntax check went to the backlog. Box selection is
+Shift+Alt+drag (VS Code), not Alt+drag, so Alt+click can add cursors. As built: PRODUCT →
+Editor as built.*
 Already working (checked 2026-12-05 in Chrome, keep them working): auto-close `( [ { ' "`,
 wrap a selection in brackets/quotes, type over a closing bracket, Backspace deletes an empty
 pair, bracket match highlight, `⌘/` comment, Alt+↑/↓ move line, Shift+Alt+↑/↓ copy line,
@@ -262,4 +266,8 @@ graded on table state · "explain this error" helper · streak calendar ·
 GitHub Discussions link per problem · **MySQL** (no in-browser engine: needs a hosted database,
 which could cost money; or start with per-problem "In MySQL" notes; see
 `docs/brainstorming/decisions.md`) · second dialect (DuckDB or SQLite) toggle · problem
-contribution guide and PR template · content batches of 10–15.
+contribution guide and PR template · content batches of 10–15 ·
+**Editor extras from chunk 9b tier 3**: Vim key bindings toggle (`@replit/codemirror-vim`,
+saved in prefs), coloured nested brackets, indentation guides, live syntax check as you type
+(needs a parse-only path in the worker that never blocks Run and costs nothing while the engine
+is busy; investigate first).

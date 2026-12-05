@@ -18,7 +18,7 @@ async function open(page: Page, slug: string) {
 }
 
 async function type(page: Page, sql: string) {
-	await page.locator('.cm-content').click();
+	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.insertText(sql);
 }

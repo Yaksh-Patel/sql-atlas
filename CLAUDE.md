@@ -65,6 +65,9 @@ browser, so the two can never disagree on dialect.
 - `docs/brainstorming/`: names, decisions log, open questions.
 - `problems/`: content (`_taxonomy.yaml`, `_domains/`, `NNNN-slug/`). `tools/build-problems.ts`
   compiles it (`npm run build:problems -- --check --matrix` while writing problems).
+- `src/lib/editor/` (function catalogue, hover, completions, formatter, shortcut list) feeds
+  `src/lib/components/SqlEditor.svelte`; `src/lib/stats.ts` summarises progress for home and
+  `/progress`.
 - `src/lib/engine/session.ts` (engine rules, shared by build and browser), `engine/worker.ts` +
   `engine/client.svelte.ts` (browser engine: queue, deadline, restart; ARCHITECTURE §3),
   `src/lib/grader/compare.ts` (grader), `src/lib/problems/types.ts` (compiled JSON shape).

@@ -27,7 +27,7 @@ async function waitReady(page: Page) {
 
 /** Replaces the editor's text (insertText avoids auto-closed brackets and completions). */
 async function type(page: Page, sql: string) {
-	await page.locator('.cm-content').click();
+	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.insertText(sql);
 }

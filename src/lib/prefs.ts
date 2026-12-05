@@ -23,6 +23,8 @@ export interface Prefs {
 	};
 	/** Editor font size in px (EDITOR_FONT.min–max). */
 	editorFontSize?: number;
+	/** Wrap long lines in the editor (Alt-Z). */
+	editorWrap?: boolean;
 }
 
 export const EDITOR_FONT = { min: 11, max: 22, default: 14 } as const;

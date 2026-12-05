@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The SQL editor: CodeMirror 6 with the PostgreSQL dialect, autocomplete for this problem's
-	// tables and columns, and colours from the theme tokens (CSS variables, so a theme switch
-	// needs no reconfiguration). Mod-Enter runs; Mod-Shift-Enter submits.
+	// tables, columns and built-in functions, hover help, find/replace, multiple cursors and
+	// formatting, coloured from the theme tokens (CSS variables, so a theme switch needs no
+	// reconfiguration). Mod-Enter runs; Mod-Shift-Enter submits. Shortcuts: editor/shortcuts.ts.
 	import { onMount } from 'svelte';
 	import {
 		autocompletion,
@@ -21,36 +22,64 @@
 		indentOnInput,
 		syntaxHighlighting
 	} from '@codemirror/language';
-	import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
+	import {
+		highlightSelectionMatches,
+		openSearchPanel,
+		search,
+		searchKeymap
+	} from '@codemirror/search';
+	import { Compartment, EditorSelection, EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
 	import {
 		Decoration,
 		EditorView,
 		drawSelection,
+		dropCursor,
 		highlightActiveLine,
 		highlightActiveLineGutter,
 		highlightSpecialChars,
 		keymap,
 		lineNumbers,
-		placeholder
+		placeholder,
+		rectangularSelection
 	} from '@codemirror/view';
 	import { tags as t } from '@lezer/highlight';
 	import type { TableInfo } from '#lib/problems/types.js';
+	import {
+		FormatError,
+		afterDot,
+		formatSql,
+		functionSource,
+		sqlHover,
+		withoutFunctionKeywords
+	} from '#lib/editor/sql-tools.js';
 
 	let {
 		doc,
 		tables,
 		fontSize = 14,
+		wrap = false,
 		onchange,
 		onrun,
-		onsubmit
+		onsubmit,
+		onselection,
+		onformat,
+		onwraptoggle
 	}: {
 		/** Initial text. Recreate the component (or call `setDoc`) to replace it. */
 		doc: string;
 		tables: TableInfo[];
 		fontSize?: number;
+		/** Wrap long lines. */
+		wrap?: boolean;
 		onchange?: (text: string) => void;
 		onrun?: () => void;
 		onsubmit?: () => void;
+		/** Whether any text is selected (Run then runs only the selection). */
+		onselection?: (selected: boolean) => void;
+		/** Shift-Alt-F pressed: the page formats (and reports errors) through `format()`. */
+		onformat?: () => void;
+		/** Alt-Z pressed: the page flips `wrap` and saves the preference. */
+		onwraptoggle?: () => void;
 	} = $props();
 
 	let host: HTMLDivElement;
@@ -67,6 +96,67 @@
 	export function focus(): void {
 		view?.focus();
 	}
+	/**
+	 * The main selection's text and the line it starts on, or null when nothing (or only
+	 * whitespace) is selected.
+	 */
+	export function getSelection(): { text: string; line: number } | null {
+		if (!view) return null;
+		const r = view.state.selection.main;
+		const text = view.state.sliceDoc(r.from, r.to);
+		if (!text.trim()) return null;
+		return { text, line: view.state.doc.lineAt(r.from).number };
+	}
+	/** Inserts text at the cursor (replacing any selection) and focuses the editor. */
+	export function insert(text: string): void {
+		if (!view) return;
+		view.dispatch({ ...view.state.replaceSelection(text), userEvent: 'input', scrollIntoView: true });
+		view.focus();
+	}
+	/** Formats the whole query as one undoable change. Resolves to an error message, or null. */
+	export async function format(): Promise<string | null> {
+		if (!view) return null;
+		const before = view.state.doc.toString();
+		if (!before.trim()) return null;
+		let out: string;
+		try {
+			out = await formatSql(before);
+		} catch (e) {
+			return e instanceof FormatError ? e.message : "Couldn't format this SQL.";
+		}
+		// The text may have changed while the formatter loaded; never format a stale copy.
+		if (!view || view.state.doc.toString() !== before) return null;
+		if (out !== before) {
+			const head = Math.min(view.state.selection.main.head, out.length);
+			view.dispatch({
+				changes: { from: 0, to: before.length, insert: out },
+				selection: EditorSelection.cursor(head),
+				userEvent: 'format',
+				scrollIntoView: true
+			});
+		}
+		view.focus();
+		return null;
+	}
+	/** Opens the find panel (with the replace field focused for `replace`). */
+	export function openFind(replace = false): void {
+		if (!view) return;
+		openSearchPanel(view);
+		if (replace) focusReplace(view);
+	}
+	function focusReplace(v: EditorView) {
+		requestAnimationFrame(() => {
+			const input = v.dom.querySelector<HTMLInputElement>('.cm-search input[name=replace]');
+			input?.focus();
+			input?.select();
+		});
+	}
+
+	const wrapping = new Compartment();
+	$effect(() => {
+		const on = wrap;
+		view?.dispatch({ effects: wrapping.reconfigure(on ? EditorView.lineWrapping : []) });
+	});
 	/** Marks the line Postgres pointed at, until the text changes. `null` clears it. */
 	export function markError(line: number | null): void {
 		view?.dispatch({ effects: setErrorLine.of(line) });
@@ -159,7 +249,106 @@
 		},
 		'.cm-completionDetail': { color: 'var(--text-faint)', fontStyle: 'normal', marginLeft: '10px' },
 		'.cm-completionMatchedText': { textDecoration: 'none', color: 'var(--accent)', fontWeight: '600' },
-		'.cm-completionIcon': { opacity: '0.7' }
+		'.cm-completionIcon': { opacity: '0.7' },
+		'.cm-completionInfo': {
+			maxWidth: '22em',
+			padding: '6px 10px',
+			fontSize: '0.8rem',
+			lineHeight: '1.5',
+			color: 'var(--text-muted)'
+		},
+		'.cm-snippetField': { backgroundColor: 'var(--accent-soft)', borderRadius: '2px' },
+		'.cm-snippetFieldPosition': { borderLeft: '2px solid var(--accent)' },
+		// ---- Find / replace panel ----
+		'.cm-panels': { backgroundColor: 'var(--surface)', color: 'var(--text)' },
+		'.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border)' },
+		'.cm-panel.cm-search': {
+			display: 'flex',
+			flexWrap: 'wrap',
+			alignItems: 'center',
+			gap: '6px 8px',
+			padding: '8px 36px 8px 12px',
+			fontFamily: 'var(--font-body)',
+			fontSize: '0.8rem'
+		},
+		'.cm-panel.cm-search br': { flexBasis: '100%', height: '0', margin: '0', content: '""' },
+		'.cm-textfield': {
+			height: '28px',
+			minWidth: '12em',
+			margin: '0',
+			padding: '0 8px',
+			border: '1px solid var(--border)',
+			borderRadius: 'var(--radius-sm)',
+			backgroundColor: 'var(--surface-2)',
+			color: 'var(--text)',
+			fontFamily: 'var(--font-mono)',
+			fontSize: '0.8rem'
+		},
+		'.cm-textfield:focus': { outline: 'none', borderColor: 'var(--accent)' },
+		'.cm-button': {
+			height: '28px',
+			margin: '0',
+			padding: '0 10px',
+			border: '1px solid var(--border)',
+			borderRadius: 'var(--radius-sm)',
+			backgroundImage: 'none',
+			backgroundColor: 'var(--surface)',
+			color: 'var(--text)',
+			fontFamily: 'var(--font-body)',
+			fontSize: '0.78rem',
+			cursor: 'pointer'
+		},
+		'.cm-button:hover': { borderColor: 'var(--accent)', color: 'var(--accent)' },
+		'.cm-button:active': { backgroundImage: 'none' },
+		'.cm-panel.cm-search label': {
+			display: 'inline-flex',
+			alignItems: 'center',
+			gap: '4px',
+			margin: '0',
+			color: 'var(--text-muted)',
+			fontSize: '0.78rem'
+		},
+		'.cm-panel.cm-search input[type=checkbox]': { accentColor: 'var(--accent)', margin: '0' },
+		'.cm-panel.cm-search [name=close]': {
+			position: 'absolute',
+			top: '8px',
+			right: '10px',
+			width: '22px',
+			height: '22px',
+			padding: '0',
+			border: 'none',
+			borderRadius: 'var(--radius-sm)',
+			backgroundColor: 'transparent',
+			color: 'var(--text-muted)',
+			fontSize: '1rem',
+			cursor: 'pointer'
+		},
+		'.cm-panel.cm-search [name=close]:hover': { backgroundColor: 'var(--bg-alt)', color: 'var(--text)' },
+		'.cm-panel.cm-gotoLine': { padding: '8px 12px', fontSize: '0.8rem' },
+		'.cm-panel.cm-gotoLine label': { color: 'var(--text-muted)' },
+		'.cm-searchMatch': {
+			backgroundColor: 'var(--diff-changed-bg)',
+			outline: '1px solid var(--warn-soft)'
+		},
+		'.cm-searchMatch.cm-searchMatch-selected': {
+			backgroundColor: 'var(--accent-soft)',
+			outline: '1px solid var(--accent)'
+		},
+		'.cm-selectionMatch': { backgroundColor: 'var(--accent-soft)' },
+		'&.cm-focused .cm-selectionMatch-main': { backgroundColor: 'transparent' },
+		// ---- Hover help ----
+		'.cm-tooltip-hover': { maxWidth: '30em' },
+		'.cm-sqlHover': { padding: '7px 11px', fontSize: '0.8rem', lineHeight: '1.5' },
+		'.cm-sqlHover-title': {
+			fontFamily: 'var(--font-mono)',
+			fontWeight: '600',
+			color: 'var(--syn-function)'
+		},
+		'.cm-sqlHover--table .cm-sqlHover-title, .cm-sqlHover--column .cm-sqlHover-title': {
+			color: 'var(--text)'
+		},
+		'.cm-sqlHover-body': { marginTop: '2px', color: 'var(--text-muted)', whiteSpace: 'pre-wrap' },
+		'.cm-sqlHover--column .cm-sqlHover-body': { fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }
 	});
 
 	/**
@@ -186,10 +375,6 @@
 		};
 	}
 
-	const afterDot = (ctx: CompletionContext) => {
-		const word = ctx.matchBefore(/[\w$]*/);
-		return ctx.state.sliceDoc((word?.from ?? ctx.pos) - 1, word?.from ?? ctx.pos) === '.';
-	};
 
 	onMount(() => {
 		const schema = Object.fromEntries(tables.map((tbl) => [tbl.name, tbl.columns.map((c) => c.name)]));
@@ -205,9 +390,12 @@
 					...(tables.length === 1 ? { defaultTable: tables[0].name } : {})
 				})
 			}),
-			data.of({ autocomplete: (ctx: CompletionContext) => (afterDot(ctx) ? null : keywords(ctx)) }),
-			data.of({ autocomplete: columnSource(tables) })
+			data.of({ autocomplete: withoutFunctionKeywords(keywords) }),
+			data.of({ autocomplete: columnSource(tables) }),
+			data.of({ autocomplete: functionSource })
 		]);
+		const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+		let lastSelected = false;
 		const run = () => (onrun?.(), true);
 		const submit = () => (onsubmit?.(), true);
 		// Wrap a selection in brackets or quotes from the key press itself. closeBrackets does
@@ -232,6 +420,32 @@
 					highlightSpecialChars(),
 					history(),
 					drawSelection(),
+					dropCursor(),
+					EditorState.allowMultipleSelections.of(true),
+					// VS Code: Alt+click adds a cursor (⌘/Ctrl+click too, CodeMirror's own habit);
+					// Shift+Alt+drag selects a box.
+					EditorView.clickAddsSelectionRange.of((e) => e.altKey || (isMac ? e.metaKey : e.ctrlKey)),
+					rectangularSelection({ eventFilter: (e) => e.altKey && e.shiftKey }),
+					highlightSelectionMatches({ minSelectionLength: 2, wholeWords: true }),
+					search({ top: true }),
+					// Sentence case for the find panel's labels (CodeMirror's are lower case).
+					EditorState.phrases.of({
+						Find: 'Find',
+						Replace: 'Replace',
+						next: 'Next',
+						previous: 'Previous',
+						all: 'All',
+						'match case': 'Match case',
+						regexp: 'Regex',
+						'by word': 'Whole word',
+						replace: 'Replace',
+						'replace all': 'Replace all',
+						close: 'Close',
+						'Go to line': 'Go to line',
+						go: 'Go'
+					}),
+					sqlHover(tables),
+					wrapping.of(wrap ? EditorView.lineWrapping : []),
 					indentOnInput(),
 					bracketMatching(),
 					closeBrackets(),
@@ -275,11 +489,19 @@
 						keymap.of([
 							{ key: 'Mod-Enter', run, preventDefault: true },
 							{ key: 'Mod-Shift-Enter', run: submit, preventDefault: true },
+							{ key: 'Shift-Alt-f', run: () => (onformat?.(), true), preventDefault: true },
+							{ key: 'Alt-z', run: () => (onwraptoggle?.(), true), preventDefault: true },
+							{
+								key: 'Mod-Alt-f',
+								run: (v) => (openSearchPanel(v), focusReplace(v), true),
+								preventDefault: true
+							},
 							...['(', '[', '{', "'", '"'].map((key) => ({ key, run: wrapWith(key) }))
 						])
 					),
 					keymap.of([
 						...closeBracketsKeymap,
+						...searchKeymap,
 						...defaultKeymap,
 						...historyKeymap,
 						...completionKeymap,
@@ -288,6 +510,14 @@
 					]),
 					EditorView.updateListener.of((u) => {
 						if (u.docChanged) onchange?.(u.state.doc.toString());
+						if (u.selectionSet || u.docChanged) {
+							const r = u.state.selection.main;
+							const selected = !r.empty && u.state.sliceDoc(r.from, r.to).trim() !== '';
+							if (selected !== lastSelected) {
+								lastSelected = selected;
+								onselection?.(selected);
+							}
+						}
 					})
 				]
 			})
