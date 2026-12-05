@@ -25,7 +25,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | # | Chunk | Model | Needs Yaksh |
 |---|---|---|---|
 | 0 | Decisions + GitHub repo ✅ | sonnet | ✅ name, repo |
-| 1 | Engine spike (PGlite in a worker) | opus | |
+| 1 | Engine spike (PGlite in a worker) ✅ | opus | |
 | 2 | Problem format, build pipeline, grader, 3 pilot problems | sonnet + opus review | |
 | 3 | App skeleton, theme, deploy to Pages | sonnet | enable Pages |
 | 4 | Problem list + filters | sonnet | |
@@ -51,7 +51,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - Record answers in `docs/brainstorming/decisions.md`.
 - **Done when:** repo on GitHub, decisions logged, STATUS points at chunk 1.
 
-### Chunk 1: Engine spike · `opus`
+### Chunk 1: Engine spike · `opus` · ✅ DONE 2026-12-05 (GO: PGlite; see `docs/spikes/engine.md`)
 - Throwaway Vite page in `spikes/engine/` (deleted or kept small at the end) that loads PGlite in
   a Web Worker and answers the eight questions in ARCHITECTURE §3 with numbers.
 - Try the three isolation strategies; time an 8-test submit on 3 tables × 50 rows, plus one
@@ -70,7 +70,9 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 ### Chunk 2: Problem format, build pipeline, grader · `sonnet`, grader rules reviewed on `opus`
 - Scaffold the real project now if not already (SvelteKit + TS + Vitest; see chunk 3 for UI).
 - `problems/_taxonomy.yaml`, `problems/_domains/*.md` (2 domains to start).
-- `tools/build-problems.ts`: parse front matter (zod schema), load each test into PGlite (Node),
+- `tools/build-problems.ts`: parse front matter (zod schema), load each test into PGlite (Node)
+  **with exactly the browser's engine settings** (ARCHITECTURE §3: start params, UTC, text
+  parsers, schema per test, read-only cursor), so expected outputs match byte for byte;
   run reference, `alt/`, `traps/`, compute expected, run all quality gates in CONTENT §4,
   write `index.json` + one JSON per problem. Clear error messages naming the file and test.
 - `src/lib/grader/compare.ts` + exhaustive unit tests (ARCHITECTURE §5).
@@ -87,6 +89,8 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - Difficulty / verdict / diff colours chosen and contrast-checked in both themes.
 - GitHub Actions: build problems → unit tests → build → deploy to Pages. Yaksh sets
   *Settings → Pages → Source: GitHub Actions*.
+- After the first deploy, check that Pages serves `pglite.wasm` / `pglite.data` gzipped
+  (ARCHITECTURE §8). If not, switch the engine files to jsDelivr.
 - **Done when:** the live URL shows the themed shell in light and dark; a push to `main`
   redeploys.
 
@@ -113,8 +117,11 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 ### Chunk 6: Editor + Run · `sonnet`
 - CodeMirror 6, Postgres dialect, per-problem schema autocomplete, theme from tokens, font-size
   setting, `⌘/Ctrl+Enter`.
-- Engine service on the main thread wrapping the worker from chunk 1: starts loading on page
-  open, status chip, queue, timeout + restart.
+- Engine as specified in ARCHITECTURE §3 (copy the working pieces from `spikes/engine/worker.js`
+  and `main.js`): module worker, start params, text values, dumped data dir for restarts, schema
+  per test, read-only cursor, first-keyword check, error-position shift. Main-thread service:
+  starts loading on page open, status chip with download progress, queue, 3 s deadline →
+  terminate → restart from the data dir.
 - Run: sample test only; output table, row count, time, "matches sample ✓/✗", errors with
   the Postgres message and line.
 - **Done when:** Playwright types a correct and a wrong query on a pilot and sees the right
@@ -153,6 +160,9 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - **Done when:** batch merged to `main` and live; coverage table updated.
 
 ### Chunk 11: Polish · `sonnet`, one `opus` design pass · Needs Yaksh (phone look)
+- **Engine memory on real devices** (~400 MB per tab on desktop Chrome, unverified elsewhere):
+  Android Chrome and iOS Safari on a real phone, plus desktop Safari and Firefox. If phone tabs
+  crash, apply the fallback in `docs/spikes/engine.md` → Memory.
 - Mobile pass on a real phone; keyboard-only pass; screen-reader labels on filters, splitters,
   verdicts; focus outlines.
 - Performance: engine loads after first paint; list page LCP < 2 s on throttled 4G; JSON per

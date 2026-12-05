@@ -21,10 +21,11 @@ browser: PGlite (Postgres in WASM, in a Web Worker) runs the user's SQL on each 
 The same engine (PGlite) computes expected answers at build time and runs user answers in the
 browser, so the two can never disagree on dialect.
 
-## Stack (decided in chunk 0, confirmed by the chunk 1 spike)
+## Stack (engine confirmed by the chunk 1 spike; framework confirmed in chunk 3)
 
 - **SvelteKit + adapter-static**, TypeScript, every route prerendered. Deployed by GitHub Actions.
-- **PGlite** (`@electric-sql/pglite`) in a Web Worker. Dialect: **PostgreSQL**.
+- **PGlite** (`@electric-sql/pglite`, exact version pinned) in one module Web Worker per tab.
+  Dialect: **PostgreSQL**. Engine rules: ARCHITECTURE §3 (spike: `docs/spikes/engine.md`).
 - **CodeMirror 6** + `@codemirror/lang-sql` (PostgreSQL dialect, schema-aware autocomplete).
 - Tests: **Vitest** (grader, store, build pipeline) and **Playwright** (end to end).
 - Theme: copied from yaksh-patel.github.io / ML Atlas (tokens in `docs/DESIGN.md`).
@@ -40,8 +41,11 @@ browser, so the two can never disagree on dialect.
    personal site and ML Atlas.
 5. Progress goes through the `ProgressStore` interface only, so cloud sync can be added later
    without touching UI code.
-6. User SQL never runs on the main thread. A runaway query must be killable (worker restart).
-7. No secrets in this folder. Phase 2 keys live in `~/.sql-atlas/` or in CI secrets.
+6. User SQL never runs on the main thread. A runaway query must be killable (worker restart:
+   `statement_timeout` does not work in WASM).
+7. Results are read as Postgres text in a UTC session, never through the driver's `Date` or
+   number parsers (they shift timestamps into the browser's timezone).
+8. No secrets in this folder. Phase 2 keys live in `~/.sql-atlas/` or in CI secrets.
 
 ## Where things are
 

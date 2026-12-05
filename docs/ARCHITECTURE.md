@@ -35,34 +35,37 @@ query, and compares with the stored expected result. No server anywhere.
   `schema` object for autocomplete. Monaco is heavier and worse on mobile.
 - Split panes: a small hand-written splitter (pointer events + keyboard arrows), not a library.
 
-## 3. SQL engine: Proposed, verified by the chunk 1 spike
+## 3. SQL engine: Decided (chunk 1 spike, 2026-12-05)
 
-**PGlite** (`@electric-sql/pglite`, v0.6.x at planning time): real PostgreSQL compiled to WASM.
+**PGlite** (`@electric-sql/pglite`, pinned to an exact version; 0.6.1 = PostgreSQL 19.0). Numbers
+and reasoning: `docs/spikes/engine.md`. DuckDB-WASM and sql.js were not needed.
 
-| Option | Dialect | Size (approx., spike measures) | Verdict |
-|---|---|---|---|
-| **PGlite** | PostgreSQL | a few MB gzipped | **First choice**: the interview dialect, real Postgres errors |
-| DuckDB-WASM | DuckDB (Postgres-like) | larger | Fallback if PGlite fails the spike; analytics-friendly |
-| sql.js | SQLite | ~1 MB | Smallest, but no `DATE_TRUNC`, `INTERVAL`, `FILTER`, weak dates |
-
-The spike (chunk 1) must answer, with numbers, in `docs/spikes/engine.md`:
-1. Cold load time and transfer size on a throttled connection; second visit (HTTP cache).
-2. Running in a **Web Worker** (`PGliteWorker` or a hand-rolled worker).
-3. **Per-test isolation**: fastest way to give each test dataset a clean database. Candidates:
-   (a) `BEGIN; create + insert; run user query; ROLLBACK`; (b) one Postgres schema per test with
-   `SET search_path`; (c) dump a loaded data dir once and clone it. Target: an 8-test submit in
-   under 1.5 s on a mid-range laptop.
-4. **Runaway queries**: does `statement_timeout` work in single-user WASM Postgres? If not, the
-   main thread kills the worker after N seconds and re-initialises it. Measure re-init cost.
-5. **Read-only**: block DDL/DML on graded problems (`SET TRANSACTION READ ONLY` after loading data,
-   or a role without write grants). User SQL must not be able to break later tests.
-6. **Multiple statements**: allow one statement (optionally with a trailing `;`); reject or
-   explain more than one. Comments allowed.
-7. Type mapping of results (numeric, bigint, date, timestamp, interval, boolean, NULL) into JS so
-   the grader compares values, not driver artefacts.
-8. Same results from PGlite in Node (build) and in the browser.
-
-If PGlite fails 1, 3 or 4 badly, switch to DuckDB-WASM and update this section.
+**Engine design (build in chunk 6):**
+- One **hand-rolled module worker** per tab running plain `PGlite` (not `PGliteWorker`, which
+  shares a database across tabs). Never a second standby engine: ~400 MB each.
+- Start with PGlite's default `startParams` **plus** `-c shared_buffers=16MB -c max_connections=5`
+  (passing `startParams` replaces the defaults, so include them). Don't set `initialMemory`
+  (below 128 MB it hangs).
+- After start: `SET TimeZone='UTC'; SET DateStyle='ISO, YMD'; SET IntervalStyle='postgres'`, and
+  an identity parser for every `pg_type` OID, so **every value arrives as Postgres text**.
+- First boot runs `initdb`; immediately after, the worker dumps its clean data directory
+  (`dumpDataDir`) **before** loading any test. Restarts and later visits boot from it with
+  `loadDataDir` (~170 ms instead of ~0.7–1.2 s). Stored gzipped in Cache Storage keyed by the
+  exact PGlite version.
+- On opening a problem: load every test dataset into its own schema `t0…tN` (≈ 35 ms for 8).
+- **Per test**: `BEGIN READ ONLY; SET LOCAL search_path TO tN;`
+  `DECLARE user_q NO SCROLL CURSOR FOR <user sql>; FETCH FORWARD 10001 FROM user_q;` then
+  `ROLLBACK`. This gives: one statement only, SELECT/WITH/VALUES only, nothing can modify data,
+  the user's ORDER BY kept, at most 10,001 rows read.
+- Before running, check the first keyword (after comments): not `SELECT`/`WITH`/`VALUES`/
+  `TABLE`/`(` → "Only SELECT queries are graded". Empty → "Write a query first".
+- Error positions: subtract the cursor prefix length before showing line and column.
+- **Timeouts**: `statement_timeout` does not work in WASM. The main thread gives each Run/Submit
+  a deadline (start at 3 s per test), then `terminate()`s the worker and boots a new one from
+  the dumped data dir (~0.3 s). The UI stays responsive throughout.
+- Speed: Run ≈ 1 ms, 8-test Submit ≈ 10–20 ms on a fast laptop, ≈ 60–80 ms at 6× slower CPU.
+- Download ≈ 5.5 MB gzip / 3.9 MB brotli, cached. Start it as soon as a problem page opens.
+- Node (build) and browser produce byte-identical results with this setup.
 
 ## 4. Problem format: Proposed (built in chunk 2)
 
@@ -113,15 +116,16 @@ the build script and the browser.
 
 1. **Columns**: counts must match. Names ignored unless `compare_column_names` (then
    case-insensitive).
-2. **Values** normalised before comparison: numbers compared numerically (`2` = `2.0` =
-   `2.000`) with `float_tolerance`; bigint and numeric as decimal strings to avoid float loss;
-   dates and timestamps as ISO strings; booleans; `NULL` equals `NULL`. Text exact (case and
-   whitespace count).
+2. **Values** arrive as Postgres text plus the column's type OID (§3) and are normalised by
+   OID: integer, numeric and float types compared numerically from the text (`2` = `2.0` =
+   `2.000`; exact decimal comparison for int/bigint/numeric, `float_tolerance` for floats and
+   for numeric when the problem sets one); booleans `t`/`f`; dates, timestamps (UTC), intervals
+   and everything else as text; `NULL` equals `NULL`. Text exact (case and whitespace count).
 3. **Rows**: compared as a multiset when `ordered: false`; in sequence when `ordered: true`.
 4. **Reason** in plain words for the first difference: wrong column count, wrong row count,
    missing rows, extra rows, value mismatch (row, column), wrong order.
-5. Limits: stop reading after 10,000 rows (an answer that big is wrong anyway), per-test timeout
-   (starting value 3 s, set by the spike).
+5. Limits: the cursor fetches at most 10,001 rows; more than 10,000 fails as "too many rows".
+   Per-test deadline 3 s, enforced by killing the worker (§3).
 
 **Run** = sample test only. **Submit** = all tests, stop at the first failure (LeetCode style),
 report `k/N passed`.
@@ -173,6 +177,10 @@ interface ProgressStore {
 - Public repo `Yaksh-Patel/sql-atlas` → GitHub Actions (`actions/deploy-pages`) on push to `main`:
   install, `build-problems` (with quality gates), unit tests, `vite build`, upload `build/`.
 - Live at `https://yaksh-patel.github.io/sql-atlas/` until the domain move.
+- **Engine files** (`pglite.wasm`, `pglite.data`, `initdb.wasm`): first deploy must confirm GitHub
+  Pages serves them gzipped (`curl -sI -H 'Accept-Encoding: gzip'`). If not, load them from
+  jsDelivr (`cdn.jsdelivr.net/npm/@electric-sql/pglite@<exact version>/dist/`: brotli, CORS,
+  one-year immutable cache), which is worth considering anyway. Same exact version as npm.
 - PRs and branches run the same checks without deploying.
 - Note: the `gh` CLI on the old machine was logged into a work account. Use the personal account
   for this repo (or the GitHub web UI) on the new machine.

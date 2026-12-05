@@ -1,0 +1,17 @@
+{
+  "name": "sql-atlas-engine-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "node-tests": "node node-tests.mjs",
+    "build": "vite build",
+    "browser-tests": "node browser-tests.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2",
+    "vite": "8.4.1"
+  }
+}

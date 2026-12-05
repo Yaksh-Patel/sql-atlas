@@ -33,6 +33,18 @@ transfer link in chunk 8 are the fallback.
 
 Nothing open.
 
+## 2026-12-05: Engine spike (chunk 1, Claude)
+
+- **PGlite confirmed** (0.6.1 = PostgreSQL 19.0). Full numbers in `docs/spikes/engine.md`.
+- Isolation: one schema per test, read-only transaction, server-side cursor (≈ 10–20 ms per
+  8-test submit).
+- `statement_timeout` doesn't work in WASM → kill the worker after 3 s, restart from a data dir
+  the first worker dumped (~0.3 s).
+- All values read as Postgres text with UTC session settings (default parsers shift timestamps
+  into the browser's timezone).
+- Memory ~400 MB per engine → one engine per tab, no standby; phone check in chunk 11.
+- If GitHub Pages doesn't gzip the engine files, serve them from jsDelivr.
+
 ## 2026-12-05: Name and licence (Yaksh)
 
 - **Name: SQL Atlas.** Repo `Yaksh-Patel/sql-atlas` (public), live at
