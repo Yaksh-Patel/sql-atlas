@@ -76,7 +76,11 @@
 		}
 	}}
 	onfocusout={(e) => {
-		if (open && root && !root.contains(e.relatedTarget as Node | null)) close();
+		// Close when focus moves to something outside (Tab). A null target means focus went
+		// nowhere, e.g. a press on an option's text, which must not close the panel before its
+		// click lands; presses outside are handled by onWindowPointer.
+		const to = e.relatedTarget as Node | null;
+		if (open && root && to && !root.contains(to)) close();
 	}}
 	role="presentation"
 >
@@ -247,6 +251,7 @@
 	input[type='checkbox'] {
 		width: 15px;
 		height: 15px;
+		cursor: pointer;
 		accent-color: var(--accent);
 		flex: none;
 	}

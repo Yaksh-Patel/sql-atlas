@@ -47,6 +47,30 @@ test('Medium + Hard + Joins survives a reload', async ({ page }) => {
 	await check();
 });
 
+test('clicking an option’s text toggles it and keeps the panel open', async ({ page }) => {
+	await open(page);
+	for (const name of ['Category', 'Domain', 'Status']) {
+		await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+		const panel = page.getByRole('group', { name: `${name} filter` });
+		const option = panel.locator('label').first();
+		await option.locator('.text').click();
+		await expect(panel, `${name} stays open`).toBeVisible();
+		await expect(option.getByRole('checkbox'), `${name} first option checked`).toBeChecked();
+		await option.locator('.count').click(); // the count is part of the option too
+		await expect(option.getByRole('checkbox')).not.toBeChecked();
+		await expect(panel).toBeVisible();
+
+		// Leaving still closes it: Tab past the last control, and a press outside.
+		await page.locator('h1').click();
+		await expect(panel).toBeHidden();
+	}
+	await page.getByRole('button', { name: /^Status/ }).click();
+	const panel = page.getByRole('group', { name: 'Status filter' });
+	await panel.getByRole('checkbox').last().focus();
+	await page.keyboard.press('Tab');
+	await expect(panel).toBeHidden();
+});
+
 test('a bare /problems reopens the last filters', async ({ page }) => {
 	await open(page, '?difficulty=easy');
 	await chip(page, /^Hard/).click();
