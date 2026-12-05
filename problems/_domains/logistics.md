@@ -1,0 +1,26 @@
+# Logistics: house style
+
+**Tarnway Logistics**, a regional parcel and pallet carrier running vans out of a handful of
+depots. Every logistics problem uses these tables and conventions; a problem declares only the
+tables and columns it needs.
+
+## Tables
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `depots` | one row per depot | `depot_id int PK`, `name text`, `city text` |
+| `drivers` | one row per driver | `driver_id int PK`, `full_name text`, `hired_on date`, `home_depot_id int` |
+| `runs` | one row per delivery run (one driver, one van, one depot, one day) | `run_id int PK`, `driver_id int`, `depot_id int`, `run_date date`, `stops int`, `distance_km numeric(6,1)` |
+| `shipments` | one row per consignment | `shipment_id int PK`, `origin_depot_id int`, `service text`, `promised_date date`, `picked_up_at timestamp`, `delivered_at timestamp` |
+
+## Conventions
+
+- Ids are positive integers: depots 1 to 8, drivers from 100, runs from 1, shipments from 50000.
+- Depots: 1 Northgate, 2 Harbourside, 3 Fenwick Road, 4 Millbrook, 5 Castle Quay, 6 Ashby
+  Cross, 7 Wrenfield, 8 Old Mill Lane.
+- `shipments.service` (lower snake case): `standard`, `express`, `next_day`.
+- A driver can do several runs on one day and runs from more than one depot over time.
+- `promised_date` and `run_date` are calendar dates (`date`). Event times (`picked_up_at`,
+  `delivered_at`) are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
+- `delivered_at` is NULL while a shipment is still in transit.
+- Distances are in kilometres, 5.0 to 400.0. Names are invented; no real people or brands.

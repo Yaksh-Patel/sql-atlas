@@ -1,0 +1,29 @@
+# Marketing: house style
+
+**Brightfern**, an invented online plant-and-garden shop, and its in-house marketing team. Its
+tables track ad campaigns, the clicks they bring in and what they cost. A problem declares only
+the tables and columns it needs.
+
+## Tables
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `campaigns` | one row per campaign | `campaign_id int PK`, `name text`, `channel text`, `start_date date`, `end_date date`, `budget numeric(10,2)`, `spend numeric(10,2)` |
+| `clicks` | one row per ad click | `click_id bigint PK`, `campaign_id int`, `clicked_at timestamp`, `device text`, `is_bot boolean` |
+| `daily_spend` | one row per campaign per day with spend | `campaign_id int`, `spend_date date`, `amount numeric(10,2)` |
+| `conversions` | one row per order that followed a click | `conversion_id int PK`, `click_id bigint`, `converted_at timestamp`, `revenue numeric(10,2)` |
+
+## Conventions
+
+- Ids are positive integers: campaigns from 1, clicks from 10000, conversions from 500.
+- `campaigns.channel` is one of `search`, `social`, `email`, `display`, `video` (lower case).
+- `campaigns.name` is a short title such as `Spring bulbs` or `Herb kit launch`; names can
+  repeat when a campaign is re-run, so always key on `campaign_id`.
+- `campaigns.end_date` is NULL while a campaign is still running. `campaigns.budget` is NULL
+  when no cap was set. `campaigns.spend` is the total spent to date, NULL until the first
+  invoice arrives.
+- `clicks.device`: `mobile`, `desktop`, `tablet`. `clicks.is_bot` is true for clicks the ad
+  platform flagged as automated traffic; it is never NULL.
+- Money is `numeric(10,2)` in one currency; campaign spend ranges from 50.00 to 20,000.00.
+- Dates are `date`; timestamps are `timestamp` (no time zone), read as UTC, between 2024 and
+  2026.

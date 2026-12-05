@@ -4,7 +4,7 @@ import { buildProblems, markdown, splitNote, type BuildReport } from './lib/buil
 const messagesFor = (report: BuildReport, fileStart: string) =>
 	report.errors.filter((e) => e.file.startsWith(fileStart)).map((e) => `${e.file.slice(fileStart.length)}: ${e.message}`);
 
-describe('pilot problems', () => {
+describe('the problem set', () => {
 	let report: BuildReport;
 	beforeAll(async () => {
 		report = await buildProblems({ problemsDir: 'problems', outDir: null });
@@ -13,7 +13,7 @@ describe('pilot problems', () => {
 	it('pass every quality gate without warnings', () => {
 		expect(report.errors).toEqual([]);
 		expect(report.warnings).toEqual([]);
-		expect(report.problems.map((p) => p.meta.difficulty).sort()).toEqual(['easy', 'hard', 'medium']);
+		expect(new Set(report.problems.map((p) => p.meta.difficulty))).toEqual(new Set(['easy', 'medium', 'hard']));
 	});
 
 	it('compute the expected sample output as Postgres text', () => {

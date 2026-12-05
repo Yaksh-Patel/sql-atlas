@@ -1,0 +1,33 @@
+# Finance: house style
+
+**Quillfield Bank**, a small retail bank with current accounts, savings and credit cards. Its
+tables are customers, their accounts, the transactions posted to them, and loans. Every finance
+problem uses these tables and conventions; a problem declares only the tables and columns it
+needs.
+
+## Tables
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `customers` | one row per customer | `customer_id int PK`, `full_name text`, `city text`, `joined_on date` |
+| `accounts` | one row per account | `account_id int PK`, `customer_id int`, `account_type text`, `opened_at timestamp`, `closed_at timestamp` |
+| `transactions` | one row per posted transaction | `txn_id bigint PK`, `account_id int`, `direction text`, `amount numeric(12,2)`, `posted_at timestamp`, `description text` |
+| `loans` | one row per loan | `loan_id int PK`, `customer_id int`, `principal numeric(12,2)`, `annual_rate numeric(5,2)`, `issued_on date`, `status text` |
+
+## Conventions
+
+- Ids are positive integers: customers from 1, accounts from 5001, transactions from 70001,
+  loans from 301.
+- `accounts.account_type` is one of `current`, `savings`, `credit_card` (lower case).
+  `accounts.closed_at` is NULL while the account is open.
+- `transactions.direction` is `credit` (money into the account) or `debit` (money out of it).
+  `amount` is always positive; the direction gives the sign.
+- `transactions.account_id` is NULL for a payment the bank received but hasn't matched to an
+  account yet (an unrecognised reference). Those rows belong to no account.
+- `transactions` holds posted transactions only; there are no pending or reversed rows.
+- `loans.status` is one of `active`, `repaid`, `defaulted`.
+- Money is `numeric(12,2)` in one currency; transaction amounts range from 1.00 to 25,000.00.
+- Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025. A period
+  named in a statement ("in March 2025") covers whole UTC calendar days, the whole of its last
+  day included.
+- Names are invented and varied; no real people or brands.

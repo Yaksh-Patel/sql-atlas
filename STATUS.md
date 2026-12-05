@@ -3,11 +3,11 @@
 **Current chunk:** 10a, content batch 1 (needs Yaksh's review). Read `docs/PLAN.md` → Chunks
 10a/10b/10c and `docs/CONTENT.md`.
 
-**Next step with Yaksh:** chunks 9 and 9b are **live** (pushed 2026-12-06; the first CI run
-failed on a Mac-only e2e assertion, fixed in `4b6033c`). He checks the live site and decides the
-explanation-vs-reference-solution question below before 10a starts.
+**Next step with Yaksh:** review batch 10a (problems 0004–0016, 13 Easy, committed locally,
+**not pushed**). Review locally (`npm run build && npm run preview`) or push and review live (the
+site isn't announced yet). Then 10b (16 Medium).
 
-**Where things stand (2026-12-05):** chunks 0–9b done; every v1 page exists. **Live at
+**Where things stand (2026-12-06):** chunks 0–9b done, 10a written (16 problems); every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, About, 404, the **problem list with filters**
@@ -20,7 +20,7 @@ page (rings, topic bars, recent submissions, back-up tools, typed reset), and (c
 VS Code-style editor: find/replace, ⌘D, multiple cursors, box selection, format, Run selection,
 hover help, function snippets, click to insert, wrap, shortcuts sheet. `npm run build` =
 problems + site; CI builds, tests and deploys on `main`. `npm test` = 270 tests green;
-`npm run check` clean; `npm run test:e2e` = 66 Playwright tests green (system Chrome; CI runs
+`npm run check` clean; `npm run test:e2e` = 105 Playwright tests green (system Chrome; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
@@ -41,18 +41,39 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
-**Waiting on Yaksh:** a look at the live site and the explanation question, then the 10a content
-review.
+**Waiting on Yaksh:** the 10a content review (judgment calls listed under *Batch 10a* below).
 
 **CI lesson (2026-12-06):** CI runs on Linux, so e2e tests must not assume ⌘ labels or Mac key
 behaviour; check `navigator.platform` in the test as `pages.spec.ts` does. Read a failed run
 without `gh`: `api.github.com/repos/Yaksh-Patel/sql-atlas/actions/runs` → jobs → the check-run
 `annotations` endpoint (public; full logs need sign-in).
 
-**For chunk 10a (content), Yaksh to decide after the push:** each `explanation.md` repeats the
-reference solution's SQL, which the Solution tab now shows right above it. Either the explanation
-stops repeating the full query (show only the key fragment), or the tab drops the separate
-reference block. Not changed yet.
+**Decided 2026-12-06 (Yaksh), option A:** the Solution tab keeps the reference block; an
+explanation quotes only the key line or two, never the whole query (CONTENT rule 8, `303b605`).
+
+**Batch 10a (2026-12-06):** 13 Easy problems, ids 4–16, plus house styles for six new domains
+(hr: Copperfern; finance: Quillfield Bank; streaming: Halcyon Reel; logistics: Tarnway
+Logistics; healthcare: Willowbank Health; marketing: Brightfern). Written by four parallel
+agents, reviewed by me (statements, rule 8, hints, originality). Every problem: 6–7 tests,
+5–6 traps each caught by a hidden test, 1–3 alts; the submit e2e runs every reference, alt and
+trap in the browser (105 e2e green). Judgment calls for Yaksh to check:
+- 0004: leavers and unplaced (NULL-department) staff are excluded before the `>= 3` rule.
+- 0005: no manager → `manager_name` NULL (not a label).
+- 0008: the no-tie-breaker trap is caught because tied rows are stored highest id first.
+- 0009: two counts side by side (`unique_viewers`, `plays`); unplayed titles show 0 and 0.
+- 0012: denominator = completed + no_show; providers with none are left out; 1 dp.
+- 0013: **each record with no email counts as its own patient**, so the plain
+  `COUNT(DISTINCT lower(trim(email)))` is a trap. The main call to check.
+- 0014: counts valid clicks only (`is_bot = false`), so the filter-in-WHERE trap bites.
+- 0015: a campaign exactly at the average is excluded; NULL spend ignored in both places.
+- 0016: `activity_date` must be a `date`; a `date_trunc` timestamp fails as different text.
+
+**Coverage after 10a** (problems per category; E/M/H): aggregation 6/1/0 · nulls 5/0/0 ·
+filtering 4/0/0 · joins 3/1/0 · dedup 3/0/0 · dates 2/0/1 · case-when 2/0/0 · window-functions
+0/1/1 · having, anti-joins, self-joins, subqueries, set-ops, strings, data-cleaning, pivoting
+1/0/0 · ranking 0/1/0 · ctes, gaps-islands 0/0/1. Not yet covered: recursive-ctes,
+running-totals, lag-lead, cohorts, funnels, percentiles (for 10b/10c).
+Domains: 2 problems each in all eight used; gaming and social still unused.
 
 **Machine move:** Yaksh is leaving the current Mac in a few weeks. Everything needed to continue
 is in this repo; see README → *Continue on a new machine*. Nothing lives outside the repo yet
