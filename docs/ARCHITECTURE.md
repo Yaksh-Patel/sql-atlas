@@ -224,6 +224,6 @@ Sign-in doesn't technically need the custom domain, but it's planned to land wit
   migrations, filter logic, problem-format validation.
 - **Build gates**: `tools/build-problems.ts` runs on every CI build (see `CONTENT.md` §4).
 - **Playwright**: list filtering, solve a problem end to end (type, run, submit, accepted,
-  status shows on list after reload), wrong answer shows the diff, timeout recovery, mobile
-  viewport, light/dark screenshots.
+  status shows on list after reload), wrong answer shows the diff, timeout recovery, the
+  narrow-window notice, light/dark screenshots; run in Chromium, Firefox and WebKit.
 - Lighthouse budget checked in chunk 11: list page LCP < 2 s; engine loads after first paint.

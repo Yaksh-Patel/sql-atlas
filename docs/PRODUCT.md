@@ -67,8 +67,7 @@ What sets it apart from the sites it resembles:
   view can be bookmarked and shared. Last-used filters are also remembered locally.
 - "Random" opens a random problem from the current filtered set, preferring unsolved ones.
 - Empty state: "No problems match", with a "Clear filters" button.
-- Mobile: filters collapse into a "Filters (3)" button that opens a bottom sheet; the table
-  becomes cards.
+- No mobile layout (desktop only for now; see *Supported devices* below).
 
 ## Problem workspace (`/problems/<slug>`)
 
@@ -124,8 +123,14 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   the page opens), then ready.
 - Focus mode (`⤢`): hide the left pane.
 
-**Mobile**: tabs across the top (Problem / Code / Result) instead of side-by-side panes. Usable
-for reading and light editing; the plan doesn't optimise for writing long queries on a phone.
+## Supported devices: desktop only for now (Yaksh, 2026-12-05)
+
+- Supported: desktop Chrome, Edge, Firefox and Safari, window **at least 1024 px wide**.
+- Below 1024 px, or on a phone or tablet: a friendly full-page notice, "SQL Atlas is built for
+  desktop browsers. Open this link on a computer", with a copy-link button. The home and About
+  pages may stay readable; the workspace is not offered. No mobile layouts are built.
+- Why: the editor-beside-question layout needs width, and the engine uses ~400 MB per tab
+  (`docs/spikes/engine.md`), untested on phones. Mobile support is in the backlog.
 
 ## Progress (`/progress`)
 

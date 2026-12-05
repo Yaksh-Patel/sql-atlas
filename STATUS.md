@@ -8,7 +8,9 @@
 worker (`statement_timeout` doesn't work), values read as text in UTC. Spike code kept in
 `spikes/engine/` for chunk 6 to copy from. No app code yet.
 
-**Risks carried forward:** engine memory ~400 MB per tab (phone check, chunk 11); GitHub Pages
+**Decided 2026-12-05 (Yaksh): desktop only for now** (window ≥ 1024 px; phones get a notice).
+
+**Risks carried forward:** engine memory ~400 MB per tab (desktop Safari/Firefox check, chunk 11); GitHub Pages
 compression of `.wasm`/`.data` unverified (chunk 3; jsDelivr fallback tested).
 
 **Decided 2026-12-05 (Yaksh):**

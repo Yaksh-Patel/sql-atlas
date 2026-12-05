@@ -168,9 +168,10 @@ Chrome renderer resident memory, measured with `ps`:
 Start parameters must include PGlite's defaults (passing `startParams` replaces them); the
 full list is in `spikes/engine/main.js` (`selfDump`).
 
-~400 MB is fine on desktop. **Unverified on phones**, Safari and Firefox (no WebKit/Firefox
-here). Check on a real phone in chunk 11; if mobile tabs crash, fall back on mobile to reading
-the problem with a "best on desktop" note, or free the engine when the tab is hidden.
+~400 MB is fine on desktop. **Unverified in desktop Safari and Firefox** (only Chrome here):
+checked in chunk 11. **Phones are out of scope for now** (Yaksh, 2026-12-05: desktop only).
+If mobile support is added later, test real phones first; options if tabs crash: free the
+engine when the tab is hidden, or keep phones read-only.
 
 ## What this changes in the plan
 
@@ -178,4 +179,4 @@ the problem with a "best on desktop" note, or free the engine when the tab is hi
 - Chunk 3: verify GitHub Pages compression of `.wasm`/`.data`; else load from jsDelivr.
 - Chunk 6: build the engine as specified (worker, schema-per-test, cursor, text values,
   timeout + restart from dumped data dir, first-keyword check, error-position shift).
-- Chunk 11: real-phone memory check (Android Chrome + iOS Safari) and Firefox.
+- Chunk 11: engine and memory check in desktop Safari and Firefox (phones out of scope).

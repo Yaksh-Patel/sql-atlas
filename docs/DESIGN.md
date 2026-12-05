@@ -47,7 +47,8 @@ result tables, metadata). Radii 6 / 10 / 16 px. Easing `cubic-bezier(.22, .61, .
   the OS setting, toggle in the header, stored in `sql-atlas:v1:prefs`.
 - List page: content max width ~1180 px (the personal site's `--wide`).
 - Workspace: full width, full height below the header; panes never scroll the page, each pane
-  scrolls itself. Minimum pane widths: left 320 px, right 420 px; below ~900 px switch to tabs.
+  scrolls itself. Minimum pane widths: left 320 px, right 420 px. Desktop only: below 1024 px
+  show the "built for desktop" notice instead of the workspace (PRODUCT.md → Supported devices).
 - Result tables: mono font, sticky header, numbers right-aligned, NULL shown as a faint `NULL`
   chip (never an empty cell), horizontal scroll with edge fades (ML Atlas `.xs-l/.xs-r` idea).
 

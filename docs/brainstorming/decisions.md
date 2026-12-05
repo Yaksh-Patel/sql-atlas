@@ -42,7 +42,7 @@ Nothing open.
   the first worker dumped (~0.3 s).
 - All values read as Postgres text with UTC session settings (default parsers shift timestamps
   into the browser's timezone).
-- Memory ~400 MB per engine → one engine per tab, no standby; phone check in chunk 11.
+- Memory ~400 MB per engine → one engine per tab, no standby.
 - If GitHub Pages doesn't gzip the engine files, serve them from jsDelivr.
 
 ## 2026-12-05: Name and licence (Yaksh)
@@ -55,3 +55,9 @@ Nothing open.
 - **Dialect: PostgreSQL only for v1** (no objection to the recommendation). A second dialect
   stays in the backlog.
 - **Repo created**: `git@github.com:Yaksh-Patel/sql-atlas.git`, public.
+
+## 2026-12-05: Desktop only for now (Yaksh)
+
+- v1 supports **desktop browsers only** (Chrome, Edge, Firefox, Safari; window ≥ 1024 px).
+  Narrower screens get a "built for desktop" notice; no mobile layouts.
+- Drops the phone memory check and mobile layouts from v1; both moved to the backlog.

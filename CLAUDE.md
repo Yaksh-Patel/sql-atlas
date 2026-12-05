@@ -7,7 +7,8 @@
 A free, public SQL practice site in the style of LeetCode / DataLemur: a filterable problem list,
 and a problem page with the question on the left and an editor plus results on the right. Each
 answer is graded against several hidden test datasets. No sign-in needed; progress lives in the
-browser. Hosted on GitHub Pages; a custom domain and optional sign-in come later (Phase 2).
+browser. **Desktop browsers only for now** (≥ 1024 px; no mobile layouts). Hosted on GitHub Pages;
+a custom domain and optional sign-in come later (Phase 2).
 
 ## The one architectural rule
 

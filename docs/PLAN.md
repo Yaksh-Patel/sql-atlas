@@ -35,7 +35,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 8 | Local progress store, export/import | sonnet | |
 | 9 | Hints, solution, submissions, home, progress page | sonnet | |
 | 10a–c | Content: ~40 problems in three batches | sonnet write, opus review | ✅ review each batch |
-| 11 | Polish: mobile, a11y, performance, SEO, motion | sonnet + opus design pass | ✅ look on phone |
+| 11 | Polish: browsers, a11y, performance, SEO, motion | sonnet + opus design pass | ✅ final look |
 | 12 | Launch v1 | haiku/sonnet | ✅ go-live |
 
 Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
@@ -64,7 +64,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
   timestamp, interval, boolean, NULL, text.
 - **Done when:** `docs/spikes/engine.md` has the numbers and a go / no-go, ARCHITECTURE §3 is
   updated from Proposed to Decided (or switched to DuckDB-WASM with reasons).
-- **Risks:** WASM size on slow mobile; worker + bundler config (Vite `?worker`,
+- **Risks:** WASM size on slow connections; worker + bundler config (Vite `?worker`,
   `optimizeDeps.exclude`); single-user Postgres ignoring timeouts.
 
 ### Chunk 2: Problem format, build pipeline, grader · `sonnet`, grader rules reviewed on `opus`
@@ -95,24 +95,26 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
   redeploys.
 
 ### Chunk 4: Problem list + filters · `sonnet`
-- `/problems` from `index.json`: table (desktop) / cards (mobile), status column (reads the
+- `/problems` from `index.json`: table, status column (reads the
   store; empty until chunk 8, wire the interface now with an in-memory stub).
 - Filters per PRODUCT.md: difficulty chips, category and domain multi-selects with search and
   live counts, Match any/all, status, search, sort, Random. State in the URL; Clear all;
   empty state. Pure filter logic in `src/lib/filters.ts` with unit tests.
 - Motion: stagger in, `flip` on filter change.
 - **Done when:** unit tests for filter combinations; Playwright: pick Medium + Hard + Joins,
-  reload, same view; mobile bottom sheet works.
+  reload, same view.
 
 ### Chunk 5: Workspace layout + left pane · `sonnet`
 - `/problems/[slug]` prerendered for every problem. Header with back, number, title,
   difficulty, prev/next.
-- Splitters (horizontal and vertical), keyboard-accessible, sizes remembered; focus mode; tabbed
-  layout under ~900 px.
+- Splitters (horizontal and vertical), keyboard-accessible, sizes remembered; focus mode.
+- Desktop only: below 1024 px wide show the "built for desktop" notice (PRODUCT.md →
+  Supported devices). No mobile layout.
 - Description tab: statement markdown, tables-used schema, sample input tables, sample expected
   output; Tables tab. Result-table component (sticky header, NULL chip, numbers right-aligned,
   edge fades) built here and reused for outputs.
-- **Done when:** every pilot renders correctly at 1440, 1024 and 390 px wide, both themes.
+- **Done when:** every pilot renders correctly at 1920, 1440 and 1024 px wide, both themes; at
+  800 px the notice shows.
 
 ### Chunk 6: Editor + Run · `sonnet`
 - CodeMirror 6, Postgres dialect, per-problem schema autocomplete, theme from tokens, font-size
@@ -159,11 +161,11 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - Keep a coverage table in STATUS (categories × difficulty) so gaps are visible.
 - **Done when:** batch merged to `main` and live; coverage table updated.
 
-### Chunk 11: Polish · `sonnet`, one `opus` design pass · Needs Yaksh (phone look)
-- **Engine memory on real devices** (~400 MB per tab on desktop Chrome, unverified elsewhere):
-  Android Chrome and iOS Safari on a real phone, plus desktop Safari and Firefox. If phone tabs
-  crash, apply the fallback in `docs/spikes/engine.md` → Memory.
-- Mobile pass on a real phone; keyboard-only pass; screen-reader labels on filters, splitters,
+### Chunk 11: Polish · `sonnet`, one `opus` design pass · Needs Yaksh (final look)
+- **Desktop browsers**: run the end-to-end suite and the engine (Run, Submit, timeout + restart,
+  memory) in desktop Safari and Firefox as well as Chrome/Edge (~400 MB per tab measured on
+  Chrome only). Phones are out of scope (desktop only for now).
+- Keyboard-only pass; screen-reader labels on filters, splitters,
   verdicts; focus outlines.
 - Performance: engine loads after first paint; list page LCP < 2 s on throttled 4G; JSON per
   problem lazy-loaded; fonts subset/preloaded.
@@ -198,6 +200,8 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
   solves), first-sign-in merge, sign-out, delete account.
 
 ### Backlog (unordered)
+**Mobile and tablet support** (layouts, touch editor, and a real-phone check of engine memory:
+see `docs/spikes/engine.md` → Memory) ·
 Study plans / curated lists · bookmarks and notes · playground per domain · DML problems
 graded on table state · SQL formatter button · "explain this error" helper · streak calendar ·
 GitHub Discussions link per problem · second dialect (DuckDB or SQLite) toggle · problem
