@@ -7,11 +7,13 @@ the chunk named), **Open** (needs Yaksh).
 
 ```
 repo
-├── problems/<NNNN-slug>/          authored content (markdown + SQL)
+├── problems/<NNNN-slug>/          authored content (markdown + SQL); _taxonomy.yaml, _domains/
 ├── tools/build-problems.ts        Node: validate → run in PGlite → compute expected → quality gates
-├── src/lib/generated/…            (or static/data/) compiled JSON, git-ignored, built in CI
-├── src/lib/engine/                Web Worker wrapper around PGlite
-├── src/lib/grader/                result comparison (pure TS, shared by build and browser)
+├── tools/fixtures/broken/         deliberately broken problems that prove each gate fires
+├── static/data/                   compiled JSON (index.json, problems/<slug>.json), git-ignored
+├── src/lib/engine/session.ts      engine rules shared by build and worker (worker itself: chunk 6)
+├── src/lib/grader/compare.ts      result comparison (pure TS, shared by build and browser)
+├── src/lib/problems/types.ts      shape of the compiled JSON
 ├── src/lib/progress/              ProgressStore interface + LocalProgressStore
 └── src/routes/                    SvelteKit pages, all prerendered
 ```
@@ -67,7 +69,7 @@ and reasoning: `docs/spikes/engine.md`. DuckDB-WASM and sql.js were not needed.
 - Download ≈ 5.5 MB gzip / 3.9 MB brotli, cached. Start it as soon as a problem page opens.
 - Node (build) and browser produce byte-identical results with this setup.
 
-## 4. Problem format: Proposed (built in chunk 2)
+## 4. Problem format: Decided (built in chunk 2)
 
 ```
 problems/0004-second-highest-order/
@@ -76,6 +78,7 @@ problems/0004-second-highest-order/
 ├── tests/
 │   ├── 01-sample.sql  INSERTs; test 01 is always the visible sample
 │   ├── 02-ties.sql    each file starts with:  -- name: …   -- checks: …
+│   ├── 09-large.gen.ts  optional generated data: exports name, checks, default () => SQL
 │   └── …
 ├── solution.sql       reference solution
 ├── alt/*.sql          other correct solutions (each must pass every test)
@@ -96,6 +99,7 @@ domain: e-commerce
 ordered: false                # true when the statement demands an ORDER BY
 compare_column_names: false   # true when column names are part of the answer
 float_tolerance: 1e-6         # optional
+sample_may_be_empty: false    # optional; only for problems about empty results
 hints:
   - Rank each customer's orders by amount.
   - What should happen when two orders tie for the highest amount?
@@ -103,13 +107,19 @@ added: 2026-12-20
 ```
 
 Large test datasets (performance or "your join fans out" checks) may be **generated** by a
-seeded script (`tests/09-large.gen.ts`, deterministic seed) instead of hand-written INSERTs.
+seeded script (`tests/09-large.gen.ts`, using `tools/lib/rng.ts`) instead of hand-written
+INSERTs. Keep them to a few thousand rows: the SQL ships to the browser (pilot 0003's 2,000
+events ≈ 180 KB raw, 38 KB gzipped).
 
-Build output per problem: `{ meta, statementHtml, schema, starter, tests: [{ name, checks,
-setupSql, expected: { columns, rows } }], solution, explanation }`, plus a small `index.json`
-(meta only) for the list page. Hidden tests ship to the browser too (see §6).
+Build output (`npm run build:problems` → `static/data/`, typed in `src/lib/problems/types.ts`):
+`problems/<slug>.json` = `{ dataVersion, meta, statementHtml, schemaSql, tables (for the schema
+pane and autocomplete), starter, tests: [{ id, name, checks, setupSql, expected: { columns:
+[{name, type OID}], rows: text[][] } }], solution, explanationHtml }`, plus `index.json` (meta of
+every problem, the taxonomy, the engine version) for the list page. Hidden tests ship to the
+browser too (see §6). `--check` validates without writing; `--matrix` prints which tests catch
+each trap.
 
-## 5. Grading: Proposed (built in chunk 2, unit-tested)
+## 5. Grading: Decided (built and unit-tested in chunk 2; rules reviewed on Opus)
 
 The grader is a pure function `compare(user, expected, opts) → { pass, reason, diff }`, shared by
 the build script and the browser.
@@ -117,11 +127,17 @@ the build script and the browser.
 1. **Columns**: counts must match. Names ignored unless `compare_column_names` (then
    case-insensitive).
 2. **Values** arrive as Postgres text plus the column's type OID (§3) and are normalised by
-   OID: integer, numeric and float types compared numerically from the text (`2` = `2.0` =
-   `2.000`; exact decimal comparison for int/bigint/numeric, `float_tolerance` for floats and
-   for numeric when the problem sets one); booleans `t`/`f`; dates, timestamps (UTC), intervals
-   and everything else as text; `NULL` equals `NULL`. Text exact (case and whitespace count).
-3. **Rows**: compared as a multiset when `ordered: false`; in sequence when `ordered: true`.
+   OID, using both sides' column types: integer, numeric and float types compared numerically
+   from the text (`2` = `2.0` = `2.000`; exact decimal comparison for int/bigint/numeric, so
+   big integers never lose precision); a tolerance for floats, and for numeric when the problem
+   sets `float_tolerance`. Tolerance test: `|a − b| ≤ tol × max(1, |a|, |b|)` (absolute near
+   zero, relative for large values); default `1e-9`, at least `1e-6` when either side is `real`
+   (float4 keeps ~7 digits). NaN equals NaN; infinities only equal themselves. A number against
+   a text column compares as text. Booleans `t`/`f`, dates, timestamps (UTC), intervals and
+   everything else as exact text (case and whitespace count); `NULL` equals only `NULL`.
+3. **Rows**: compared as a multiset when `ordered: false` (sort and merge; float columns sort
+   last so tolerance only decides between rows that agree on every exact cell); in sequence when
+   `ordered: true`. The diff lists missing and extra rows (at most 50 each).
 4. **Reason** in plain words for the first difference: wrong column count, wrong row count,
    missing rows, extra rows, value mismatch (row, column), wrong order.
 5. Limits: the cursor fetches at most 10,001 rows; more than 10,000 fails as "too many rows".
@@ -220,8 +236,9 @@ Sign-in doesn't technically need the custom domain, but it's planned to land wit
 
 ## 11. Testing and verification
 
-- **Vitest**: grader (many small cases: NULLs, numeric formats, order), merge rules, store
-  migrations, filter logic, problem-format validation.
+- **Vitest** (`npm test`): grader (`src/lib/grader/compare.test.ts`), engine session rules
+  (`src/lib/engine/session.test.ts`), the build on the pilots and on `tools/fixtures/broken/`
+  (`tools/build-problems.test.ts`); later: merge rules, store migrations, filter logic.
 - **Build gates**: `tools/build-problems.ts` runs on every CI build (see `CONTENT.md` §4).
 - **Playwright**: list filtering, solve a problem end to end (type, run, submit, accepted,
   status shows on list after reload), wrong answer shows the diff, timeout recovery, the

@@ -1,0 +1,97 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildProblems, type BuildReport } from './lib/build';
+
+const messagesFor = (report: BuildReport, fileStart: string) =>
+	report.errors.filter((e) => e.file.startsWith(fileStart)).map((e) => `${e.file.slice(fileStart.length)}: ${e.message}`);
+
+describe('pilot problems', () => {
+	let report: BuildReport;
+	beforeAll(async () => {
+		report = await buildProblems({ problemsDir: 'problems', outDir: null });
+	});
+
+	it('pass every quality gate without warnings', () => {
+		expect(report.errors).toEqual([]);
+		expect(report.warnings).toEqual([]);
+		expect(report.problems.map((p) => p.meta.difficulty).sort()).toEqual(['easy', 'hard', 'medium']);
+	});
+
+	it('compute the expected sample output as Postgres text', () => {
+		const p = report.problems.find((x) => x.meta.slug === 'delivered-revenue-by-payment-method')!;
+		const sample = p.tests[0].expected;
+		expect(sample.columns.map((c) => c.name)).toEqual(['payment_method', 'orders', 'revenue']);
+		expect([...sample.rows].sort()).toEqual([
+			['card', '3', '410.25'],
+			['gift_card', '1', '35.00'],
+			['paypal', '2', '110.00'],
+			['unknown', '1', '22.00']
+		]);
+	});
+
+	it('keep the order of an ordered problem and read dates as text', () => {
+		const p = report.problems.find((x) => x.meta.slug === 'longest-activity-streak')!;
+		expect(p.meta.ordered).toBe(true);
+		expect(p.tests[0].expected.rows).toEqual([
+			['2', '2024-03-02', '4'],
+			['1', '2024-03-01', '3'],
+			['4', '2024-03-01', '2'],
+			['3', '2024-03-04', '1']
+		]);
+	});
+
+	it('describe the tables for the schema pane and autocomplete', () => {
+		const p = report.problems.find((x) => x.meta.slug === 'top-two-products-per-category')!;
+		expect(p.tables.map((t) => t.name)).toEqual(['products', 'order_items']);
+		expect(p.tables[0].columns).toContainEqual({ name: 'list_price', type: 'numeric(10,2)' });
+	});
+
+	it('catch every trap with a test other than the sample', () => {
+		for (const s of report.summaries) {
+			for (const c of s.catches) {
+				expect(c.tests.filter((t) => !t.startsWith('01-')), `${s.folder}/${c.trap}`).not.toEqual([]);
+			}
+		}
+	});
+});
+
+describe('broken fixtures', () => {
+	let report: BuildReport;
+	beforeAll(async () => {
+		report = await buildProblems({ problemsDir: 'tools/fixtures/broken', outDir: null });
+	});
+
+	it('build nothing', () => {
+		expect(report.problems).toEqual([]);
+	});
+
+	it('fail a trap that passes every test, a trap that only errors, and a wrong alt', () => {
+		expect(messagesFor(report, 'tools/fixtures/broken/0901-trap-passes/')).toEqual([
+			expect.stringMatching(/^alt\/distinct-amounts\.sql: fails .*03-repeat-amount\.sql \("Repeat amount"\): Right number of rows/),
+			'traps/count-pk.sql: passes every test. Add a test that this wrong answer fails (CONTENT §3).',
+			expect.stringMatching(/^traps\/typo\.sql: errors on the sample .*syntax error at or near "SELEC"/)
+		]);
+	});
+
+	it('fail a reference whose order depends on row order, and too few tests', () => {
+		expect(messagesFor(report, 'tools/fixtures/broken/0902-ambiguous-order/')).toEqual([
+			'tests: has 2 tests; a medium problem needs at least 7 (CONTENT §3)',
+			expect.stringMatching(/^solution\.sql: gives a different answer when the rows of .*01-sample\.sql are inserted in reverse order \(Row 2, column order_id: expected "2", got "3"\)\. The result depends on row order/)
+		]);
+	});
+
+	it('fail invalid front matter and files', () => {
+		expect(messagesFor(report, 'tools/fixtures/broken/0903-bad-front-matter/')).toEqual([
+			'problem.md: slug "wrong-slug" doesn\'t match the folder name "bad-front-matter"',
+			'problem.md: unknown category "window-funcs" (see problems/_taxonomy.yaml)',
+			'explanation.md: missing (every problem needs problem.md, schema.sql, tests/, solution.sql, explanation.md)',
+			'tests/01-sample.sql: must start with "-- name: …" and "-- checks: …" comment lines'
+		]);
+	});
+
+	it('fail an empty sample and tests that cannot tell answers apart', () => {
+		expect(messagesFor(report, 'tools/fixtures/broken/0904-identical-tests/')).toEqual([
+			'tests/01-sample.sql: the sample must have a non-empty expected output (or set sample_may_be_empty: true)',
+			'tests: every test has the same expected output, so the tests cannot tell answers apart'
+		]);
+	});
+});

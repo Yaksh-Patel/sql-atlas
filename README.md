@@ -3,8 +3,8 @@
 A free SQL practice site: pick a problem, write PostgreSQL in the browser, and get graded against
 strict hidden test cases. No sign-up; your progress stays in your browser.
 
-> **Status:** planning. Nothing is built yet. See [`STATUS.md`](STATUS.md) and
-> [`docs/PLAN.md`](docs/PLAN.md).
+> **Status:** in development. The problem format, build pipeline and grader exist; the site
+> doesn't yet. See [`STATUS.md`](STATUS.md) and [`docs/PLAN.md`](docs/PLAN.md).
 
 ## How it will work
 
@@ -33,11 +33,21 @@ strict hidden test cases. No sign-up; your progress stays in your browser.
 1. Install **Node 22 LTS or newer** (the old machine had Node 26) and git. Set your personal git
    identity for this repo if the new machine also has a work identity.
 2. `git clone git@github.com:Yaksh-Patel/sql-atlas.git && cd sql-atlas`
-3. Once code exists (chunk 2 onward): `npm ci`, then `npm run dev`.
+3. `npm ci`, then `npm test` (unit tests) and `npm run build:problems` (compile and check the
+   problems). `npm run dev` once the site exists (chunk 3).
 4. In Claude Code, open the folder and say: *"Read STATUS.md and start the current chunk."*
    `CLAUDE.md` loads automatically and explains the rest.
 5. For the theme, the source repos are `Yaksh-Patel/Yaksh-Patel.github.io` and
    `Yaksh-Patel/ml-guide` (see `docs/DESIGN.md`).
+
+## Commands
+
+| Command | What |
+|---|---|
+| `npm run build:problems` | Validate every problem, run the quality gates, write `static/data/` |
+| `npm run build:problems -- --check --matrix` | Same, without writing; shows which tests catch each trap |
+| `npm test` | Unit tests: grader, engine rules, build pipeline (pilots and broken fixtures) |
+| `npm run check` | Type check (`src/`, `tools/`, generated tests) |
 
 ## Licence
 

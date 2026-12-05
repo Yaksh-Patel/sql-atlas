@@ -1,0 +1,6 @@
+SELECT CASE WHEN payment_method IS NULL THEN 'unknown' ELSE payment_method END AS payment_method,
+       COUNT(*) AS orders,
+       SUM(amount) AS revenue
+FROM orders
+WHERE status IN ('delivered')
+GROUP BY 1;

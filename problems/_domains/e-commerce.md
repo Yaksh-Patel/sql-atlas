@@ -1,0 +1,28 @@
+# E-commerce: house style
+
+A mid-sized online shop, **Lantern & Loom**, selling homeware, kitchen goods and stationery.
+Every e-commerce problem uses these tables and conventions; a problem declares only the tables
+and columns it needs.
+
+## Tables
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `customers` | one row per customer | `customer_id int PK`, `full_name text`, `email text`, `city text`, `signed_up_at timestamp` |
+| `products` | one row per product | `product_id int PK`, `name text`, `category text`, `list_price numeric(10,2)` |
+| `orders` | one row per order | `order_id int PK`, `customer_id int`, `status text`, `payment_method text`, `amount numeric(10,2)`, `ordered_at timestamp` |
+| `order_items` | one row per product line in an order | `order_id int`, `product_id int`, `quantity int`, `unit_price numeric(10,2)` |
+| `returns` | one row per returned line | `return_id int PK`, `order_id int`, `product_id int`, `returned_at timestamp`, `reason text` |
+
+## Conventions
+
+- Ids are positive integers: customers from 1, products from 100, orders from 1000.
+- `orders.status` is one of `pending`, `shipped`, `delivered`, `cancelled`, `returned` (lower
+  case).
+- `orders.payment_method` is one of `card`, `paypal`, `gift_card`, `bank_transfer`, or NULL when
+  not recorded.
+- Money is `numeric(10,2)` in one currency; amounts range from 2.50 to 900.00. No negative
+  amounts.
+- `products.category`: `kitchen`, `lighting`, `textiles`, `stationery`, `garden`.
+- Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
+- Names are invented and varied; no real people or brands.

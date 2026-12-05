@@ -57,6 +57,10 @@ browser, so the two can never disagree on dialect.
 - `docs/CONTENT.md`: taxonomy and how to write a problem and its tests.
 - `docs/DESIGN.md`: theme tokens and layout rules.
 - `docs/brainstorming/`: names, decisions log, open questions.
+- `problems/`: content (`_taxonomy.yaml`, `_domains/`, `NNNN-slug/`). `tools/build-problems.ts`
+  compiles it (`npm run build:problems -- --check --matrix` while writing problems).
+- `src/lib/engine/session.ts` (engine rules, shared by build and browser),
+  `src/lib/grader/compare.ts` (grader), `src/lib/problems/types.ts` (compiled JSON shape).
 
 ## Session ritual
 

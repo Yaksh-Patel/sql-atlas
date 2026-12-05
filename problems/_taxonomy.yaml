@@ -1,0 +1,52 @@
+# Problem taxonomy (docs/CONTENT.md §1). The build fails on any slug not listed here.
+# Each domain also needs a house style in problems/_domains/<slug>.md before a problem can use it.
+
+difficulties:
+  - slug: easy
+    label: Easy
+    min_tests: 5
+  - slug: medium
+    label: Medium
+    min_tests: 7
+  - slug: hard
+    label: Hard
+    min_tests: 8
+
+categories:
+  - { slug: filtering, label: Filtering & sorting }
+  - { slug: aggregation, label: Aggregation & GROUP BY }
+  - { slug: having, label: HAVING }
+  - { slug: joins, label: Joins }
+  - { slug: self-joins, label: Self-joins }
+  - { slug: anti-joins, label: Anti-joins & NOT EXISTS }
+  - { slug: subqueries, label: Subqueries }
+  - { slug: ctes, label: CTEs }
+  - { slug: recursive-ctes, label: Recursive CTEs }
+  - { slug: window-functions, label: Window functions }
+  - { slug: ranking, label: Ranking & top-N }
+  - { slug: running-totals, label: Running totals & moving averages }
+  - { slug: lag-lead, label: LAG / LEAD }
+  - { slug: case-when, label: Conditional logic (CASE) }
+  - { slug: nulls, label: NULL handling }
+  - { slug: dates, label: Dates & times }
+  - { slug: strings, label: String functions }
+  - { slug: set-ops, label: UNION / INTERSECT / EXCEPT }
+  - { slug: pivoting, label: Pivoting & conditional aggregation }
+  - { slug: dedup, label: Deduplication }
+  - { slug: gaps-islands, label: Gaps & islands }
+  - { slug: cohorts, label: Cohorts & retention }
+  - { slug: funnels, label: Funnels & conversion }
+  - { slug: percentiles, label: Medians & percentiles }
+  - { slug: data-cleaning, label: Data cleaning }
+
+domains:
+  - { slug: e-commerce, label: E-commerce }
+  - { slug: product-analytics, label: Product analytics }
+  - { slug: finance, label: Finance }
+  - { slug: hr, label: HR }
+  - { slug: streaming, label: Streaming }
+  - { slug: logistics, label: Logistics }
+  - { slug: healthcare, label: Healthcare }
+  - { slug: gaming, label: Gaming }
+  - { slug: social, label: Social }
+  - { slug: marketing, label: Marketing }

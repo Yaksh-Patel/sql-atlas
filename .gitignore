@@ -11,3 +11,6 @@ coverage/
 playwright-report/
 test-results/
 spikes/engine/public/
+# Compiled problems (npm run build:problems)
+static/data/
+vite.config.ts.timestamp-*

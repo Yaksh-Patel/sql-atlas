@@ -104,10 +104,11 @@ apply; every test file states what it checks (`-- checks:`), which is shown when
 1. Front matter valid; categories and domain in the taxonomy; slug matches folder; ids unique.
 2. `schema.sql` and every test load without error.
 3. Reference solution runs on every test; result is non-empty on the sample (unless the problem
-   is about empty results).
+   is about empty results and sets `sample_may_be_empty: true`).
 4. Every `alt/` solution passes every test.
-5. **Every trap fails at least one test.** (The "are the tests any good" check.)
-6. **Determinism**: the reference is re-run with every table's rows inserted in reverse order;
+5. **Every trap fails at least one test**, and runs without error on the sample (a trap that
+   is only a syntax error proves nothing). (The "are the tests any good" check.)
+6. **Determinism**: the reference is re-run with every table's rows stored in reverse order;
    results must match (multiset when unordered, exact sequence when ordered). Catches tie-order
    ambiguity in "top N" and ORDER BY specs.
 7. Not all tests produce the same expected output (a suite that can't tell answers apart).
@@ -116,6 +117,14 @@ apply; every test file states what it checks (`-- checks:`), which is shown when
 
 Warnings (printed, not fatal): a test that kills no trap and isn't the sample (possibly
 redundant); fewer than 3 traps; statement doesn't mention ordering when `ordered: true`.
+
+Also checked: the folder is `NNNN-slug` matching `id` and `slug`; ids and slugs are unique; test
+files are `NN-slug.sql` starting at `01`; the domain has a `problems/_domains/<slug>.md`;
+`schema.sql` has no INSERTs.
+
+**Workflow**: `npm run build:problems -- --check --matrix` shows, for each trap, which tests
+catch it. Aim for every trap to be caught by at least one hidden test, not only the sample (the
+pilots are; `tools/build-problems.test.ts` asserts it for them).
 
 ## 5. Launch set target (v1)
 

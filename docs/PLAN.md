@@ -26,7 +26,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 |---|---|---|---|
 | 0 | Decisions + GitHub repo ✅ | sonnet | ✅ name, repo |
 | 1 | Engine spike (PGlite in a worker) ✅ | opus | |
-| 2 | Problem format, build pipeline, grader, 3 pilot problems | sonnet + opus review | |
+| 2 | Problem format, build pipeline, grader, 3 pilot problems ✅ | sonnet + opus review | |
 | 3 | App skeleton, theme, deploy to Pages | sonnet | enable Pages |
 | 4 | Problem list + filters | sonnet | |
 | 5 | Workspace layout + left pane | sonnet | |
@@ -67,7 +67,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - **Risks:** WASM size on slow connections; worker + bundler config (Vite `?worker`,
   `optimizeDeps.exclude`); single-user Postgres ignoring timeouts.
 
-### Chunk 2: Problem format, build pipeline, grader · `sonnet`, grader rules reviewed on `opus`
+### Chunk 2: Problem format, build pipeline, grader · `sonnet`, grader rules reviewed on `opus` · ✅ DONE 2026-12-05
 - Scaffold the real project now if not already (SvelteKit + TS + Vitest; see chunk 3 for UI).
 - `problems/_taxonomy.yaml`, `problems/_domains/*.md` (2 domains to start).
 - `tools/build-problems.ts`: parse front matter (zod schema), load each test into PGlite (Node)
@@ -83,7 +83,10 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
   with readable messages; grader tests green.
 
 ### Chunk 3: App skeleton, theme, deploy · `sonnet` · Needs Yaksh (Pages setting)
+- Already scaffolded in chunk 2 (`sv create` minimal + Vitest; Kit 3 keeps its config in
+  `vite.config.ts`; `adapter-static` installed; `+layout.ts` sets `prerender = true`).
 - SvelteKit `adapter-static`, base path from env, prerender all, `trailingSlash` set for Pages.
+- `npm run build` must run `npm run build:problems` first (the site reads `static/data/`).
 - Theme tokens from DESIGN.md as CSS custom properties, fonts, no-flash theme script, header
   (logo placeholder, nav, theme toggle), footer, 404, About stub.
 - Difficulty / verdict / diff colours chosen and contrast-checked in both themes.

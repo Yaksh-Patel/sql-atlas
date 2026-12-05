@@ -1,12 +1,14 @@
 # Status
 
-**Current chunk:** 2, Problem format, build pipeline, grader (`sonnet`; grader rules reviewed on
-`opus`). Read `docs/PLAN.md` → Chunk 2, ARCHITECTURE §3–5 and `docs/CONTENT.md` §4.
+**Current chunk:** 3, App skeleton, theme, deploy (`sonnet`). Needs Yaksh at the end (enable
+Pages). Read `docs/PLAN.md` → Chunk 3, `docs/DESIGN.md` and ARCHITECTURE §2 and §8.
 
-**Where things stand (2026-12-05):** chunks 0–1 done. Engine spike says **GO with PGlite**
-(`docs/spikes/engine.md`): submit of 8 tests ≈ 10–20 ms, runaway queries handled by killing the
-worker (`statement_timeout` doesn't work), values read as text in UTC. Spike code kept in
-`spikes/engine/` for chunk 6 to copy from. No app code yet.
+**Where things stand (2026-12-05):** chunks 0–2 done. PGlite is the engine (spike:
+`docs/spikes/engine.md`). The project is scaffolded (SvelteKit 3, Svelte 5, Vitest, adapter-static;
+placeholder page only). `npm run build:problems` compiles the 3 pilot problems into
+`static/data/` (git-ignored) through all quality gates; `npm test` = 72 tests green;
+`npm run check` clean. Spike code in `spikes/engine/` is still there for chunk 6 to copy the
+worker from.
 
 **Decided 2026-12-05 (Yaksh): desktop only for now** (window ≥ 1024 px; phones get a notice).
 
@@ -29,6 +31,25 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 2, problem format, build pipeline, grader
+- Scaffolded with `sv create` (minimal, TS, Vitest). Kit 3 has no `svelte.config.js`: config is
+  in `vite.config.ts`. TypeScript kept at 6 (what `sv` picks), not 7.
+- `src/lib/engine/session.ts`: start params, UTC session, text parsers, read-only cursor, error
+  positions, the first-keyword check. The build uses it now; the chunk 6 worker must use it too.
+- `src/lib/grader/compare.ts` (44 tests). The tests found and fixed two bugs: Infinity matched
+  -Infinity, and a `real` answer failed against float8 (fix: tolerance at least 1e-6 for
+  float4). Rules are in ARCHITECTURE §5.
+- `tools/build-problems.ts`: all 9 gates plus file checks. Enum types are per schema, so the
+  determinism gate reverses rows **in place** (temp table, DELETE, re-insert, FK triggers off).
+  `--matrix` prints which tests catch each trap.
+- Pilots: 0001 easy (delivered revenue by payment method), 0002 medium (top-two products per
+  category, DENSE_RANK), 0003 hard (longest activity streak, ordered, with a generated 2,000-event
+  test). Every trap is caught by a hidden test, not only the sample. Domains so far: e-commerce,
+  product-analytics.
+- Broken fixtures in `tools/fixtures/broken/` (passing trap, erroring trap, wrong alt, ambiguous
+  ORDER BY, too few tests, bad front matter, empty sample, identical tests); asserted in
+  `tools/build-problems.test.ts`.
 
 ### 2026-12-05: Scoping
 - Wrote the plan and spec from Yaksh's brief. Engine choice (PGlite) and framework (SvelteKit)
