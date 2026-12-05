@@ -126,6 +126,16 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
     with differing rows highlighted, and the reason (`wrong row count: 3 vs 4`,
     `column count 2 vs 3`, `row order differs, and this problem asks for ORDER BY …`).
   - **Error / Timeout**: message, which test, and a hint for timeouts (likely a Cartesian join).
+  - *As built (chunk 7):* Submit switches the results pane to **Test results**: a strip of one
+    pill per test ticks in (✓ passed, ✗ failed, – skipped after the first failure, `k/N`), then
+    the verdict. Wrong answer shows test `k of N`, its name, "What it checks", the grader's
+    reason, a hint for row-count / order / column problems, your output and the expected output
+    side by side (stacked when the pane is narrower than 620 px) with numbered rows, marks
+    (`+` yours but not expected, `−` expected but missing, `~` out of order; the first wrong cell
+    underlined) and a "Show only differing rows" switch, then that test's input tables (read
+    back from the engine). Errors on a hidden test show its input too. Accepted shows a drawn
+    check with a small burst (none under reduced motion), `All N tests passed · X ms`, and
+    Next problem / All problems. Run switches back to **Output**.
 - Engine status chip: "Loading PostgreSQL…" while the WASM loads (it starts loading as soon as
   the page opens), then ready.
 - Focus mode (`⤢`): hide the left pane.

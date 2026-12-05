@@ -1,0 +1,192 @@
+// Chunk 7: Submit, verdicts and the diff view, against every pilot's reference, alternative
+// solutions and traps. The build's own matrix (Node + PGlite) says which test each trap fails
+// first; the browser must stop at the same one.
+import { readFileSync, readdirSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { buildProblems } from '../tools/lib/build';
+import type { CompiledProblem, ProblemIndex } from '../src/lib/problems/types';
+
+const ENGINE_READY_MS = 60_000;
+test.describe.configure({ timeout: 90_000 });
+
+const index = JSON.parse(readFileSync('static/data/index.json', 'utf8')) as ProblemIndex;
+const pilots = [...index.problems].sort((a, b) => a.id - b.id);
+const folderOf = (id: number) => readdirSync('problems').find((d) => d.startsWith(String(id).padStart(4, '0')))!;
+const compiled = (slug: string) =>
+	JSON.parse(readFileSync(`static/data/problems/${slug}.json`, 'utf8')) as CompiledProblem;
+const sqlFiles = (dir: string) =>
+	readdirSync(dir)
+		.filter((f) => f.endsWith('.sql'))
+		.sort()
+		.map((f) => ({ name: f.replace(/\.sql$/, ''), sql: readFileSync(`${dir}/${f}`, 'utf8') }));
+
+/** trap name → first failing test id, per problem folder (computed once per worker). */
+let matrix: Promise<Map<string, Map<string, string>>> | undefined;
+function firstFailures() {
+	matrix ??= buildProblems({ problemsDir: 'problems', outDir: null }).then(
+		(report) =>
+			new Map(
+				report.summaries.map((s) => [s.folder, new Map(s.catches.map((c) => [c.trap, c.tests[0]]))])
+			)
+	);
+	return matrix;
+}
+
+async function open(page: Page, slug: string) {
+	await page.goto(`problems/${slug}/`);
+	await expect(page.locator('.cm-content')).toBeVisible();
+	await expect(page.locator('[data-engine]')).toHaveAttribute('data-engine', 'ready', {
+		timeout: ENGINE_READY_MS
+	});
+}
+
+/** Submits and returns the new verdict (never the previous one still on screen). */
+async function submit(page: Page, sql: string) {
+	const panel = page.locator('[data-submission]');
+	const before = (await panel.count()) ? Number(await panel.getAttribute('data-submission')) : 0;
+	await page.locator('.cm-content').click();
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.insertText(sql);
+	await page.keyboard.press('ControlOrMeta+Shift+Enter');
+	const verdict = page.locator(`[data-submission="${before + 1}"] [data-verdict]`);
+	await expect(verdict).toBeVisible({ timeout: 20_000 });
+	return verdict;
+}
+
+for (const meta of pilots) {
+	const folder = folderOf(meta.id);
+	const p = compiled(meta.slug);
+
+	test(`${meta.slug}: the reference and every alternative are accepted`, async ({ page }) => {
+		await open(page, meta.slug);
+		for (const sql of [p.solution, ...sqlFiles(`problems/${folder}/alt`).map((a) => a.sql)]) {
+			const v = await submit(page, sql);
+			await expect(v).toHaveAttribute('data-verdict', 'accepted');
+			await expect(v).toContainText(`All ${p.tests.length} tests passed`);
+			await expect(page.locator('.strip [data-state="passed"]')).toHaveCount(p.tests.length);
+		}
+	});
+
+	test(`${meta.slug}: every trap fails at the test the build says it fails first`, async ({ page }) => {
+		const first = (await firstFailures()).get(folder)!;
+		await open(page, meta.slug);
+		for (const trap of sqlFiles(`problems/${folder}/traps`)) {
+			const at = p.tests.findIndex((t) => t.id === first.get(trap.name));
+			expect(at, `${trap.name} has a first failing test`).toBeGreaterThanOrEqual(0);
+			const v = await submit(page, trap.sql);
+			await expect(v, trap.name).toHaveAttribute('data-verdict', /^(wrong|error)$/);
+
+			// The strip: everything before the failure passed, the failure failed, the rest skipped.
+			const states = await page.locator('.strip [data-state]').evaluateAll((els) =>
+				els.map((e) => e.getAttribute('data-state'))
+			);
+			expect(states, trap.name).toEqual(
+				p.tests.map((_, i) => (i < at ? 'passed' : i === at ? 'failed' : 'skipped'))
+			);
+
+			// The failure screen names the test and what it checks, and gives a reason.
+			const t = p.tests[at];
+			await expect(v).toContainText(`Test ${at + 1} of ${p.tests.length}`);
+			await expect(v).toContainText(t.name);
+			await expect(v).toContainText(t.checks);
+			if ((await v.getAttribute('data-verdict')) === 'wrong') {
+				await expect(v.locator('[data-reason]')).not.toBeEmpty();
+				await expect(v.getByRole('region', { name: `Expected output on test ${at + 1}` })).toBeVisible();
+				await expect(v.getByRole('region', { name: `Your output on test ${at + 1}` })).toBeVisible();
+				// That test's input tables load from the engine.
+				for (const tbl of p.sampleTables) {
+					await expect(v.getByRole('region', { name: `Test ${at + 1} input: ${tbl.name}` })).toBeAttached();
+				}
+			}
+		}
+	});
+}
+
+test('a wrong answer marks the differing rows, with symbols, and can show only those', async ({ page }) => {
+	// The reference with one group's revenue off by one: exactly one row differs.
+	const meta = pilots[0];
+	const p = compiled(meta.slug);
+	await open(page, meta.slug);
+	const sql = `SELECT payment_method, orders,
+       CASE WHEN payment_method = 'card' THEN revenue + 1 ELSE revenue END AS revenue
+FROM (${p.solution.replace(/;\s*$/, '')}) s`;
+	const v = await submit(page, sql);
+	await expect(v).toHaveAttribute('data-verdict', 'wrong');
+	await expect(v).toContainText('Test 1 of');
+	const yours = v.getByRole('region', { name: /^Your output/ });
+	const expected = v.getByRole('region', { name: /^Expected output/ });
+	await expect(yours.locator('tbody tr.m')).toHaveCount(1);
+	await expect(yours.locator('tr.m--extra .sym')).toHaveText('+');
+	await expect(yours.locator('tr.m--extra')).toContainText('card');
+	await expect(expected.locator('tr.m--missing .sym')).toHaveText('−');
+
+	const total = p.tests[0].expected.rows.length;
+	expect(total).toBeGreaterThan(1);
+	await expect(yours.locator('tbody tr')).toHaveCount(total);
+	await v.getByLabel('Show only differing rows').check();
+	await expect(yours.locator('tbody tr')).toHaveCount(1);
+	await expect(expected.locator('tbody tr')).toHaveCount(1);
+});
+
+test('a wide failure screen scrolls inside the results pane, never the page', async ({ page }) => {
+	// The narrowest supported window, with the problem pane open: the tightest results pane.
+	await page.setViewportSize({ width: 1024, height: 760 });
+	const meta = pilots.find((m) => m.ordered)!;
+	await open(page, meta.slug);
+	const trap = sqlFiles(`problems/${folderOf(meta.id)}/traps`)[0].sql;
+	const v = await submit(page, trap);
+	await expect(v).toHaveAttribute('data-verdict', 'wrong');
+	const overflow = await page.evaluate(() => {
+		const d = document.documentElement;
+		return [d.scrollWidth > d.clientWidth, d.scrollHeight > d.clientHeight];
+	});
+	expect(overflow).toEqual([false, false]);
+	await expect(page.getByRole('button', { name: 'Submit' })).toBeInViewport();
+	await expect(page.getByRole('button', { name: 'Focus mode' })).toBeInViewport();
+});
+
+test('a wrong row order is explained on an ordered problem', async ({ page }) => {
+	const meta = pilots.find((m) => m.ordered)!;
+	const p = compiled(meta.slug);
+	await open(page, meta.slug);
+	// The reference without its ORDER BY, rows reversed: right rows, wrong order.
+	const reversed = `SELECT * FROM (${p.solution.replace(/;\s*$/, '')}) s ORDER BY 1 DESC, 2 DESC`;
+	const v = await submit(page, reversed);
+	await expect(v).toHaveAttribute('data-verdict', 'wrong');
+	await expect(v.locator('[data-reason]')).toHaveAttribute('data-reason', /wrong-order|value-mismatch|rows-differ/);
+	await expect(v).toContainText(/ORDER BY|order/);
+});
+
+test('Submit shows Accepted with a link to the next problem', async ({ page }) => {
+	const meta = pilots[0];
+	await open(page, meta.slug);
+	const v = await submit(page, compiled(meta.slug).solution);
+	await expect(v.getByRole('heading', { name: 'Accepted' })).toBeVisible();
+	await v.getByRole('link', { name: 'Next problem →' }).click();
+	await expect(page).toHaveURL(new RegExp(pilots[1].slug));
+	// A new problem starts with an empty results pane.
+	await expect(page.locator('[data-verdict]')).toHaveCount(0);
+});
+
+test('a runaway query on Submit is a time limit, and the next Submit works', async ({ page }) => {
+	const meta = pilots[0];
+	await open(page, meta.slug);
+	const v = await submit(page, 'SELECT count(*) FROM orders a, orders b, generate_series(1, 1e9)');
+	await expect(v).toHaveAttribute('data-verdict', 'timeout');
+	await expect(v).toContainText('Time limit exceeded');
+	await expect(v).toContainText('Test 1 of');
+	const again = await submit(page, compiled(meta.slug).solution);
+	await expect(again).toHaveAttribute('data-verdict', 'accepted', { timeout: 20_000 });
+});
+
+test('the results tabs switch between Run output and Submit results', async ({ page }) => {
+	const meta = pilots[0];
+	await open(page, meta.slug);
+	await submit(page, compiled(meta.slug).solution);
+	await expect(page.getByRole('tab', { name: 'Test results' })).toHaveAttribute('aria-selected', 'true');
+	await page.keyboard.press('ControlOrMeta+Enter');
+	await expect(page.getByRole('tab', { name: 'Output' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.locator('[data-match]')).toHaveAttribute('data-match', 'true');
+	await page.getByRole('tab', { name: 'Test results' }).click();
+	await expect(page.locator('[data-verdict]')).toHaveAttribute('data-verdict', 'accepted');
+});

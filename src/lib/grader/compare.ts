@@ -31,7 +31,15 @@ export type Reason =
 	| { kind: 'column-names'; expected: string[]; got: string[] }
 	| { kind: 'row-count'; expected: number; got: number }
 	| { kind: 'rows-differ'; missing: number; extra: number }
-	| { kind: 'value-mismatch'; row: number; column: string; expected: Cell; got: Cell }
+	| {
+			kind: 'value-mismatch';
+			row: number;
+			column: string;
+			/** Index of `column`, for highlighting the cell. */
+			col: number;
+			expected: Cell;
+			got: Cell;
+	  }
 	| { kind: 'wrong-order'; row: number };
 
 export interface Diff {
@@ -39,6 +47,10 @@ export interface Diff {
 	missing: Cell[][];
 	/** Rows in the user's result that are not expected. */
 	extra: Cell[][];
+	/** Indexes into the expected rows of `missing`, for highlighting. */
+	missingRows: number[];
+	/** Indexes into the user's rows of `extra`. */
+	extraRows: number[];
 	/** True when either list was cut to DIFF_LIMIT. */
 	truncated: boolean;
 }
@@ -96,6 +108,7 @@ export function compare(user: ResultSet, expected: ResultSet, opts: CompareOptio
 				kind: 'value-mismatch',
 				row: i,
 				column: expected.columns[c].name,
+				col: c,
 				expected: expected.rows[i][c],
 				got: user.rows[i][c]
 			},
@@ -107,9 +120,13 @@ export function compare(user: ResultSet, expected: ResultSet, opts: CompareOptio
 	function fail(reason: Reason, d?: InternalDiff): CompareResult {
 		const result: CompareResult = { pass: false, reason, message: describe(reason) };
 		if (d) {
+			const missing = d.missing.slice(0, DIFF_LIMIT);
+			const extra = d.extra.slice(0, DIFF_LIMIT);
 			result.diff = {
-				missing: d.missing.slice(0, DIFF_LIMIT).map((r) => expected.rows[r.index]),
-				extra: d.extra.slice(0, DIFF_LIMIT).map((r) => user.rows[r.index]),
+				missing: missing.map((r) => expected.rows[r.index]),
+				extra: extra.map((r) => user.rows[r.index]),
+				missingRows: missing.map((r) => r.index),
+				extraRows: extra.map((r) => r.index),
 				truncated: d.missing.length > DIFF_LIMIT || d.extra.length > DIFF_LIMIT
 			};
 		}

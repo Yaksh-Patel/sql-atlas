@@ -153,14 +153,26 @@ describe('unordered rows (multiset)', () => {
 	it('counts duplicates', () => {
 		const r = compare(rs(['k', TEXT], ['n', INT4])(['a', '1'], ['b', '2'], ['c', '3'], ['c', '3']), exp, UNORDERED);
 		expect(r).toMatchObject({ pass: false, reason: { kind: 'rows-differ', missing: 1, extra: 1 } });
-		expect(!r.pass && r.diff).toEqual({ missing: [['b', '2']], extra: [['c', '3']], truncated: false });
+		expect(!r.pass && r.diff).toEqual({
+			missing: [['b', '2']],
+			extra: [['c', '3']],
+			missingRows: [2],
+			extraRows: [3],
+			truncated: false
+		});
 	});
 
 	it('reports the row count first, with the diff', () => {
 		const r = compare(rs(['k', TEXT], ['n', INT4])(['a', '1'], ['b', '2'], ['c', '3']), exp, UNORDERED);
 		expect(r).toMatchObject({ pass: false, reason: { kind: 'row-count', expected: 4, got: 3 } });
 		expect(!r.pass && r.message).toBe('Expected 4 rows, got 3.');
-		expect(!r.pass && r.diff).toEqual({ missing: [['b', '2']], extra: [], truncated: false });
+		expect(!r.pass && r.diff).toEqual({
+			missing: [['b', '2']],
+			extra: [],
+			missingRows: [2],
+			extraRows: [],
+			truncated: false
+		});
 	});
 
 	it('reports missing rows in their original order', () => {
@@ -203,7 +215,7 @@ describe('ordered rows', () => {
 		const r = compare(rs(['k', TEXT], ['n', INT4])(['a', '3'], ['b', '5'], ['c', '1']), exp, ORDERED);
 		expect(r).toMatchObject({
 			pass: false,
-			reason: { kind: 'value-mismatch', row: 1, column: 'n', expected: '2', got: '5' }
+			reason: { kind: 'value-mismatch', row: 1, column: 'n', col: 1, expected: '2', got: '5' }
 		});
 		expect(!r.pass && r.message).toBe('Row 2, column n: expected "2", got "5".');
 	});

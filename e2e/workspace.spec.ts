@@ -149,7 +149,7 @@ test('tabs work from the keyboard', async ({ page }) => {
 	await page.getByRole('tab', { name: 'Description' }).focus();
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByRole('tab', { name: 'Tables' })).toBeFocused();
-	await expect(page.getByRole('tabpanel')).toHaveAttribute('id', 'panel-tables');
+	await expect(page.locator('#pane-left').getByRole('tabpanel')).toHaveAttribute('id', 'panel-tables');
 });
 
 test('a category tag opens the filtered list', async ({ page }) => {

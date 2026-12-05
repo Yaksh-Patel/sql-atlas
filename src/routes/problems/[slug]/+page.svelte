@@ -6,6 +6,11 @@
 	import EngineChip from '#lib/components/EngineChip.svelte';
 	import RunOutput from '#lib/components/RunOutput.svelte';
 	import SqlEditor from '#lib/components/SqlEditor.svelte';
+	import TestStrip from '#lib/components/TestStrip.svelte';
+	import Verdict from '#lib/components/Verdict.svelte';
+	import { progress } from '#lib/progress/index.js';
+	import type { SampleTable } from '#lib/problems/types.js';
+	import { submitAll, type SubmitVerdict, type TestState } from '#lib/verdict.js';
 	import { engine, type RunOutcome } from '#lib/engine/client.svelte.js';
 	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
@@ -136,8 +141,16 @@
 	let fontSize = $state<number>(EDITOR_FONT.default);
 	let mac = $state(true);
 	let running = $state(false);
+	let submitting = $state(false);
+	const busy = $derived(running || submitting);
 	let outcome: RunOutcome | null = $state(null);
 	let match: CompareResult | null = $state(null);
+	let resultsTab: 'output' | 'tests' = $state('output');
+	let testStates: TestState[] = $state([]);
+	let verdict: SubmitVerdict | null = $state(null);
+	let inputs: SampleTable[] | null = $state(null);
+	/** Counts submissions on this page; tests use it to tell a new verdict from the last one. */
+	let submissions = $state(0);
 	let confirmReset = $state(false);
 	let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -158,12 +171,16 @@
 			outputSlug = m.slug;
 			outcome = null;
 			match = null;
+			verdict = null;
+			inputs = null;
+			testStates = [];
+			resultsTab = 'output';
 			confirmReset = false;
 		}
 	});
 
 	const waiting = $derived.by(() => {
-		if (!running) return null;
+		if (!busy) return null;
 		const s = engine.status;
 		if (s.state === 'downloading')
 			return `Waiting for PostgreSQL to load (${s.total ? Math.floor((s.loaded / s.total) * 100) : 0}%)…`;
@@ -173,10 +190,11 @@
 	});
 
 	async function run() {
-		if (running || !editor) return;
+		if (busy || !editor) return;
 		const slug = m.slug;
 		const sql = editor.getDoc();
 		running = true;
+		resultsTab = 'output';
 		editor.markError(null);
 		try {
 			const r = await engine.run(sql, 0);
@@ -191,9 +209,74 @@
 						})
 					: null;
 			if (r.kind === 'error') editor.markError(r.line);
+			if (r.kind === 'ok' || r.kind === 'error') progress.recordRun(slug, sql);
 		} finally {
 			running = false;
 		}
+	}
+
+	const compareOpts = $derived({
+		ordered: m.ordered,
+		compareColumnNames: m.compareColumnNames,
+		floatTolerance: m.floatTolerance
+	});
+
+	async function submit() {
+		if (busy || !editor) return;
+		const slug = m.slug;
+		const sql = editor.getDoc();
+		const tests = p.tests;
+		submitting = true;
+		submissions++;
+		resultsTab = 'tests';
+		verdict = null;
+		inputs = null;
+		testStates = tests.map(() => 'pending');
+		editor.markError(null);
+		try {
+			const v = await submitAll({
+				expected: tests.map((t) => t.expected),
+				compare: compareOpts,
+				run: (i) => engine.run(sql, i),
+				onTest: (i, state) => {
+					if (slug === m.slug) testStates[i] = state;
+				},
+				// Each test takes about a millisecond; a short beat lets the strip tick in visibly.
+				pause: () => new Promise((r) => setTimeout(r, ms(70)))
+			});
+			if (slug !== m.slug) return;
+			verdict = v;
+			if (v.kind === 'error') editor.markError(v.line);
+			if (v.kind === 'accepted' || v.kind === 'wrong' || v.kind === 'error' || v.kind === 'timeout') {
+				progress.recordSubmit(slug, sql, v.kind);
+			}
+			if (v.kind === 'wrong' || v.kind === 'error') inputs = await loadInputs(slug, v.test);
+		} finally {
+			submitting = false;
+		}
+	}
+
+	/** The failing test's tables, read back from the engine (the example's come with the page). */
+	async function loadInputs(slug: string, test: number): Promise<SampleTable[] | null> {
+		if (test === 0) return p.sampleTables;
+		const out: SampleTable[] = [];
+		for (const t of p.sampleTables) {
+			const r = await engine.run(`SELECT * FROM "${t.name}"`, test);
+			if (slug !== m.slug) return null;
+			if (r.kind === 'ok') out.push({ name: t.name, data: r.result });
+		}
+		return out;
+	}
+
+	function selectResults(id: 'output' | 'tests') {
+		resultsTab = id;
+	}
+	function resultsKey(e: KeyboardEvent) {
+		if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+		e.preventDefault();
+		const next = resultsTab === 'output' ? 'tests' : 'output';
+		resultsTab = next;
+		document.getElementById(`rtab-${next}`)?.focus();
 	}
 
 	function resizeFont(delta: number) {
@@ -214,6 +297,7 @@
 	}
 
 	const runKeys = $derived(mac ? '⌘↵' : 'Ctrl+↵');
+	const submitKeys = $derived(mac ? '⌘⇧↵' : 'Ctrl+Shift+↵');
 </script>
 
 <svelte:head>
@@ -436,7 +520,14 @@
 					</button>
 				</div>
 				{#key m.slug}
-					<SqlEditor bind:this={editor} doc={p.starter} tables={p.tables} {fontSize} onrun={run} />
+					<SqlEditor
+						bind:this={editor}
+						doc={p.starter}
+						tables={p.tables}
+						{fontSize}
+						onrun={run}
+						onsubmit={submit}
+					/>
 				{/key}
 			</div>
 
@@ -453,35 +544,98 @@
 
 			<div class="results">
 				<div class="toolbar">
-					<span class="rtab on">Output</span>
-					<span class="rtab" title="Arrives with Submit">Test results</span>
+					<div class="rtabs" role="tablist" aria-label="Results" tabindex="-1" onkeydown={resultsKey}>
+						{#each [{ id: 'output', label: 'Output' }, { id: 'tests', label: 'Test results' }] as const as t (t.id)}
+							<button
+								type="button"
+								role="tab"
+								id="rtab-{t.id}"
+								class="rtab"
+								class:on={resultsTab === t.id}
+								aria-selected={resultsTab === t.id}
+								aria-controls="rpanel-{t.id}"
+								tabindex={resultsTab === t.id ? 0 : -1}
+								onclick={() => selectResults(t.id)}>{t.label}</button
+							>
+						{/each}
+					</div>
 				</div>
-				<div class="out" aria-live="polite" aria-busy={running}>
-					{#if outcome || waiting}
-						<RunOutput {outcome} {match} {waiting} />
-					{:else}
-						<p class="empty">
-							Run your query to see its output here. Run uses the example's data; Submit will check
-							every hidden test.
-						</p>
-					{/if}
-				</div>
+				{#if resultsTab === 'output'}
+					<div
+						class="out"
+						id="rpanel-output"
+						role="tabpanel"
+						aria-labelledby="rtab-output"
+						aria-live="polite"
+						aria-busy={running}
+					>
+						{#if outcome || (running && waiting)}
+							<RunOutput {outcome} {match} waiting={running ? waiting : null} />
+						{:else}
+							<p class="empty">
+								Run your query to see its output here. Run uses the example's data; Submit checks
+								every hidden test too.
+							</p>
+						{/if}
+					</div>
+				{:else}
+					<div
+						class="out"
+						id="rpanel-tests"
+						role="tabpanel"
+						aria-labelledby="rtab-tests"
+						aria-live="polite"
+						aria-busy={submitting}
+					>
+						{#if testStates.length}
+							<div class="tests" data-submission={submissions}>
+								<TestStrip states={testStates} />
+								{#if submitting && waiting}
+									<p class="empty">{waiting}</p>
+								{:else if verdict}
+									<Verdict
+										{verdict}
+										tests={p.tests}
+										{inputs}
+										{tableTypes}
+										nextHref={data.next ? problemHref(data.next.slug) : null}
+										listHref={`${resolve('/problems')}/`}
+									/>
+								{/if}
+							</div>
+						{:else}
+							<p class="empty">
+								Submit to check your query against every test: the example and {hidden} hidden ones.
+							</p>
+						{/if}
+					</div>
+				{/if}
 				<div class="actions">
-					<span class="kbd-hint"><kbd>{runKeys}</kbd> runs on the example</span>
+					<span class="kbd-hint"
+						><kbd>{runKeys}</kbd> run on the example · <kbd>{submitKeys}</kbd> submit</span
+					>
 					<button
 						type="button"
 						class="btn btn--sm run"
 						class:busy={running}
 						aria-keyshortcuts={mac ? 'Meta+Enter' : 'Control+Enter'}
-						aria-disabled={running}
+						aria-disabled={busy}
 						onclick={run}
 					>
 						{#if running}<span class="spin" aria-hidden="true"></span>{/if}
 						Run
 					</button>
-					<button type="button" class="btn btn--sm btn--primary" disabled title="Submit is coming soon"
-						>Submit</button
+					<button
+						type="button"
+						class="btn btn--sm btn--primary submit"
+						class:busy={submitting}
+						aria-keyshortcuts={mac ? 'Meta+Shift+Enter' : 'Control+Shift+Enter'}
+						aria-disabled={busy}
+						onclick={submit}
 					>
+						{#if submitting}<span class="spin" aria-hidden="true"></span>{/if}
+						Submit
+					</button>
 				</div>
 			</div>
 		</section>
@@ -753,6 +907,8 @@
 	/* ---- Right pane ---- */
 	.right {
 		display: grid;
+		/* minmax(0, …): wide results scroll inside their pane instead of widening it. */
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: 56% 8px minmax(0, 1fr);
 	}
 	.editor,
@@ -824,15 +980,34 @@
 		border-color: var(--border);
 		color: var(--accent);
 	}
+	.rtabs {
+		display: flex;
+		gap: 14px;
+		height: 100%;
+	}
 	.rtab {
 		position: relative;
 		padding: 0 4px;
 		height: 100%;
 		display: grid;
 		place-items: center;
+		border: 0;
+		background: none;
 		font-size: 0.86rem;
 		font-weight: 500;
 		color: var(--text-faint);
+		cursor: pointer;
+	}
+	.rtab:hover {
+		color: var(--text);
+	}
+	.rtab:focus-visible {
+		outline-offset: -4px;
+	}
+	.tests {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 14px;
 	}
 	.rtab.on {
 		color: var(--text);
@@ -881,10 +1056,12 @@
 		font-size: 0.72rem;
 		color: var(--text-muted);
 	}
-	.run {
+	.run,
+	.submit {
 		min-width: 76px;
 	}
-	.run.busy {
+	.run.busy,
+	.submit.busy {
 		cursor: progress;
 	}
 	.spin {

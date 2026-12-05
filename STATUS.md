@@ -1,19 +1,20 @@
 # Status
 
-**Current chunk:** 7, Submit, verdicts, diff. Read `docs/PLAN.md` → Chunk 7, `docs/PRODUCT.md` →
-Problem workspace (Submit bullets) and ARCHITECTURE §5 (grading).
+**Current chunk:** 8, Local progress store. Read `docs/PLAN.md` → Chunk 8 and ARCHITECTURE §7
+(progress storage).
 
-**Where things stand (2026-12-05):** chunks 0–6 done. **Live at
+**Where things stand (2026-12-05):** chunks 0–7 done. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). The site shell exists: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, a "coming soon"
 stub for Progress, the **problem list with filters** (chunk 4) and the **workspace layout** (chunk 5: problem bar,
 resizable panes, Description and Tables tabs, desktop notice) and the **editor + Run** (chunk 6:
-CodeMirror, the PGlite worker, Run on the sample with "matches the example"). Submit is a
-disabled button until chunk 7; `engine.run(sql, test)` already takes any test index, and every
-test is loaded into `t0…tN` when the page opens. `npm run build` = problems + site; CI builds,
-tests and deploys on `main`. `npm test` = 191 tests green; `npm run check` clean;
-`npm run test:e2e` = 27 Playwright tests green (system Chrome; CI runs them too). Spike code in
+CodeMirror, the PGlite worker, Run on the sample with "matches the example") and **Submit**
+(chunk 7: all tests, first failure, verdict panel with the side-by-side diff). Runs and submits
+already call `progress.recordRun` / `recordSubmit`, but the store is still the in-memory stub,
+so nothing survives a reload until chunk 8. `npm run build` = problems + site; CI builds,
+tests and deploys on `main`. `npm test` = 202 tests green; `npm run check` clean;
+`npm run test:e2e` = 39 Playwright tests green (system Chrome; CI runs them too). Spike code in
 `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
 **Decided 2026-12-05 (Yaksh): Opus 5.5 for every chunk**; ignore the model tags in PLAN.
@@ -40,6 +41,35 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 7, Submit, verdicts, diff
+- `src/lib/verdict.ts` (+11 tests): `submitAll` (tests in order through an injected `run(i)`,
+  first failure stops it, per-test states for the strip, a 70 ms beat between passes via
+  `ms()`), `diffMarks`, `reasonHint` (row count, order, columns, too many rows; the row-count
+  hints name ranking cutoffs too, since the ranking traps hit them).
+- Grader: `Diff` gained `missingRows`/`extraRows` indexes and the value-mismatch reason gained
+  `col` (compare tests updated).
+- UI: `TestStrip.svelte`, `Verdict.svelte` (Accepted with drawn check + burst, Next problem;
+  Wrong answer with test k of N, name, what it checks, reason, hint, side-by-side diff,
+  "Show only differing rows", the failing test's input tables read back from the engine;
+  Error with line/column and input; Time limit; engine failure). `ResultTable` gained `marks`,
+  `markCell`, `numbered`, `onlyMarked` (symbols + colour, never colour only). Results pane has
+  real Output / Test results tabs. Submit button and Mod-Shift-Enter are live.
+- Fixed a layout bug the screenshots caught: grid items defaulted to `min-width: auto`, so a wide
+  failure screen pushed the right pane past the window (Submit and the focus button off-screen).
+  `minmax(0, 1fr)` columns on the right pane, the test panel, the verdict and the Run output;
+  e2e test at 1024 px, confirmed failing without the fix.
+- `e2e/submit.spec.ts`, 12 tests: reference + every alt accepted for each pilot; every trap of
+  every pilot fails at the first test the build's matrix says (strip states, test name, checks,
+  reason, both outputs, input tables); diff marks and the differing-only switch; order on an
+  ordered problem; Accepted → Next; timeout on Submit then Accepted; tabs. A
+  `data-submission` counter lets tests tell a new verdict from the previous one.
+- `e2e/workspace.spec.ts`: the tab test's `getByRole('tabpanel')` is now scoped to the problem
+  pane (the results pane has tabpanels too).
+- Read every trap's verdict text (17 traps, all sensible) and looked at screenshots in both
+  themes (accepted, wrong, wrong in focus mode, error, timeout, diff); no console errors.
+- For chunk 11 polish: the results pane starts at 44% of the height, so a failure's diff and
+  input need scrolling; consider growing it when a verdict arrives.
 
 ### 2026-12-05: Chunk 6, editor + Run
 - Engine: `src/lib/engine/worker.ts` (module worker; reuses `session.ts`, so tests load and

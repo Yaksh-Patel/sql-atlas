@@ -178,6 +178,13 @@ the build script and the browser.
 **Run** = sample test only. **Submit** = all tests, stop at the first failure (LeetCode style),
 report `k/N passed`.
 
+*As built (chunk 7):* `src/lib/verdict.ts` holds `submitAll` (runs tests in order through an
+injected `run(i)`, stops at the first failure, reports per-test states) and `diffMarks` (which
+rows to mark on each side). The diff carries `missingRows` / `extraRows` indexes and a
+value mismatch carries `col`, so the UI marks rows without matching them again. The e2e suite
+checks that the browser stops at the same first failing test as the build's trap matrix
+(`buildProblems().summaries[].catches`), for every trap of every pilot.
+
 ## 6. Honest limits of a static site
 
 - Hidden tests and solutions are in the public repo and the shipped JSON. Anyone determined can

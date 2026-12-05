@@ -132,7 +132,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - **Done when:** Playwright types a correct and a wrong query on a pilot and sees the right
   outputs; a runaway query times out and the next run works.
 
-### Chunk 7: Submit, verdicts, diff · `sonnet`, `opus` for the diff UX
+### Chunk 7: Submit, verdicts, diff · `sonnet`, `opus` for the diff UX · ✅ DONE 2026-12-05
 - Submit across all tests, stop at first failure, tick-in progress per test.
 - Verdict panel: Accepted (celebration, `k/N`, runtime, Next problem); Wrong answer (test name,
   what it checks, input tables, your vs expected side by side with highlighted rows, plain
