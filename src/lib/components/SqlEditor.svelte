@@ -8,6 +8,7 @@
 		closeBrackets,
 		closeBracketsKeymap,
 		completionKeymap,
+		insertBracket,
 		type Completion,
 		type CompletionContext
 	} from '@codemirror/autocomplete';
@@ -209,6 +210,17 @@
 		]);
 		const run = () => (onrun?.(), true);
 		const submit = () => (onsubmit?.(), true);
+		// Wrap a selection in brackets or quotes from the key press itself. closeBrackets does
+		// it from the input event, but after Select All the browser replaces every line at once
+		// and the change no longer reads as one typed "(", so the text was lost (seen in Chrome
+		// and Edge, 2026-12-05). Empty selections still go through closeBrackets.
+		const wrapWith = (ch: string) => (v: EditorView) => {
+			if (v.composing || v.state.selection.ranges.every((r) => r.empty)) return false;
+			const tr = insertBracket(v.state, ch);
+			if (!tr) return false;
+			v.dispatch(tr);
+			return true;
+		};
 
 		view = new EditorView({
 			parent: host,
@@ -231,12 +243,39 @@
 					theme,
 					errorLine,
 					EditorState.tabSize.of(4),
-					EditorView.contentAttributes.of({ 'aria-label': 'SQL editor' }),
+					// Typing over a selection that spans lines: the browser's own replacement left
+					// a stray empty line behind (Chrome and Edge, e.g. after Select All). Replace
+					// the selection in the editor instead.
+					EditorView.domEventHandlers({
+						beforeinput(e, v) {
+							if (e.inputType !== 'insertText' || typeof e.data !== 'string' || v.composing) return false;
+							const { doc } = v.state;
+							const spansLines = v.state.selection.ranges.some(
+								(r) => doc.lineAt(r.from).number !== doc.lineAt(r.to).number
+							);
+							if (!spansLines) return false;
+							e.preventDefault();
+							v.dispatch({
+								...v.state.replaceSelection(e.data),
+								userEvent: 'input.type',
+								scrollIntoView: true
+							});
+							return true;
+						}
+					}),
+					EditorView.contentAttributes.of({
+						'aria-label': 'SQL editor',
+						// Grammarly and similar extensions rewrite text in editable areas; keep out.
+						'data-gramm': 'false',
+						'data-gramm_editor': 'false',
+						'data-enable-grammarly': 'false'
+					}),
 					// Run and Submit win over the default Mod-Enter (insert blank line).
 					Prec.highest(
 						keymap.of([
 							{ key: 'Mod-Enter', run, preventDefault: true },
-							{ key: 'Mod-Shift-Enter', run: submit, preventDefault: true }
+							{ key: 'Mod-Shift-Enter', run: submit, preventDefault: true },
+							...['(', '[', '{', "'", '"'].map((key) => ({ key, run: wrapWith(key) }))
 						])
 					),
 					keymap.of([

@@ -184,3 +184,57 @@ test('the clean data directory is cached, and the next visit boots from it', asy
 	await page.keyboard.press('ControlOrMeta+Enter');
 	await expect(output(page).locator('[data-match]')).toHaveAttribute('data-match', 'true');
 });
+
+test('brackets and quotes auto-close and wrap any selection, Select All included', async ({ page }) => {
+	await open(page);
+	const text = () =>
+		page.locator('.cm-line').evaluateAll((ls) => ls.map((l) => l.textContent).join('\n'));
+	const sql = 'SELECT a, b\nFROM t\nWHERE x > 1';
+
+	// Select All + Shift+9 lost the whole query before the fix (Chrome and Edge, 2026-12-05).
+	await type(page, sql);
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.press('Shift+Digit9');
+	await expect.poll(text).toBe(`(${sql})`);
+
+	for (const [key, open, close] of [
+		['Shift+Quote', '"', '"'],
+		['Quote', "'", "'"],
+		['BracketLeft', '[', ']']
+	] as const) {
+		await type(page, sql);
+		await page.keyboard.press('ControlOrMeta+a');
+		await page.keyboard.press(key);
+		await expect.poll(text, key).toBe(`${open}${sql}${close}`);
+	}
+
+	// Typing a letter over a multi-line Select All leaves just that letter (no stray line), and
+	// completion still opens.
+	await type(page, sql);
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.press('KeyS');
+	await expect.poll(text).toBe('s');
+	await expect(page.locator('.cm-tooltip-autocomplete')).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	// Part of a line.
+	await type(page, 'SELECT a + b FROM t');
+	await page.keyboard.press('Home');
+	for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowRight');
+	for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowRight');
+	await page.keyboard.press('Shift+Digit9');
+	await expect.poll(text).toBe('SELECT (a + b) FROM t');
+
+	// No selection: auto-close, type over the closing bracket, Backspace removes the pair.
+	await type(page, 'SELECT count');
+	await page.keyboard.press('Shift+Digit9');
+	await expect.poll(text).toBe('SELECT count()');
+	await page.keyboard.type('*)');
+	await expect.poll(text).toBe('SELECT count(*)');
+	await type(page, 'SELECT ');
+	await page.keyboard.press('Shift+Digit9');
+	await page.keyboard.press('Backspace');
+	await expect.poll(text).toBe('SELECT ');
+
+	await expect(page.locator('.cm-content')).toHaveAttribute('data-gramm', 'false');
+});

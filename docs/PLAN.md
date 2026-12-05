@@ -198,10 +198,9 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
 - Live syntax check as you type (underline before Run). Investigate first: it needs a
   parse-only path in the worker that never blocks Run and costs nothing when the engine is busy.
 
-- **Also:** Yaksh saw auto-close and wrap fail on 2026-12-05, but both work in Chrome locally and
-  live (real Shift+9 key events, keyboard and mouse selections). By design (as in VS Code)
-  `(` doesn't auto-close right before a word. Retest in his browser, and in Safari and Firefox
-  (chunk 11), before changing anything.
+- **Fixed already (2026-12-05):** after Select All, typing `(` replaced the whole query instead of
+  wrapping it, and typing a letter left a stray empty line (Chrome and Edge). Keep the e2e test
+  "brackets and quotes … Select All included" green; recheck in Safari and Firefox in chunk 11.
 - **Done when:** Playwright covers find/replace, `⌘D`, multi-cursor, format (one undo step), run
   selection vs Submit, and the shortcuts sheet; the existing editor tests stay green.
 

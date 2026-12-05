@@ -15,7 +15,7 @@ backups before any repair; `/progress` has the storage note, totals, Export / Im
 transfer link). Chunk 9 builds the rest of `/progress` around those cards, and its Submissions
 tab reads `progress.submissions(slug)` (time, verdict, passed/total, ms). `npm run build` =
 problems + site; CI builds, tests and deploys on `main`. `npm test` = 246 tests green;
-`npm run check` clean; `npm run test:e2e` = 48 Playwright tests green (system Chrome; CI runs
+`npm run check` clean; `npm run test:e2e` = 50 Playwright tests green (system Chrome; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
@@ -52,8 +52,13 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
   target, which closed the panel before the click landed. Now only focus moving to an element
   outside closes it (outside presses are already handled). Checkboxes get the pointer cursor
   too. E2e test (text, count, outside click, Tab out) fails without the fix.
-- Yaksh reported brackets not auto-closing / not wrapping a selection; both work in Chrome
-  locally and live, so it's noted in chunk 9b to retest in his browser.
+- Yaksh reported a selection being erased by `(` (Edge, Grammarly on). Cause: after **Select All**
+  over several lines the browser replaces every line itself, so CodeMirror's closeBrackets never
+  sees a typed "(" (Chrome too; not Grammarly). Fixed in `SqlEditor.svelte`: bracket and quote
+  keys wrap any non-empty selection from the keymap (`insertBracket`), and typed text over a
+  selection that spans lines is replaced in the editor (`beforeinput`), which also fixes a stray
+  empty line after Select All + a letter. Grammarly opt-out attributes on the editor. E2e test
+  covers it; full suite green in Chrome (50), editor/list/progress specs green in Edge (27).
 - Probed the editor against VS Code habits and wrote chunk 9b (find/replace, ⌘D, multi-cursor,
   box selection, format, run selection, hover info, shortcuts sheet, …). SQL formatter moved
   out of the backlog into it.
