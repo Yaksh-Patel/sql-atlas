@@ -61,3 +61,21 @@ Nothing open.
 - v1 supports **desktop browsers only** (Chrome, Edge, Firefox, Safari; window ≥ 1024 px).
   Narrower screens get a "built for desktop" notice; no mobile layouts.
 - Drops the phone memory check and mobile layouts from v1; both moved to the backlog.
+
+## 2026-12-05: MySQL parked in the backlog (Yaksh)
+
+- **PostgreSQL stays the only dialect.** MySQL goes to the backlog, to think about later.
+- Why it isn't simple: the site has no server, and (as far as known) no maintained build runs
+  real MySQL in a browser, so MySQL would need a hosted database, which **could cost money** and
+  breaks the "everything in the browser" rule. Every problem would also need a MySQL reference
+  solution and traps, with expected outputs checked on both engines.
+- Cheaper idea for later: per-problem "In MySQL" notes where answers differ (date functions,
+  `ILIKE`, string concatenation, no `FULL OUTER JOIN`).
+- Context: LeetCode defaults to MySQL and HackerRank offers it; DataLemur is PostgreSQL only.
+  DuckDB and SQLite run in the browser but add little over PostgreSQL for interview queries.
+
+## 2026-12-05: Pages hosting cost (checked)
+
+- GitHub Pages and Actions are free for public repos. Limits that matter: 1 GB per published
+  site, ~100 GB/month soft bandwidth. The build is ~33 MB, including a ~16 MB never-downloaded
+  second copy of the engine files in the worker bundle (ARCHITECTURE §3 "As built").

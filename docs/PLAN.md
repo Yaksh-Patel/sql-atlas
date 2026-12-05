@@ -212,5 +212,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 see `docs/spikes/engine.md` → Memory) ·
 Study plans / curated lists · bookmarks and notes · playground per domain · DML problems
 graded on table state · SQL formatter button · "explain this error" helper · streak calendar ·
-GitHub Discussions link per problem · second dialect (DuckDB or SQLite) toggle · problem
+GitHub Discussions link per problem · **MySQL** (no in-browser engine: needs a hosted database,
+which could cost money; or start with per-problem "In MySQL" notes; see
+`docs/brainstorming/decisions.md`) · second dialect (DuckDB or SQLite) toggle · problem
 contribution guide and PR template · content batches of 10–15.
