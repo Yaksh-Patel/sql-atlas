@@ -52,8 +52,10 @@ across visits. Engine start alone by CPU speed (files cached):
 | 4× | 1.9 s | 158 ms |
 | 6× (low-end phone) | 2.9 s | 246 ms |
 
-**Hosting the files:** whether GitHub Pages gzips `.wasm` and `.data` (served as
-`application/octet-stream`) is **not verified**. sql.js.org (GitHub Pages) does gzip `.wasm`, but it sits behind Cloudflare. Check
+**Hosting the files:** *Update 2026-12-05 (chunk 3, first deploy): GitHub Pages gzips both
+(`pglite.wasm` 3.42 MB, `pglite.data` 1.85 MB), no brotli, `max-age=600`. See ARCHITECTURE §8.*
+Before that check, whether GitHub Pages gzips `.wasm` and `.data` (served as
+`application/octet-stream`) was **not verified**. sql.js.org (GitHub Pages) does gzip `.wasm`, but it sits behind Cloudflare. Check
 on the first deploy (chunk 3). Tested fallback: jsDelivr serves the same npm files **brotli
 (3.0 + 1.7 MB), CORS `*`, `max-age=31536000, immutable`**: smaller and cached far longer than
 GitHub Pages' 10 minutes. If Pages sends them uncompressed, load from
@@ -176,7 +178,7 @@ engine when the tab is hidden, or keep phones read-only.
 ## What this changes in the plan
 
 - ARCHITECTURE §3: Decided; engine design written there.
-- Chunk 3: verify GitHub Pages compression of `.wasm`/`.data`; else load from jsDelivr.
+- Chunk 3: verify GitHub Pages compression of `.wasm`/`.data`; else load from jsDelivr. *Done: Pages gzips both.*
 - Chunk 6: build the engine as specified (worker, schema-per-test, cursor, text values,
   timeout + restart from dumped data dir, first-keyword check, error-position shift).
 - Chunk 11: engine and memory check in desktop Safari and Firefox (phones out of scope).

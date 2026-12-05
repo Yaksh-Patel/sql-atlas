@@ -1,17 +1,10 @@
 # Status
 
-**Current chunk:** 3, finishing. Built and pushed; **waiting on Yaksh to enable Pages**
-(Settings → Pages → Source: GitHub Actions, then re-run the failed "Build and deploy" run or push
-anything). Then: check the live URL in both themes, run the compression check below, record the
-result, mark chunk 3 done and start chunk 4 (`docs/PLAN.md` → Chunk 4).
+**Current chunk:** 4, Problem list + filters (`sonnet`). Read `docs/PLAN.md` → Chunk 4 and
+`docs/PRODUCT.md` → Problem list.
 
-**Compression check (after the first deploy):**
-`curl -sI -H 'Accept-Encoding: gzip, br' https://yaksh-patel.github.io/sql-atlas/engine-check/pglite.wasm`
-(and `pglite.data`). A `content-encoding` header means Pages compresses it. Record the result in
-ARCHITECTURE §8 and `docs/spikes/engine.md`. If either file is sent raw, chunk 6 loads the engine
-files from jsDelivr. The `engine-check/` step in the workflow is temporary; chunk 6 removes it.
-
-**Where things stand (2026-12-05):** chunks 0–2 done, chunk 3 built. PGlite is the engine
+**Where things stand (2026-12-05):** chunks 0–3 done. **Live at
+https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). The site shell exists: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, and "coming soon"
 stubs for Problems and Progress. `npm run build` = problems + site; CI builds, tests and deploys
@@ -22,7 +15,8 @@ screenshot checks).
 **Decided 2026-12-05 (Yaksh): desktop only for now** (window ≥ 1024 px; phones get a notice).
 
 **Risks carried forward:** engine memory ~400 MB per tab (desktop Safari/Firefox check, chunk 11);
-GitHub Pages compression of `.wasm`/`.data` (check above).
+engine download ≈ 5.3 MB gzipped from Pages on a first visit (chunk 6: load early, show progress,
+cache).
 
 **Decided 2026-12-05 (Yaksh):**
 - Name **SQL Atlas**, repo `sql-atlas`, storage prefix `sql-atlas:v1:`.
@@ -30,7 +24,7 @@ GitHub Pages compression of `.wasm`/`.data` (check above).
 - PostgreSQL only for v1.
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 
-**Waiting on Yaksh:** enable Pages (above).
+**Waiting on Yaksh:** nothing until chunk 10a (content review).
 
 **Machine move:** Yaksh is leaving the current Mac in a few weeks. Everything needed to continue
 is in this repo; see README → *Continue on a new machine*. Nothing lives outside the repo yet
@@ -40,7 +34,15 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 
 ## Log
 
-### 2026-12-05: Chunk 3, app skeleton, theme, deploy (built; live check pending)
+### 2026-12-05: Chunk 3 finished: live
+- Yaksh enabled Pages; re-run deployed. Live check (headless Chrome against the real URL): all
+  pages 200, unknown path 404 with the themed page, both OS themes right before hydration, fonts,
+  toggle + persistence, client nav. `/about` (no slash) 301s to `/about/`, as expected.
+- Compression: Pages gzips `pglite.wasm` (9.47 → 3.42 MB) and `pglite.data` (6.30 → 1.85 MB);
+  no brotli; `max-age=600`. Recorded in ARCHITECTURE §8 with a recommendation to serve the engine
+  from Pages in chunk 6 (jsDelivr stays the fallback).
+
+### 2026-12-05: Chunk 3, app skeleton, theme, deploy (built)
 - Config: `adapter({ fallback: '404.html' })`, `paths.base` from `BASE_PATH` (validated),
   `trailingSlash = 'always'` in `+layout.ts`. Kit 3's `resolve()` rejects trailing-slash paths
   and emits relative hrefs while prerendering, so links are `` `${resolve('/x')}/` `` and the

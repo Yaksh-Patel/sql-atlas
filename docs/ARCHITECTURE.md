@@ -201,10 +201,20 @@ interface ProgressStore {
   `BASE_PATH=/sql-atlas`; on `main` only, upload `build/` and deploy with `actions/deploy-pages`.
   Locally `npm run build` runs `build:problems` then `vite build`.
 - Live at `https://yaksh-patel.github.io/sql-atlas/` until the domain move.
-- **Engine files** (`pglite.wasm`, `pglite.data`, `initdb.wasm`): first deploy must confirm GitHub
-  Pages serves them gzipped (`curl -sI -H 'Accept-Encoding: gzip'`). If not, load them from
-  jsDelivr (`cdn.jsdelivr.net/npm/@electric-sql/pglite@<exact version>/dist/`: brotli, CORS,
-  one-year immutable cache), which is worth considering anyway. Same exact version as npm.
+- **Engine files** (`pglite.wasm`, `pglite.data`, `initdb.wasm`): **checked on the first deploy
+  (2026-12-05): GitHub Pages gzips both**, but never sends brotli, and caches for 10 minutes
+  (`max-age=600`, then revalidates).
+
+  | File | Raw | Pages (gzip) | jsDelivr (brotli, from the spike) |
+  |---|---|---|---|
+  | `pglite.wasm` (`application/wasm`) | 9.47 MB | 3.42 MB | 3.0 MB |
+  | `pglite.data` (`application/octet-stream`) | 6.30 MB | 1.85 MB | 1.7 MB |
+
+  Either host works. **Recommendation for chunk 6: serve them from Pages** (same origin: no
+  third-party dependency, no CORS in the worker, one version source). jsDelivr would save about
+  0.6 MB on a first visit and skip the 10-minute revalidation, but chunk 6 caches the engine in
+  Cache Storage anyway (§3), which removes most of that difference. jsDelivr
+  (`cdn.jsdelivr.net/npm/@electric-sql/pglite@<exact version>/dist/`) stays the fallback.
 - PRs and branches run the same checks without deploying; a deploy on `main` is never cancelled.
 - Note: the `gh` CLI on the old machine was logged into a work account. Use the personal account
   for this repo (or the GitHub web UI) on the new machine.

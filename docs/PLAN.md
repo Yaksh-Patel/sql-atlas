@@ -27,7 +27,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 0 | Decisions + GitHub repo ✅ | sonnet | ✅ name, repo |
 | 1 | Engine spike (PGlite in a worker) ✅ | opus | |
 | 2 | Problem format, build pipeline, grader, 3 pilot problems ✅ | sonnet + opus review | |
-| 3 | App skeleton, theme, deploy to Pages 🟡 | sonnet | enable Pages |
+| 3 | App skeleton, theme, deploy to Pages ✅ | sonnet | ✅ enable Pages |
 | 4 | Problem list + filters | sonnet | |
 | 5 | Workspace layout + left pane | sonnet | |
 | 6 | Editor + Run | sonnet | |
@@ -82,7 +82,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - **Done when:** `npm run build:problems` passes on the pilots and fails on the broken fixtures
   with readable messages; grader tests green.
 
-### Chunk 3: App skeleton, theme, deploy · `sonnet` · Needs Yaksh (Pages setting) · 🟡 built 2026-12-05, waiting on Pages
+### Chunk 3: App skeleton, theme, deploy · `sonnet` · Needs Yaksh (Pages setting) · ✅ DONE 2026-12-05 (live; Pages gzips the engine files)
 - Already scaffolded in chunk 2 (`sv create` minimal + Vitest; Kit 3 keeps its config in
   `vite.config.ts`; `adapter-static` installed; `+layout.ts` sets `prerender = true`).
 - SvelteKit `adapter-static`, base path from env, prerender all, `trailingSlash` set for Pages.
@@ -127,6 +127,8 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
   per test, read-only cursor, first-keyword check, error-position shift. Main-thread service:
   starts loading on page open, status chip with download progress, queue, 3 s deadline →
   terminate → restart from the data dir.
+- Engine files: serve from Pages (it gzips them; ARCHITECTURE §8) unless there's a reason not
+  to. Remove the temporary `engine-check/` step from `.github/workflows/deploy.yml`.
 - Run: sample test only; output table, row count, time, "matches sample ✓/✗", errors with
   the Postgres message and line.
 - **Done when:** Playwright types a correct and a wrong query on a pilot and sees the right
