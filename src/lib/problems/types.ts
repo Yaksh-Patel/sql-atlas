@@ -4,7 +4,7 @@
  */
 import type { ResultSet } from '../engine/session';
 
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -71,6 +71,8 @@ export interface CompiledProblem {
 	tests: CompiledTest[];
 	solution: string;
 	explanationHtml: string;
+	/** Other correct solutions (each passes every test), from `alt/*.sql`. */
+	alternatives: { note: string; sql: string }[];
 }
 
 export interface TaxonomyEntry {

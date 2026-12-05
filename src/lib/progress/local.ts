@@ -7,7 +7,8 @@
  *                                                      rewrites the whole progress blob
  *   sql-atlas:v1:subs:<slug>       Submission[]        newest first, at most 20
  *   sql-atlas:v1:progress:backup:<time>                raw text kept whenever a load had to
- *                                                      repair, migrate or discard something
+ *                                                      repair, migrate or discard something,
+ *                                                      and an export file before a reset
  *
  * Without usable storage (blocked, private mode, prerendering) it works from memory, so the
  * page still functions for the visit.
@@ -261,6 +262,16 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 			}
 			emit();
 			return report;
+		},
+
+		reset() {
+			const backup = JSON.stringify(toFile(snapshot(), now()));
+			// A full storage can refuse the backup; the visitor typed a confirm, so reset anyway.
+			set(`${BACKUP_PREFIX}${now()}`, backup);
+			remove(PROGRESS_KEY);
+			for (const k of [...keys(DRAFT_PREFIX), ...keys(SUBS_PREFIX)]) remove(k);
+			cache = {};
+			emit();
 		},
 
 		subscribe(cb) {

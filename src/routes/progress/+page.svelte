@@ -1,6 +1,5 @@
 <script lang="ts">
-	// Chunk 8 builds the storage note and back-up/move tools; chunk 9 adds the rings, the
-	// per-category bars, recent activity and reset.
+	// Totals by difficulty and category, recent submissions, back-up / move tools and reset.
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
@@ -9,13 +8,49 @@
 	import { progress, type MergeReport } from '#lib/progress/index.js';
 	import { readProgressFile } from '#lib/progress/merge.js';
 	import { decodeTransfer, encodeTransfer, transferPayload } from '#lib/progress/transfer.js';
+	import Ring from '#lib/components/Ring.svelte';
+	import { byCategory, byDifficulty, overall, recentActivity, timeAgo } from '#lib/stats.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const index = $derived(data.index);
 
 	const MAX_FILE = 5 * 1024 * 1024;
 
 	let mounted = $state(false);
 	let prog = $state.raw<ReturnType<typeof progress.all>>({});
-	const solved = $derived(Object.values(prog).filter((p) => p.status === 'solved').length);
-	const attempted = $derived(Object.values(prog).filter((p) => p.status === 'attempted').length);
+	// Counts cover problems on the site now (a file may carry problems this build doesn't have).
+	const total = $derived(overall(index.problems, prog));
+	const solved = $derived(total.solved);
+	const attempted = $derived(total.attempted);
+	const levels = $derived(byDifficulty(index.problems, index.difficulties, prog));
+	const cats = $derived(byCategory(index.problems, index.categories, prog));
+	const activity = $derived.by(() => {
+		void prog; // re-read when progress changes
+		return mounted ? recentActivity(index.problems, (slug) => progress.submissions(slug), 10) : [];
+	});
+	const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+	const num = (id: number) => String(id).padStart(4, '0');
+	const problemHref = (slug: string) => `${resolve('/problems/[slug]', { slug })}/`;
+	const VERDICT: Record<string, { text: string; cls: string }> = {
+		accepted: { text: 'Accepted', cls: 'pass' },
+		wrong: { text: 'Wrong answer', cls: 'fail' },
+		error: { text: 'Error', cls: 'fail' },
+		timeout: { text: 'Timeout', cls: 'warn' }
+	};
+
+	// ---- Reset (typed confirm) ----
+	const RESET_WORD = 'reset';
+	let resetText = $state('');
+	const resetReady = $derived(resetText.trim().toLowerCase() === RESET_WORD);
+	function resetAll(e: SubmitEvent) {
+		e.preventDefault();
+		if (!resetReady) return;
+		progress.reset();
+		resetText = '';
+		link = '';
+		note = { kind: 'ok', text: 'Progress reset. This browser now has no solved problems, drafts or submissions.' };
+	}
 
 	/** The last action's outcome, shown under the buttons. */
 	let note: { kind: 'ok' | 'error'; text: string } | null = $state(null);
@@ -155,16 +190,69 @@
 		</section>
 	{/if}
 
-	<p class="totals" data-totals>
-		{#if mounted}
-			<b>{solved}</b> solved · <b>{attempted}</b> attempted
-			{#if solved + attempted === 0}
-				· <a href={`${resolve('/problems')}/`}>pick a first problem</a>
+	<section class="overview" aria-label="Solved by difficulty">
+		<div class="rings">
+			<Ring
+				value={mounted ? solved : 0}
+				total={total.total}
+				label="All problems"
+				size={116}
+			/>
+			{#each levels as d (d.slug)}
+				<Ring value={mounted ? d.solved : 0} total={d.total} label={d.label} color="var(--{d.slug})" />
+			{/each}
+		</div>
+		<p class="totals" data-totals>
+			{#if mounted}
+				<b>{solved}</b> solved · <b>{attempted}</b> attempted · {total.total} problems on the site
+				{#if solved + attempted === 0}
+					· <a href={`${resolve('/problems')}/`}>pick a first problem</a>
+				{/if}
+			{:else}
+				&nbsp;
 			{/if}
-		{:else}
-			&nbsp;
-		{/if}
-	</p>
+		</p>
+	</section>
+
+	<div class="topic-head">
+		<h2>By topic</h2>
+		<span class="legend" aria-hidden="true"
+			><span class="key key--s"></span>solved <span class="key key--a"></span>attempted</span
+		>
+	</div>
+	<ul class="cats" data-cats>
+		{#each cats as c (c.slug)}
+			<li>
+				<a href={`${resolve('/problems')}/?cat=${c.slug}`}>{c.label}</a>
+				<span class="bar" aria-hidden="true"
+					><span class="bar-s" style:width="{mounted ? pct(c.solved, c.total) : 0}%"></span><span
+						class="bar-a"
+						style:width="{mounted ? pct(c.attempted, c.total) : 0}%"
+					></span></span
+				>
+				<span class="cn">{mounted ? c.solved : 0}/{c.total}</span>
+			</li>
+		{/each}
+	</ul>
+
+	<h2>Recent submissions</h2>
+	{#if activity.length}
+		<ol class="activity" data-activity>
+			{#each activity as a (a.problem.slug + a.at)}
+				{@const v = VERDICT[a.verdict]}
+				<li>
+					<span class="pill pill--{v.cls}">{v.text}</span>
+					<a href={problemHref(a.problem.slug)}
+						><span class="anum">{num(a.problem.id)}</span> {a.problem.title}</a
+					>
+					<span class="at">{a.passed}/{a.total} tests</span>
+					<time datetime={a.at}>{timeAgo(a.at)}</time>
+				</li>
+			{/each}
+		</ol>
+	{:else}
+		<p class="quiet">{mounted ? 'No submissions yet. They show up here as you solve problems.' : '\u00a0'}</p>
+	{/if}
 
 	<h2>Back up or move your progress</h2>
 	<div class="tools">
@@ -208,6 +296,20 @@
 			<input type="text" readonly value={link} onfocus={(e) => e.currentTarget.select()} />
 		</label>
 	{/if}
+
+	<h2>Start over</h2>
+	<form class="danger" onsubmit={resetAll}>
+		<p>
+			Erases every solved problem, draft and submission in this browser. It can't be undone from
+			here, so <button type="button" class="linkish" onclick={exportFile}>export a copy</button> first
+			if you might want it back.
+		</p>
+		<label>
+			<span>Type <b>{RESET_WORD}</b> to confirm</span>
+			<input type="text" bind:value={resetText} autocomplete="off" spellcheck="false" data-reset-input />
+		</label>
+		<button type="submit" class="btn btn--danger" disabled={!resetReady}>Reset all progress</button>
+	</form>
 </article>
 
 <style>
@@ -308,5 +410,208 @@
 	.actions {
 		display: flex;
 		gap: 10px;
+	}
+
+	.overview {
+		margin-top: 32px;
+		padding: 24px 24px 18px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.rings {
+		display: flex;
+		align-items: end;
+		justify-content: space-around;
+		gap: 18px;
+	}
+	.overview .totals {
+		margin: 18px 0 0;
+		padding-top: 14px;
+		border-top: 1px solid var(--border-soft);
+		text-align: center;
+		font-size: 0.95rem;
+	}
+	.topic-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+	.legend {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 0.8rem;
+		color: var(--text-muted);
+	}
+	.key {
+		width: 10px;
+		height: 10px;
+		border-radius: 3px;
+	}
+	.key--s {
+		background: var(--pass);
+	}
+	.key--a {
+		margin-left: 8px;
+		background: var(--warn);
+		opacity: 0.55;
+	}
+	.cats,
+	.activity {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.cats {
+		display: grid;
+		gap: 9px;
+	}
+	.cats li {
+		display: grid;
+		grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 3rem;
+		align-items: center;
+		gap: 14px;
+		font-size: 0.92rem;
+	}
+	.cats a {
+		color: var(--text);
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.cats a:hover {
+		color: var(--accent);
+	}
+	.bar {
+		display: flex;
+		height: 8px;
+		border-radius: 999px;
+		background: var(--bg-alt);
+		overflow: hidden;
+	}
+	.bar span {
+		height: 100%;
+		transition: width 0.7s var(--ease);
+	}
+	.bar-s {
+		background: var(--pass);
+	}
+	.bar-a {
+		background: var(--warn);
+		opacity: 0.55;
+	}
+	.cn {
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: var(--text-muted);
+		text-align: right;
+	}
+	.activity {
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.activity li {
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr) auto 6.5rem;
+		align-items: center;
+		gap: 14px;
+		padding: 10px 16px;
+		font-size: 0.9rem;
+	}
+	.activity li + li {
+		border-top: 1px solid var(--border-soft);
+	}
+	.activity .pill {
+		justify-self: start;
+	}
+	.activity a {
+		color: var(--text);
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.activity a:hover {
+		color: var(--accent);
+	}
+	.anum {
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: var(--text-muted);
+	}
+	.at,
+	.activity time {
+		font-size: 0.8rem;
+		color: var(--text-faint);
+		white-space: nowrap;
+	}
+	.activity time {
+		text-align: right;
+	}
+	.quiet {
+		color: var(--text-faint);
+	}
+	.danger {
+		display: grid;
+		justify-items: start;
+		gap: 12px;
+		padding: 18px 20px;
+		border: 1px solid var(--fail-soft);
+		border-left: 3px solid var(--fail);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.danger p {
+		margin: 0;
+		font-size: 0.92rem;
+		color: var(--text-muted);
+	}
+	.danger label {
+		display: grid;
+		gap: 6px;
+		font-size: 0.86rem;
+		color: var(--text-muted);
+	}
+	.danger b {
+		font-family: var(--font-mono);
+		color: var(--text);
+	}
+	.danger input {
+		width: 16rem;
+		font: inherit;
+		font-family: var(--font-mono);
+		padding: 8px 10px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--surface-2);
+		color: var(--text);
+	}
+	.danger input:focus {
+		border-color: var(--fail);
+		outline: none;
+	}
+	.btn--danger {
+		border-color: var(--fail);
+		color: var(--fail);
+	}
+	.btn--danger:hover:not(:disabled) {
+		background: var(--fail);
+		border-color: var(--fail);
+		color: var(--on-accent);
+	}
+	.btn--danger:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+	.linkish {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+		cursor: pointer;
 	}
 </style>

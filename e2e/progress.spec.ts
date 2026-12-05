@@ -155,7 +155,7 @@ test('a transfer link moves progress to another browser after a confirm', async 
 	await solve(page, first.slug);
 	await page.goto('progress/');
 	await page.getByRole('button', { name: 'Copy transfer link' }).click();
-	const link = await page.getByRole('textbox').inputValue();
+	const link = await page.getByRole('textbox', { name: /^Transfer link/ }).inputValue();
 	expect(link).toMatch(/\/progress\/#import=1[A-Za-z0-9_-]+$/);
 
 	const other = await browser.newContext();

@@ -208,3 +208,27 @@ kbd {
 		scroll-behavior: auto !important;
 	}
 }
+
+/* ---- Static SQL highlighting (sql-highlight.ts); same colours as the editor ---- */
+.syn-k {
+	color: var(--syn-keyword);
+}
+.syn-s {
+	color: var(--syn-string);
+}
+.syn-n {
+	color: var(--syn-number);
+}
+.syn-f {
+	color: var(--syn-function);
+}
+.syn-o {
+	color: var(--syn-operator);
+}
+.syn-p {
+	color: var(--syn-punct);
+}
+.syn-c {
+	color: var(--syn-comment);
+	font-style: italic;
+}

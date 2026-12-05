@@ -144,9 +144,10 @@ Build output (`npm run build:problems` → `static/data/`, typed in `src/lib/pro
 pane and autocomplete; each column has `type`, and `pk` / `ref: "table.column"` for keys),
 sampleTables (test 01's rows per table, as text, so the Description and Tables tabs render
 before the engine loads), starter, tests: [{ id, name, checks, setupSql, expected: { columns:
-[{name, type OID}], rows: text[][] } }], solution, explanationHtml }`, plus `index.json` (meta of
-every problem, the taxonomy, the engine version) for the list page. `DATA_VERSION` is 2 since
-chunk 5 (added keys and `sampleTables`); the site refuses files of another version. Pages load
+[{name, type OID}], rows: text[][] } }], solution, explanationHtml, alternatives: [{ note, sql }]
+}` (each `alt/*.sql`, its leading `--` comment lines as the note), plus `index.json` (meta of
+every problem, the taxonomy, the engine version) for the list page. `DATA_VERSION` is 3 since
+chunk 9 (2 in chunk 5 added keys and `sampleTables`; 3 added `alternatives`); the site refuses files of another version. Pages load
 both through `src/lib/problems/load.ts`. Hidden tests ship to the
 browser too (see §6). `--check` validates without writing; `--matrix` prints which tests catch
 each trap.
@@ -208,6 +209,7 @@ interface ProgressStore {
   getDraft(slug): string | undefined
   export(): ProgressFile
   import(file: unknown): MergeReport           // validates; throws ProgressFileError
+  reset(): void                                // erases progress, drafts, submissions (backup first)
   subscribe(cb): Unsubscribe                   // UI reactivity + cross-tab sync
 }
 ```

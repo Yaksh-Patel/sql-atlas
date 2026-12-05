@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { marked } from 'marked';
+import { Marked } from 'marked';
 import {
 	dropSchema,
 	loadSchema,
@@ -19,6 +19,7 @@ import {
 	type Session
 } from '../../src/lib/engine/session';
 import { compare, type CompareOptions } from '../../src/lib/grader/compare';
+import { highlightSql } from '../../src/lib/sql-highlight';
 import {
 	DATA_VERSION,
 	type CompiledProblem,
@@ -287,11 +288,20 @@ async function buildOne(
 				expected: expected[i]
 			})),
 			solution: p.solution.sql.trim() + '\n',
-			explanationHtml: markdown(p.explanationMd)
+			explanationHtml: markdown(p.explanationMd),
+			alternatives: p.alts.map((a) => splitNote(a.sql))
 		};
 	} finally {
 		for (const s of schemas) await dropSchema(session, s);
 	}
+}
+
+/** An alt solution's leading `--` comment lines become its note; the rest is its SQL. */
+export function splitNote(sql: string): { note: string; sql: string } {
+	const lines = sql.trim().split('\n');
+	const note: string[] = [];
+	while (lines.length && /^\s*--/.test(lines[0])) note.push(lines.shift()!.replace(/^\s*--\s?/, '').trim());
+	return { note: note.join(' ').trim(), sql: lines.join('\n').trim() + '\n' };
 }
 
 type Graded = { pass: true; error?: undefined } | { pass: false; message: string; error: boolean };
@@ -384,8 +394,25 @@ async function sampleTables(session: Session, schema: string): Promise<SampleTab
 	return out;
 }
 
-function markdown(md: string): string {
-	return marked.parse(md, { async: false, gfm: true });
+const escapeHtml = (t: string) =>
+	t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Markdown with ```sql blocks coloured like the editor (base.css `.syn-*`). */
+const md = new Marked({
+	gfm: true,
+	renderer: {
+		code({ text, lang }) {
+			if ((lang ?? '').trim().toLowerCase() !== 'sql') return false;
+			const body = highlightSql(text)
+				.map((s) => (s.cls ? `<span class="${s.cls}">${escapeHtml(s.text)}</span>` : escapeHtml(s.text)))
+				.join('');
+			return `<pre><code class="language-sql">${body}</code></pre>\n`;
+		}
+	}
+});
+
+export function markdown(src: string): string {
+	return md.parse(src, { async: false });
 }
 
 function message(e: unknown): string {

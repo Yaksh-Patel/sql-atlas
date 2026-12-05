@@ -15,6 +15,9 @@
 	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
 	import SchemaCard from '#lib/components/SchemaCard.svelte';
+	import SqlBlock from '#lib/components/SqlBlock.svelte';
+	import { timeAgo } from '#lib/stats.js';
+	import type { Verdict as VerdictKind } from '#lib/progress/index.js';
 	import Splitter from '#lib/components/Splitter.svelte';
 	import { ms } from '#lib/motion.js';
 	import { EDITOR_FONT, editorFontSize, readPrefs, writePrefs } from '#lib/prefs.js';
@@ -102,6 +105,7 @@
 			flushDraft();
 			clearTimeout(saveTimer);
 			clearTimeout(resetTimer);
+			clearTimeout(loadedTimer);
 		};
 	});
 
@@ -138,7 +142,10 @@
 	// ---- Left pane tabs ----
 	const TABS = [
 		{ id: 'description', label: 'Description' },
-		{ id: 'tables', label: 'Tables' }
+		{ id: 'tables', label: 'Tables' },
+		{ id: 'hints', label: 'Hints' },
+		{ id: 'solution', label: 'Solution' },
+		{ id: 'submissions', label: 'Submissions' }
 	] as const;
 	type TabId = (typeof TABS)[number]['id'];
 	let tab: TabId = $state('description');
@@ -147,7 +154,44 @@
 	function selectTab(id: TabId) {
 		tab = id;
 		leftBody?.scrollTo({ top: 0 });
+		document.getElementById(`tab-${id}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	}
+
+	// ---- Hints, solution, submissions ----
+	/** Hints revealed so far on this visit to the problem. */
+	let hintsShown = $state(0);
+	/** The visitor chose to see the solution before solving. */
+	let peeked = $state(false);
+	const solutionOpen = $derived(peeked || status === 'solved');
+	const subs = $derived.by(() => {
+		void progVersion;
+		return mounted ? progress.submissions(m.slug) : [];
+	});
+	/** Feedback after loading code into the editor from a tab. */
+	let loadedNote = $state('');
+	let loadedTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const VERDICT_LABEL: Record<VerdictKind, { text: string; cls: string }> = {
+		accepted: { text: 'Accepted', cls: 'pass' },
+		wrong: { text: 'Wrong answer', cls: 'fail' },
+		error: { text: 'Error', cls: 'fail' },
+		timeout: { text: 'Timeout', cls: 'warn' }
+	};
+
+	/** Replaces the editor's text (one undo brings the old text back). */
+	function loadCode(code: string, what: string) {
+		if (!editor) return;
+		if (editor.getDoc() === code) {
+			loadedNote = `The editor already has ${what}.`;
+		} else {
+			editor.setDoc(code);
+			loadedNote = `Loaded ${what} into the editor. ${mac ? '⌘Z' : 'Ctrl+Z'} brings back what you had.`;
+		}
+		clearTimeout(loadedTimer);
+		loadedTimer = setTimeout(() => (loadedNote = ''), 6000);
+	}
+	const fullTime = (iso: string) =>
+		new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 	function tabKey(e: KeyboardEvent) {
 		const i = TABS.findIndex((t) => t.id === tab);
 		const next =
@@ -168,6 +212,9 @@
 		if (m.slug !== lastSlug) {
 			lastSlug = m.slug;
 			tab = 'description';
+			hintsShown = 0;
+			peeked = false;
+			loadedNote = '';
 			leftBody?.scrollTo({ top: 0 });
 		}
 	});
@@ -415,7 +462,10 @@
 							aria-controls="panel-{t.id}"
 							tabindex={tab === t.id ? 0 : -1}
 							class:on={tab === t.id}
-							onclick={() => selectTab(t.id)}>{t.label}</button
+							onclick={() => selectTab(t.id)}
+							>{t.label}{#if t.id === 'submissions' && subs.length}<span class="count"
+									>{subs.length}</span
+								>{/if}</button
 						>
 					{/each}
 				</div>
@@ -471,7 +521,7 @@
 
 							<p class="added">Added {m.added}</p>
 						</div>
-					{:else}
+					{:else if tab === 'tables'}
 						<div role="tabpanel" id="panel-tables" aria-labelledby="tab-tables" class="panel">
 							<p class="lead">
 								Every table with the example's rows. Hidden tests use the same tables with different
@@ -489,8 +539,130 @@
 								<pre><code>{p.schemaSql}</code></pre>
 							</details>
 						</div>
+					{:else if tab === 'hints'}
+						<div role="tabpanel" id="panel-hints" aria-labelledby="tab-hints" class="panel">
+							{#if m.hints.length === 0}
+								<p class="lead">This problem has no hints. The Solution tab explains it in full.</p>
+							{:else}
+								<p class="lead">
+									Stuck? Reveal one hint at a time; each gives away a little more than the last.
+								</p>
+								<ol class="hints">
+									{#each m.hints as h, i (i)}
+										<li class="hint" class:shown={i < hintsShown} data-hint={i + 1}>
+											<span class="hint-n" aria-hidden="true">{i + 1}</span>
+											{#if i < hintsShown}
+												<p in:fade={{ duration: ms(200) }}>{h}</p>
+											{:else if i === hintsShown}
+												<button type="button" class="btn btn--sm" onclick={() => hintsShown++}
+													>Show hint {i + 1}</button
+												>
+											{:else}
+												<span class="hint-locked">Hint {i + 1}</span>
+											{/if}
+										</li>
+									{/each}
+								</ol>
+								{#if hintsShown === m.hints.length}
+									<p class="after">
+										That's every hint. The
+										<button type="button" class="linkish" onclick={() => selectTab('solution')}
+											>Solution</button
+										>
+										tab walks through a full answer.
+									</p>
+								{/if}
+							{/if}
+						</div>
+					{:else if tab === 'solution'}
+						<div role="tabpanel" id="panel-solution" aria-labelledby="tab-solution" class="panel">
+							{#if !solutionOpen}
+								<div class="gate" data-gate>
+									<h2>Try it yourself first?</h2>
+									<p>
+										You'll learn more from a wrong submission than from reading the answer.
+										{#if m.hints.length}The
+											<button type="button" class="linkish" onclick={() => selectTab('hints')}
+												>hints</button
+											>
+											give it away a step at a time.{/if}
+										Once you solve the problem, this tab opens by itself.
+									</p>
+									<button type="button" class="btn btn--sm" onclick={() => (peeked = true)}
+										>Show solution</button
+									>
+								</div>
+							{:else}
+								<div class="sol-head">
+									<h2>Reference solution</h2>
+									<button
+										type="button"
+										class="btn btn--sm"
+										onclick={() => loadCode(p.solution, 'the reference solution')}
+										>Copy to editor</button
+									>
+								</div>
+								<SqlBlock code={p.solution} label="Reference solution" />
+								{#if p.explanationHtml}
+									<!-- Compiled at build time from the repo's own markdown. -->
+									<div class="prose explain">{@html p.explanationHtml}</div>
+								{/if}
+								{#if p.alternatives.length}
+									<h2>Other correct answers</h2>
+									<p class="lead">Each of these also passes every test.</p>
+									{#each p.alternatives as a, i (i)}
+										<div class="alt">
+											{#if a.note}<p class="alt-note">{a.note}</p>{/if}
+											<SqlBlock code={a.sql} label="Alternative solution {i + 1}" />
+										</div>
+									{/each}
+								{/if}
+							{/if}
+						</div>
+					{:else}
+						<div role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" class="panel">
+							{#if subs.length === 0}
+								<p class="lead">
+									Your submissions to this problem show up here, newest first: the last 20, kept in
+									this browser. Submit with <kbd>{submitKeys}</kbd>.
+								</p>
+							{:else}
+								<p class="lead">
+									{subs.length === 1
+										? 'Your one submission in this browser. Open it to see its code.'
+										: `Your last ${subs.length} submissions in this browser, newest first. Open one to see its code.`}
+								</p>
+								<ul class="subs">
+									{#each subs as s (s.at)}
+										{@const v = VERDICT_LABEL[s.verdict]}
+										<li>
+											<details class="sub" data-sub={s.verdict}>
+												<summary>
+													<span class="pill pill--{v.cls}">{v.text}</span>
+													<span class="sub-tests">{s.passed}/{s.total} tests</span>
+													{#if s.ms !== undefined}<span class="sub-ms">{s.ms} ms</span>{/if}
+													<time datetime={s.at} title={fullTime(s.at)}>{timeAgo(s.at)}</time>
+												</summary>
+												<div class="sub-body">
+													<SqlBlock code={s.code} label="Submitted code" />
+													<button
+														type="button"
+														class="btn btn--sm"
+														onclick={() => loadCode(s.code, `the submission from ${timeAgo(s.at)}`)}
+														>Load into editor</button
+													>
+												</div>
+											</details>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+						</div>
 					{/if}
 				</div>
+				{#if loadedNote}
+					<p class="loaded" role="status" transition:fade={{ duration: ms(160) }}>{loadedNote}</p>
+				{/if}
 			</section>
 
 			<Splitter
@@ -657,19 +829,18 @@
 					</div>
 				{/if}
 				<div class="actions">
-					<span class="kbd-hint"
-						><kbd>{runKeys}</kbd> run on the example · <kbd>{submitKeys}</kbd> submit</span
-					>
 					<button
 						type="button"
 						class="btn btn--sm run"
 						class:busy={running}
 						aria-keyshortcuts={mac ? 'Meta+Enter' : 'Control+Enter'}
 						aria-disabled={busy}
+						title="Run on the example ({runKeys})"
 						onclick={run}
 					>
 						{#if running}<span class="spin" aria-hidden="true"></span>{/if}
 						Run
+						<kbd aria-hidden="true">{runKeys}</kbd>
 					</button>
 					<button
 						type="button"
@@ -677,10 +848,12 @@
 						class:busy={submitting}
 						aria-keyshortcuts={mac ? 'Meta+Shift+Enter' : 'Control+Shift+Enter'}
 						aria-disabled={busy}
+						title="Check against every test ({submitKeys})"
 						onclick={submit}
 					>
 						{#if submitting}<span class="spin" aria-hidden="true"></span>{/if}
 						Submit
+						<kbd aria-hidden="true">{submitKeys}</kbd>
 					</button>
 				</div>
 			</div>
@@ -825,10 +998,21 @@
 		padding: 0 10px;
 		border-bottom: 1px solid var(--border);
 		flex: none;
+		/* Five tabs outgrow a narrow pane: scroll sideways (the selected tab scrolls into view). */
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: none;
+	}
+	.tabs::-webkit-scrollbar {
+		display: none;
 	}
 	.tabs button {
 		position: relative;
-		padding: 0 12px;
+		display: inline-flex;
+		align-items: center;
+		flex: none;
+		white-space: nowrap;
+		padding: 0 11px;
 		border: 0;
 		background: none;
 		color: var(--text-muted);
@@ -960,6 +1144,217 @@
 		font-size: 0.8rem;
 		line-height: 1.6;
 		overflow-x: auto;
+	}
+
+	/* ---- Hints, solution, submissions ---- */
+	.count {
+		display: inline-grid;
+		place-items: center;
+		min-width: 18px;
+		height: 18px;
+		margin-left: 6px;
+		padding: 0 5px;
+		border-radius: 999px;
+		background: var(--bg-alt);
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		color: var(--text-muted);
+	}
+	.linkish {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+		cursor: pointer;
+	}
+	.panel kbd {
+		padding: 1px 6px;
+		border: 1px solid var(--border);
+		border-bottom-width: 2px;
+		border-radius: 4px;
+		background: var(--surface-2);
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+	}
+	.hints {
+		display: grid;
+		gap: 10px;
+		list-style: none;
+		padding: 0;
+	}
+	.hint {
+		display: grid;
+		grid-template-columns: 26px minmax(0, 1fr);
+		align-items: center;
+		gap: 12px;
+		min-height: 52px;
+		padding: 10px 14px;
+		border: 1px dashed var(--border);
+		border-radius: var(--radius);
+	}
+	.hint.shown {
+		align-items: start;
+		border-style: solid;
+		border-color: var(--accent-line);
+		background: var(--accent-soft);
+	}
+	.hint-n {
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		background: var(--bg-alt);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+	.hint.shown .hint-n {
+		background: var(--accent);
+		color: var(--on-accent);
+	}
+	.hint p {
+		margin: 2px 0 0;
+		font-size: 0.92rem;
+		line-height: 1.6;
+	}
+	.hint .btn {
+		justify-self: start;
+	}
+	.hint-locked {
+		font-size: 0.86rem;
+		color: var(--text-faint);
+	}
+	.after {
+		margin-top: 16px;
+		font-size: 0.86rem;
+		color: var(--text-muted);
+	}
+	.gate {
+		display: grid;
+		justify-items: start;
+		gap: 12px;
+		padding: 22px 22px 20px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface-2);
+	}
+	.panel .gate h2 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.1rem;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		text-transform: none;
+		color: var(--text);
+	}
+	.gate p {
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--text-muted);
+		max-width: 52ch;
+	}
+	.sol-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 10px;
+	}
+	.panel .sol-head h2 {
+		margin: 0;
+	}
+	.explain {
+		margin-top: 22px;
+	}
+	.alt {
+		display: grid;
+		gap: 8px;
+		margin-bottom: 18px;
+	}
+	.alt-note {
+		margin: 0;
+		font-size: 0.88rem;
+		color: var(--text-muted);
+	}
+	.subs {
+		display: grid;
+		gap: 8px;
+		list-style: none;
+		padding: 0;
+	}
+	.sub {
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+	}
+	.sub[open] {
+		border-color: var(--accent-line);
+	}
+	.sub summary {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 9px 12px;
+		font-size: 0.84rem;
+		cursor: pointer;
+		list-style: none;
+	}
+	.sub summary::-webkit-details-marker {
+		display: none;
+	}
+	.sub summary::after {
+		content: '';
+		width: 7px;
+		height: 7px;
+		margin-left: 4px;
+		border-right: 1.6px solid var(--text-faint);
+		border-bottom: 1.6px solid var(--text-faint);
+		transform: rotate(-45deg);
+		transition: transform 0.18s var(--ease);
+	}
+	.sub[open] summary::after {
+		transform: rotate(45deg);
+	}
+	.sub summary:hover {
+		background: var(--bg-alt);
+	}
+	.sub .pill {
+		min-width: 104px;
+		justify-content: center;
+	}
+	.sub-tests,
+	.sub-ms {
+		font-family: var(--font-mono);
+		font-size: 0.76rem;
+		color: var(--text-muted);
+	}
+	.sub time {
+		margin-left: auto;
+		font-size: 0.8rem;
+		color: var(--text-faint);
+		white-space: nowrap;
+	}
+	.sub-body {
+		display: grid;
+		justify-items: start;
+		gap: 10px;
+		padding: 2px 12px 12px;
+	}
+	.sub-body :global(.sqlblock) {
+		justify-self: stretch;
+	}
+	.loaded {
+		flex: none;
+		margin: 0;
+		padding: 9px 16px;
+		border-top: 1px solid var(--accent-line);
+		background: var(--accent-soft);
+		font-size: 0.84rem;
 	}
 
 	/* ---- Right pane ---- */
@@ -1099,24 +1494,36 @@
 		border-top: 1px solid var(--border);
 		flex: none;
 	}
-	.kbd-hint {
-		margin-right: auto;
-		font-size: 0.78rem;
-		color: var(--text-faint);
+	/* Run / Submit carry their shortcut inside the button. */
+	.actions .run,
+	.actions .submit {
+		height: 36px;
+		padding: 0 8px 0 14px;
+		gap: 10px;
+		font-size: 0.88rem;
 	}
-	kbd {
-		padding: 1px 6px;
+	.actions kbd {
+		display: inline-grid;
+		place-items: center;
+		min-width: 30px;
+		height: 22px;
+		padding: 0 6px;
 		border: 1px solid var(--border);
 		border-bottom-width: 2px;
 		border-radius: 4px;
 		background: var(--surface-2);
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
+		/* The body font draws ⌘ ⇧ ↵ larger and clearer than the mono font. */
+		font-family: var(--font-body);
+		font-size: 0.8rem;
+		font-weight: 500;
+		line-height: 1;
+		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
-	.run,
-	.submit {
-		min-width: 76px;
+	.actions .submit kbd {
+		border-color: color-mix(in srgb, var(--on-accent) 32%, transparent);
+		background: color-mix(in srgb, var(--on-accent) 14%, transparent);
+		color: var(--on-accent);
 	}
 	.run.busy,
 	.submit.busy {

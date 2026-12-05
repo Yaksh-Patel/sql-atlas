@@ -138,6 +138,29 @@ describe('local progress store', () => {
 		expect(values).toContain(raw);
 	});
 
+	it('resets everything but keeps a backup that imports it all back', () => {
+		const { store, storage } = setup();
+		storage.setItem('sql-atlas:v1:prefs', '{"theme":"dark"}');
+		store.recordSubmit('a', 'SELECT 1', 'accepted', { passed: 3, total: 3 });
+		store.saveDraft('b', 'SELECT 2');
+		let calls = 0;
+		store.subscribe(() => calls++);
+		store.reset();
+		expect(calls).toBe(1);
+		expect(store.all()).toEqual({});
+		expect(store.getDraft('b')).toBeUndefined();
+		expect(store.submissions('a')).toEqual([]);
+		expect(storage.getItem('sql-atlas:v1:prefs')).toBe('{"theme":"dark"}');
+		const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)!);
+		const backups = keys.filter((k) => k.startsWith(BACKUP_PREFIX));
+		expect(backups).toHaveLength(1);
+		expect(keys.filter((k) => !k.startsWith(BACKUP_PREFIX)).sort()).toEqual(['sql-atlas:v1:prefs']);
+
+		const report = store.import(JSON.parse(storage.getItem(backups[0])!));
+		expect(report).toMatchObject({ added: 1, drafts: 1, submissions: 1 });
+		expect(setup(storage).store.get('a')?.status).toBe('solved');
+	});
+
 	it('falls back to memory when storage is blocked', () => {
 		const store = createLocalStore({
 			storage: () => {

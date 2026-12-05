@@ -1,21 +1,20 @@
 # Status
 
-**Current chunk:** 9, Hints, solution, submissions, home, progress page. Read `docs/PLAN.md` →
-Chunk 9 and PRODUCT (workspace left-pane tabs, home, `/progress`).
-Then **chunk 9b, editor upgrades** (added 2026-12-05 at Yaksh's request).
+**Current chunk:** 9b, editor upgrades (added 2026-12-05 at Yaksh's request). Read
+`docs/PLAN.md` → Chunk 9b. Then chunk 10a (content, needs Yaksh's review).
 
-**Where things stand (2026-12-05):** chunks 0–8 done. **Live at
+**Where things stand (2026-12-05):** chunks 0–9 done; every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
-(spike: `docs/spikes/engine.md`). The site shell exists: theme tokens (contrast-tested), self-hosted
-fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, the **problem
-list with filters** (chunk 4), the **workspace layout** (chunk 5), **editor + Run** (chunk 6),
-**Submit** with verdicts and diff (chunk 7) and the **localStorage progress store** (chunk 8:
-statuses survive reloads, drafts restore, last 20 submissions per problem kept, cross-tab sync,
-backups before any repair; `/progress` has the storage note, totals, Export / Import / Copy
-transfer link). Chunk 9 builds the rest of `/progress` around those cards, and its Submissions
-tab reads `progress.submissions(slug)` (time, verdict, passed/total, ms). `npm run build` =
-problems + site; CI builds, tests and deploys on `main`. `npm test` = 246 tests green;
-`npm run check` clean; `npm run test:e2e` = 50 Playwright tests green (system Chrome; CI runs
+(spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
+fonts, no-flash theme with toggle, header, footer, About, 404, the **problem list with filters**
+(chunk 4), the **workspace layout** (chunk 5), **editor + Run** (chunk 6), **Submit** with
+verdicts and diff (chunk 7), the **localStorage progress store** (chunk 8: statuses, drafts, last
+20 submissions per problem, cross-tab sync, backups before any repair, export / import /
+transfer link) and (chunk 9) the **Hints / Solution / Submissions** tabs, the **home page**
+(continue-or-start card, progress card, featured problems, topics) and the full **`/progress`**
+page (rings, topic bars, recent submissions, back-up tools, typed reset). `npm run build` =
+problems + site; CI builds, tests and deploys on `main`. `npm test` = 258 tests green;
+`npm run check` clean; `npm run test:e2e` = 57 Playwright tests green (system Chrome; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
@@ -38,6 +37,11 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 
 **Waiting on Yaksh:** nothing until chunk 10a (content review).
 
+**For chunk 10a (content):** each `explanation.md` repeats the reference solution's SQL, which the
+Solution tab now shows right above it. Decide the house style when writing the batch: either the
+explanation stops repeating the full query (show only the key fragment), or the tab drops the
+separate reference block. Not changed yet.
+
 **Machine move:** Yaksh is leaving the current Mac in a few weeks. Everything needed to continue
 is in this repo; see README → *Continue on a new machine*. Nothing lives outside the repo yet
 (no keys, no local data).
@@ -45,6 +49,30 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 9, hints, solution, submissions, home, progress page
+- Workspace left pane has five tabs (strip scrolls sideways when narrow). **Hints**: numbered
+  cards, revealed one at a time, closed again on another problem. **Solution**: gated by "Try it
+  yourself first? / Show solution" until solved, then opens directly; reference SQL with Copy to
+  editor, the explanation, and "Other correct answers" from `alt/*.sql`. **Submissions**: count
+  badge, expandable rows (verdict, k/N tests, ms, time ago) with Load into editor. Loading code
+  shows a note and is one ⌘Z from the previous text.
+- **Run / Submit** (Yaksh's request mid-chunk): the shortcut now sits inside each button as a key
+  cap (`Run ⌘↵`, `Submit ⌘⇧↵`), buttons 36 px tall; the hint line beside them is gone.
+- Static SQL colouring: `src/lib/sql-highlight.ts` (the editor's PostgreSQL parser, `syn-*`
+  classes in base.css; keep its tag map in step with `SqlEditor.svelte`'s HighlightStyle).
+  `SqlBlock.svelte` renders it; the build colours ```` ```sql ```` blocks in markdown the same way.
+- Data: `DATA_VERSION` 3 adds `alternatives: [{ note, sql }]` (leading `--` lines = note).
+- Store: `ProgressStore.reset()` erases progress, drafts and submissions after copying an export
+  file to `sql-atlas:v1:progress:backup:<time>`; prefs survive. Unit test re-imports the backup.
+- Home (`+page.ts` loads the index) and `/progress` use pure helpers in `src/lib/stats.ts`
+  (`overall`, `byDifficulty`, `byCategory`, `nextUp`, `featured`, `recentActivity`, `timeAgo`;
+  unit-tested). `Ring.svelte` draws the progress rings.
+- Tests: `e2e/pages.spec.ts` (7: nav smoke of every page + 404, shortcut caps, hints, solution
+  gate → copy → accepted → opens directly, submissions + load + undo, home continue/featured/
+  topic link, progress rings/activity/typed reset). Two older e2e selectors made specific
+  (`textbox` by name now that `/progress` has the reset box). 258 unit, 57 e2e, all green;
+  new spec also green on `--repeat-each 3`. Light and dark screenshots checked.
 
 ### 2026-12-05: Filter fix, editor review (after chunk 8)
 - Fixed: in the Category / Domain / Status filters, clicking an option's text (not its box)

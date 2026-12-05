@@ -27,12 +27,12 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 1 | Engine spike (PGlite in a worker) ✅ | opus | |
 | 2 | Problem format, build pipeline, grader, 3 pilot problems ✅ | sonnet + opus review | |
 | 3 | App skeleton, theme, deploy to Pages ✅ | sonnet | ✅ enable Pages |
-| 4 | Problem list + filters | sonnet | |
-| 5 | Workspace layout + left pane | sonnet | |
-| 6 | Editor + Run | sonnet | |
-| 7 | Submit, verdicts, diff view | sonnet (opus for diff UX) | |
-| 8 | Local progress store, export/import | sonnet | |
-| 9 | Hints, solution, submissions, home, progress page | sonnet | |
+| 4 | Problem list + filters ✅ | sonnet | |
+| 5 | Workspace layout + left pane ✅ | sonnet | |
+| 6 | Editor + Run ✅ | sonnet | |
+| 7 | Submit, verdicts, diff view ✅ | sonnet (opus for diff UX) | |
+| 8 | Local progress store, export/import ✅ | sonnet | |
+| 9 | Hints, solution, submissions, home, progress page ✅ | sonnet | |
 | 9b | Editor upgrades (find/replace, multi-cursor, format, run selection, …) | | |
 | 10a–c | Content: ~40 problems in three batches | sonnet write, opus review | ✅ review each batch |
 | 11 | Polish: browsers, a11y, performance, SEO, motion | sonnet + opus design pass | ✅ final look |
@@ -150,7 +150,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - **Done when:** unit tests for merge rules and migration; Playwright: solve → reload → still
   solved; export → clear storage → import → restored.
 
-### Chunk 9: Hints, solution, submissions, home, progress page · `sonnet`
+### Chunk 9: Hints, solution, submissions, home, progress page · `sonnet` · ✅ DONE 2026-12-05
 - Hints revealed one by one; Solution tab gated by confirm until solved; Submissions tab
   (load old code); Reset to starter.
 - Home page: hero, progress summary, continue-where-you-left-off, category grid, featured.

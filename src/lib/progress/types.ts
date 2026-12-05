@@ -82,6 +82,11 @@ export interface ProgressStore {
 	export(): ProgressFile;
 	/** Merges (ARCHITECTURE §7 rule); never loses local progress. Throws ProgressFileError. */
 	import(file: unknown): MergeReport;
+	/**
+	 * Erases this browser's progress, drafts and submissions. Copies everything to a backup key
+	 * first (as an export file), so a mistaken reset can still be recovered by hand.
+	 */
+	reset(): void;
 	/** Called after every progress change, including changes made in another tab. */
 	subscribe(cb: () => void): Unsubscribe;
 }

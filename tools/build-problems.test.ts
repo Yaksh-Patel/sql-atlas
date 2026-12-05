@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildProblems, type BuildReport } from './lib/build';
+import { buildProblems, markdown, splitNote, type BuildReport } from './lib/build';
 
 const messagesFor = (report: BuildReport, fileStart: string) =>
 	report.errors.filter((e) => e.file.startsWith(fileStart)).map((e) => `${e.file.slice(fileStart.length)}: ${e.message}`);
@@ -60,6 +60,15 @@ describe('pilot problems', () => {
 		for (const s of report.problems) expect(s.sampleTables.every((t) => t.data.rows.length > 0), s.meta.slug).toBe(true);
 	});
 
+	it('ship alt solutions with their leading comment as a note', () => {
+		const p = report.problems.find((x) => x.meta.slug === 'top-two-products-per-category')!;
+		expect(p.alternatives.length).toBeGreaterThan(0);
+		for (const a of p.alternatives) {
+			expect(a.note).not.toBe('');
+			expect(a.sql).not.toMatch(/^--/);
+		}
+	});
+
 	it('catch every trap with a test other than the sample', () => {
 		for (const s of report.summaries) {
 			for (const c of s.catches) {
@@ -108,5 +117,27 @@ describe('broken fixtures', () => {
 			'tests/01-sample.sql: the sample must have a non-empty expected output (or set sample_may_be_empty: true)',
 			'tests: every test has the same expected output, so the tests cannot tell answers apart'
 		]);
+	});
+});
+
+describe('splitNote', () => {
+	it('takes every leading comment line as the note', () => {
+		expect(splitNote('-- One way.\n--  Two lines.\nSELECT 1;\n-- trailing\n')).toEqual({
+			note: 'One way. Two lines.',
+			sql: 'SELECT 1;\n-- trailing\n'
+		});
+	});
+	it('gives an empty note without a comment', () => {
+		expect(splitNote('\nSELECT 1;')).toEqual({ note: '', sql: 'SELECT 1;\n' });
+	});
+});
+
+describe('markdown', () => {
+	it('colours sql code blocks, escaping their text, and leaves other blocks alone', () => {
+		const html = markdown("```sql\nSELECT '<b>' FROM t;\n```\n\n```\nplain <i>\n```\n");
+		expect(html).toContain('<span class="syn-k">SELECT</span>');
+		expect(html).toContain('&lt;b&gt;');
+		expect(html).not.toContain("'<b>'");
+		expect(html).toContain('<pre><code>plain &lt;i&gt;');
 	});
 });

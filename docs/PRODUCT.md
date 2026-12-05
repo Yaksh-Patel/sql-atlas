@@ -28,6 +28,14 @@ What sets it apart from the sites it resembles:
 | `/about` | What this is, how grading works, credits, feedback link (GitHub issues) |
 | `404` | Themed not-found page |
 
+*Home as built (chunk 9):* the hero, then two cards: **Pick up where you left off** (the unsolved
+problem worked on most recently, with Continue) or, with nothing in progress, **New here? Start
+with** / **Up next** (the easiest unsolved problem), and **Your progress** (solved of total, a bar
+per difficulty; links to `/progress`). Then **Featured problems** (the newest of each difficulty,
+with ✓ / ◐ status) and **Practise by topic** (one card per category that has problems, linking to
+the filtered list, with a solved bar). The prerendered page shows the first-visit view; progress
+fills in after mount. Rules in `src/lib/stats.ts`.
+
 ## Problem list (`/problems`)
 
 ```
@@ -107,6 +115,15 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   a "Show solution" confirm until the problem is solved; after that it opens directly.
 - **Submissions**: this device's past submissions (time, verdict, tests passed, runtime); click
   one to load its code into the editor.
+- *As built (chunk 9):* five tabs (the strip scrolls sideways when the pane is narrow).
+  **Hints** are numbered cards, one "Show hint n" button at a time; they close again on another
+  problem. **Solution** shows "Try it yourself first?" with a Show solution button until the
+  problem is solved (then it opens directly): the reference SQL (coloured like the editor) with
+  Copy to editor, the explanation (its ```` ```sql ```` blocks coloured at build time) and "Other
+  correct answers" from `alt/*.sql`, each with its leading comment as a note. **Submissions**
+  (count badge on the tab) lists the last 20 newest first as expandable rows (verdict, `k/N
+  tests`, ms, "3 min ago"); opening one shows its code and Load into editor. Loading code says so
+  in a strip under the pane and is one undo (`⌘Z`) away from what was there.
 
 **Right pane**
 - Editor: SQL highlighting, autocomplete of table and column names for this problem (also after
@@ -115,6 +132,9 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   Postgres errors mark the line they point at until the next edit.
 - Drafts autosave per problem as you type (debounced). Reset restores the starter code after a
   confirm (built as a two-step button: "Click again to reset", which lapses after 4 s).
+- The Run and Submit buttons carry their shortcut inside the button as a key cap (`Run ⌘↵`,
+  `Submit ⌘⇧↵`; Ctrl on Windows/Linux). Yaksh asked for this on 2026-12-05 in place of the hint
+  line beside the buttons.
 - **Run** (`⌘/Ctrl+Enter`): runs on the sample dataset only. Shows your output as a table (first
   200 rows, with a row count and timing) and, beneath it, whether it matches the sample expected
   output. Errors show the Postgres message and line.
@@ -159,7 +179,13 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   progress, Import a file (the report says what was added, updated or already up to date) and
   Copy transfer link (also shown in a box to copy by hand). Opening a transfer link shows "Import
   from a transfer link?" with what it carries, Import / Not now. The workspace bar shows
-  ✓ Solved or ◐ Attempted after the difficulty. Rings, categories, activity and reset: chunk 9.
+  ✓ Solved or ◐ Attempted after the difficulty.
+- *As built (chunk 9):* a card of rings (all problems, then one per difficulty in its colour)
+  over the totals line; **By topic** bars (solved green, attempted amber, with a legend; each
+  label links to the filtered list); **Recent submissions** (last 10 across problems); the
+  back-up tools; then **Start over**: type `reset` to enable Reset all progress. Reset keeps an
+  export-format copy under `sql-atlas:v1:progress:backup:<time>` (not shown in the UI), and
+  prefs (theme, panes, font size) survive it.
 - A note in plain words: "Progress is saved in this browser only. Clearing site data, private
   windows, or (on Safari) not visiting for 7 days can erase it. Export to keep a copy."
 
