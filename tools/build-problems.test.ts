@@ -43,6 +43,21 @@ describe('pilot problems', () => {
 		const p = report.problems.find((x) => x.meta.slug === 'top-two-products-per-category')!;
 		expect(p.tables.map((t) => t.name)).toEqual(['products', 'order_items']);
 		expect(p.tables[0].columns).toContainEqual({ name: 'list_price', type: 'numeric(10,2)' });
+		expect(p.tables[0].columns[0]).toEqual({ name: 'product_id', type: 'integer', pk: true });
+		// Composite primary key, and a foreign key.
+		expect(p.tables[1].columns.slice(0, 2)).toEqual([
+			{ name: 'order_id', type: 'integer', pk: true },
+			{ name: 'product_id', type: 'integer', pk: true, ref: 'products.product_id' }
+		]);
+	});
+
+	it('ship the sample input per table, in insertion order, as text', () => {
+		const p = report.problems.find((x) => x.meta.slug === 'top-two-products-per-category')!;
+		expect(p.sampleTables.map((t) => t.name)).toEqual(['products', 'order_items']);
+		const products = p.sampleTables[0].data;
+		expect(products.columns.map((c) => c.name)).toEqual(['product_id', 'name', 'category', 'list_price']);
+		expect(products.rows[0]).toEqual(['100', 'Cast-iron skillet', 'kitchen', '45.00']);
+		for (const s of report.problems) expect(s.sampleTables.every((t) => t.data.rows.length > 0), s.meta.slug).toBe(true);
 	});
 
 	it('catch every trap with a test other than the sample', () => {

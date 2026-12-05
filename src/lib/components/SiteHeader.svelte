@@ -13,12 +13,14 @@
 	let stuck = $state(false);
 	// Compare route ids: resolve() gives relative hrefs while prerendering.
 	const isActive = (route: string) => page.route.id?.startsWith(route) ?? false;
+	// The workspace is full width, so its header is too.
+	const full = $derived(page.route.id === '/problems/[slug]');
 </script>
 
 <svelte:window onscroll={() => (stuck = scrollY > 4)} />
 
 <header class="site-header" class:stuck>
-	<div class="inner">
+	<div class="inner" class:full>
 		<a href={resolve('/')} class="brand" aria-label="SQL Atlas home">
 			<span class="mark"><BrandMark /></span>
 			<span class="name"><span class="sql">SQL</span> Atlas</span>
@@ -65,6 +67,11 @@
 		display: flex;
 		align-items: center;
 		gap: 28px;
+	}
+
+	.inner.full {
+		max-width: none;
+		padding: 0 16px 0 20px;
 	}
 
 	.brand {

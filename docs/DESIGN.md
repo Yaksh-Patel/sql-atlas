@@ -73,10 +73,16 @@ inner-join Venn mark in the personal site's dark tile. Final mark in chunk 11.
   the OS setting, toggle in the header, stored in `sql-atlas:v1:prefs`.
 - List page: content max width ~1180 px (the personal site's `--wide`).
 - Workspace: full width, full height below the header; panes never scroll the page, each pane
-  scrolls itself. Minimum pane widths: left 320 px, right 420 px. Desktop only: below 1024 px
-  show the "built for desktop" notice instead of the workspace (PRODUCT.md → Supported devices).
+  scrolls itself. Minimum pane widths: left 320 px, right 420 px; editor and results at least
+  120 px tall. Sizes are fractions saved in `prefs.panes` (with focus mode) and clamped to those
+  minimums on use. Splitters (`Splitter.svelte`): drag, arrow keys (Shift = bigger steps),
+  Home/End, Enter or double-click to reset. The site header goes full width on the workspace.
+  Desktop only: below 1024 px or on touch-only devices, the "built for desktop" notice replaces
+  the workspace by CSS media query (no flash). PRODUCT.md → Supported devices.
 - Result tables: mono font, sticky header, numbers right-aligned, NULL shown as a faint `NULL`
   chip (never an empty cell), horizontal scroll with edge fades (ML Atlas `.xs-l/.xs-r` idea).
+  `ResultTable.svelte`: first 200 rows with a row-count footer; the scroller is focusable.
+- Statements and explanations: `.prose` (`src/lib/styles/prose.css`).
 
 ## Motion
 

@@ -119,9 +119,13 @@ events ≈ 180 KB raw, 38 KB gzipped).
 
 Build output (`npm run build:problems` → `static/data/`, typed in `src/lib/problems/types.ts`):
 `problems/<slug>.json` = `{ dataVersion, meta, statementHtml, schemaSql, tables (for the schema
-pane and autocomplete), starter, tests: [{ id, name, checks, setupSql, expected: { columns:
+pane and autocomplete; each column has `type`, and `pk` / `ref: "table.column"` for keys),
+sampleTables (test 01's rows per table, as text, so the Description and Tables tabs render
+before the engine loads), starter, tests: [{ id, name, checks, setupSql, expected: { columns:
 [{name, type OID}], rows: text[][] } }], solution, explanationHtml }`, plus `index.json` (meta of
-every problem, the taxonomy, the engine version) for the list page. Hidden tests ship to the
+every problem, the taxonomy, the engine version) for the list page. `DATA_VERSION` is 2 since
+chunk 5 (added keys and `sampleTables`); the site refuses files of another version. Pages load
+both through `src/lib/problems/load.ts`. Hidden tests ship to the
 browser too (see §6). `--check` validates without writing; `--matrix` prints which tests catch
 each trap.
 

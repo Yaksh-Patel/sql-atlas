@@ -5,8 +5,10 @@
 	import '@fontsource-variable/jetbrains-mono';
 	import '#lib/styles/tokens.css';
 	import '#lib/styles/base.css';
+	import '#lib/styles/prose.css';
 
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
@@ -16,6 +18,9 @@
 	let { children }: LayoutProps = $props();
 
 	onMount(() => theme.init());
+
+	// The problem workspace fills the window below the header, with no footer.
+	const workspace = $derived(page.route.id === '/problems/[slug]');
 </script>
 
 <svelte:head>
@@ -23,21 +28,29 @@
 </svelte:head>
 
 <a class="skip" href="#main">Skip to content</a>
-<div class="shell">
+<div class="shell" class:workspace>
 	<SiteHeader />
 	<main id="main">
 		{@render children()}
 	</main>
-	<SiteFooter />
+	{#if !workspace}<SiteFooter />{/if}
 </div>
 
 <style>
-	/* Footer sits at the bottom on short pages. The workspace (chunk 5) will opt out of the
-	   footer and take the full height below the header. */
+	/* Footer sits at the bottom on short pages. The workspace has no footer and sizes itself to
+	   the window below the header. */
 	.shell {
 		min-height: 100vh;
 		display: grid;
 		grid-template-rows: auto 1fr auto;
+	}
+	.shell.workspace {
+		height: 100vh;
+		min-height: 560px;
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	.shell.workspace main {
+		min-height: 0;
 	}
 	.skip {
 		position: absolute;

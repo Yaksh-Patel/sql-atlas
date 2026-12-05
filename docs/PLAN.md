@@ -106,7 +106,7 @@ Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
 - **Done when:** unit tests for filter combinations; Playwright: pick Medium + Hard + Joins,
   reload, same view.
 
-### Chunk 5: Workspace layout + left pane · `sonnet`
+### Chunk 5: Workspace layout + left pane · `sonnet` · ✅ DONE 2026-12-05
 - `/problems/[slug]` prerendered for every problem. Header with back, number, title,
   difficulty, prev/next.
 - Splitters (horizontal and vertical), keyboard-accessible, sizes remembered; focus mode.

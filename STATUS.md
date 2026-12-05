@@ -1,15 +1,16 @@
 # Status
 
-**Current chunk:** 5, Workspace layout + left pane. Read `docs/PLAN.md` → Chunk 5 and
-`docs/PRODUCT.md` → Problem workspace.
+**Current chunk:** 6, Editor + Run. Read `docs/PLAN.md` → Chunk 6, `docs/PRODUCT.md` → Problem
+workspace (right pane) and ARCHITECTURE §3 (engine rules).
 
-**Where things stand (2026-12-05):** chunks 0–4 done. **Live at
+**Where things stand (2026-12-05):** chunks 0–5 done. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). The site shell exists: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, home placeholder, About, 404, a "coming soon"
-stub for Progress, and the **problem list with filters** (chunk 4). `/problems/<slug>/` is a
-placeholder page that chunk 5 replaces. `npm run build` = problems + site; CI builds, tests and deploys
-on `main`. `npm test` = 182 tests green; `npm run check` clean; `npm run test:e2e` = 6 Playwright tests
+stub for Progress, the **problem list with filters** (chunk 4) and the **workspace layout** (chunk 5: problem bar,
+resizable panes, Description and Tables tabs, desktop notice). The right pane is a placeholder
+(starter code shown as text, Run/Submit disabled) until chunk 6. `npm run build` = problems + site; CI builds, tests and deploys
+on `main`. `npm test` = 185 tests green; `npm run check` clean; `npm run test:e2e` = 17 Playwright tests
 green (system Chrome; CI runs them too). Spike code in `spikes/engine/` is
 still there for chunk 6 to copy the worker from (its `node_modules` has `playwright-core`, used for
 screenshot checks).
@@ -38,6 +39,25 @@ is in this repo; see README → *Continue on a new machine*. Nothing lives outsi
 ---
 
 ## Log
+
+### 2026-12-05: Chunk 5, workspace layout + left pane
+- Build: columns carry `pk` and `ref` (from `pg_constraint`); new `sampleTables` (test 01's rows
+  per table, insertion order, as text). `DATA_VERSION` 1 → 2. `load.ts` now has `loadProblem`.
+- `/problems/[slug]`: problem bar (back, number, title, difficulty, prev/next by id), left pane
+  with Description (category/domain tags linking to the filtered list, statement, a "how it's
+  graded" box from `ordered`/`compareColumnNames`/test count, schema cards, example input,
+  expected output, the sample's `checks`) and Tables (schema + all sample rows + CREATE TABLE).
+  Hints, Solution and Submissions tabs are chunk 9.
+- `Splitter.svelte` (pointer + keyboard, ARIA separator), `ResultTable.svelte`, `SchemaCard.svelte`
+  (short type names via `shortType` in `src/lib/pgtypes.ts`), `DesktopNotice.svelte`,
+  `prose.css`. Pane sizes and focus mode in `prefs.panes`.
+- The layout drops the footer on the workspace and sizes `<main>` to the window (a `calc()` was
+  1 px off: the header is 62 px plus a border). The site header goes full width there.
+- Prerender still finds every problem by crawling (list rows and prev/next); no `entries()`.
+- Checked every pilot at 1920/1440/1024 in both themes (no page overflow, no console errors)
+  and the notice at 800; looked at the screenshots. 11 new Playwright tests in
+  `e2e/workspace.spec.ts`; the whole suite passed 4× repeated.
+- Two a11y lints silenced with reasons (focusable separator; focusable scroll region).
 
 ### 2026-12-05: Chunk 4, problem list + filters
 - `src/lib/filters.ts` (pure): URL query parse/serialise (unknown values dropped, taxonomy

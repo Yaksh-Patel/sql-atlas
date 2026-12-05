@@ -22,7 +22,9 @@ import { compare, type CompareOptions } from '../../src/lib/grader/compare';
 import {
 	DATA_VERSION,
 	type CompiledProblem,
+	type ColumnInfo,
 	type ProblemIndex,
+	type SampleTable,
 	type TableInfo
 } from '../../src/lib/problems/types';
 import {
@@ -275,6 +277,7 @@ async function buildOne(
 			statementHtml: markdown(p.statementMd),
 			schemaSql: p.schema.sql.trim() + '\n',
 			tables: await describeTables(session, 'scheck'),
+			sampleTables: await sampleTables(session, 't0'),
 			starter: p.starter,
 			tests: p.tests.map((t, i) => ({
 				id: t.id,
@@ -339,16 +342,46 @@ async function describeTables(session: Session, schema: string): Promise<TableIn
 			 ORDER BY c.oid, a.attnum`,
 			[schema]
 		);
+		// Primary and foreign keys, one row per constrained column.
+		const keys = await session.db.query<{ table: string; column: string; kind: 'p' | 'f'; ref: string | null }>(
+			`SELECT c.relname AS table, a.attname AS column, con.contype AS kind,
+			        fc.relname || '.' || fa.attname AS ref
+			 FROM pg_constraint con
+			 JOIN pg_class c ON c.oid = con.conrelid
+			 JOIN pg_namespace n ON n.oid = c.relnamespace
+			 CROSS JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS k(attnum, ord)
+			 JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.attnum
+			 LEFT JOIN pg_class fc ON fc.oid = con.confrelid
+			 LEFT JOIN pg_attribute fa ON fa.attrelid = con.confrelid AND fa.attnum = con.confkey[k.ord]
+			 WHERE n.nspname = $1 AND con.contype IN ('p', 'f')`,
+			[schema]
+		);
 		const tables: TableInfo[] = [];
 		for (const row of r.rows) {
 			let t = tables.at(-1);
 			if (t?.name !== row.table) tables.push((t = { name: row.table, columns: [] }));
-			t.columns.push({ name: row.column, type: row.type });
+			const col: ColumnInfo = { name: row.column, type: row.type };
+			for (const k of keys.rows) {
+				if (k.table !== row.table || k.column !== row.column) continue;
+				if (k.kind === 'p') col.pk = true;
+				else if (k.ref) col.ref = k.ref;
+			}
+			t.columns.push(col);
 		}
 		return tables;
 	} finally {
 		await session.db.exec('SET search_path TO public');
 	}
+}
+
+/** Every table's rows in a loaded test schema, in insertion order (heap order, never updated). */
+async function sampleTables(session: Session, schema: string): Promise<SampleTable[]> {
+	const out: SampleTable[] = [];
+	for (const t of await describeTables(session, schema)) {
+		const name = '"' + t.name.replaceAll('"', '""') + '"';
+		out.push({ name: t.name, data: await runInSchema(session, schema, `SELECT * FROM ${name}`) });
+	}
+	return out;
 }
 
 function markdown(md: string): string {

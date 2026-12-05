@@ -12,6 +12,15 @@ export interface Prefs {
 	theme?: Theme;
 	/** The problem list's last query string (no `?`), restored when /problems opens bare. */
 	lastFilters?: string;
+	/** Workspace layout. Sizes are fractions (0–1) of the container, clamped on use. */
+	panes?: {
+		/** Left pane width. */
+		left?: number;
+		/** Editor height within the right pane. */
+		editor?: number;
+		/** Focus mode: left pane hidden. */
+		focus?: boolean;
+	};
 }
 
 export function readPrefs(): Prefs {

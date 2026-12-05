@@ -4,7 +4,7 @@
  */
 import type { ResultSet } from '../engine/session';
 
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -25,10 +25,26 @@ export interface ProblemMeta {
 	testCount: number;
 }
 
+export interface ColumnInfo {
+	name: string;
+	/** As Postgres prints it, e.g. `numeric(10,2)`. */
+	type: string;
+	/** Part of the primary key. */
+	pk?: true;
+	/** Foreign key target, `table.column`. */
+	ref?: string;
+}
+
 export interface TableInfo {
 	name: string;
-	/** Columns in declaration order; `type` as Postgres prints it, e.g. `numeric(10,2)`. */
-	columns: { name: string; type: string }[];
+	/** In declaration order. */
+	columns: ColumnInfo[];
+}
+
+/** One table's rows in the sample test (01), in insertion order. */
+export interface SampleTable {
+	name: string;
+	data: ResultSet;
 }
 
 export interface CompiledTest {
@@ -49,6 +65,8 @@ export interface CompiledProblem {
 	/** CREATE TABLE statements; shown in the left pane and loaded before each test. */
 	schemaSql: string;
 	tables: TableInfo[];
+	/** The sample test's input, per table, for the Description and Tables tabs. */
+	sampleTables: SampleTable[];
 	starter: string;
 	tests: CompiledTest[];
 	solution: string;
