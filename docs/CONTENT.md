@@ -121,6 +121,10 @@ apply; every test file states what it checks (`-- checks:`), which is shown when
 7. Not all tests produce the same expected output (a suite that can't tell answers apart).
 8. Minimum test count for the difficulty (§3).
 9. Expected output on every test is under 1,000 rows (keeps the JSON small and diffs readable).
+10. **Fast enough for the browser**: the reference and every alt run each test in under 1 s in
+    the build. The browser stops a query after 3 s, often on a slower machine, so a correct
+    approach near that limit would time out for users. Quadratic self-joins over a big generated
+    test are the usual cause: shrink the data, or drop that alt.
 
 Warnings (printed, not fatal): a test that kills no trap and isn't the sample (possibly
 redundant); fewer than 3 traps; statement doesn't mention ordering when `ordered: true`.

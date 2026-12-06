@@ -42,6 +42,12 @@ export type { Issue } from './source';
 
 /** Expected output must stay under this many rows (gate 9). */
 export const MAX_EXPECTED_ROWS = 1000;
+/**
+ * Gate 10: the reference and every alt must run each test this fast in the build. The browser
+ * stops a query after 3 s (DEADLINE_MS in engine/client.svelte.ts) on slower machines than this
+ * one, so a correct answer that is close to that limit here would time out for users.
+ */
+export const MAX_QUERY_MS = 1000;
 
 export interface BuildOptions {
 	problemsDir: string;
@@ -51,6 +57,8 @@ export interface BuildOptions {
 	domainsDir?: string;
 	/** Where to write `index.json` and `problems/<slug>.json`; null to only check. */
 	outDir: string | null;
+	/** Gate 10's limit per query, in ms. Defaults to MAX_QUERY_MS. */
+	maxQueryMs?: number;
 }
 
 export interface ProblemSummary {
@@ -98,7 +106,7 @@ export async function buildProblems(opts: BuildOptions): Promise<BuildReport> {
 	try {
 		for (const p of sources) {
 			const catches: ProblemSummary['catches'] = [];
-			const compiled = await buildOne(session, p, taxonomy, errors, warnings, catches);
+			const compiled = await buildOne(session, p, taxonomy, errors, warnings, catches, opts.maxQueryMs ?? MAX_QUERY_MS);
 			if (compiled) {
 				report.problems.push(compiled);
 				report.summaries.push({
@@ -137,10 +145,17 @@ async function buildOne(
 	taxonomy: Taxonomy,
 	errors: Issue[],
 	warnings: Issue[],
-	catches: ProblemSummary['catches']
+	catches: ProblemSummary['catches'],
+	maxQueryMs: number
 ): Promise<CompiledProblem | null> {
 	const before = errors.length;
 	const err = (file: string, message: string) => errors.push({ file, message });
+	const tooSlow = (file: string, test: string, ms: number) =>
+		err(
+			file,
+			`takes ${Math.round(ms)} ms on ${test}; keep every correct answer under ${maxQueryMs} ms, ` +
+				'because the browser stops a query after 3 s on slower machines (make the data smaller, or drop this approach)'
+		);
 	const warn = (file: string, message: string) => warnings.push({ file, message });
 	const opts: CompareOptions = {
 		ordered: p.fm.ordered,
@@ -183,7 +198,10 @@ async function buildOne(
 		const expected: ResultSet[] = [];
 		for (const [i, t] of p.tests.entries()) {
 			try {
+				const t0 = performance.now();
 				expected.push(await runInSchema(session, `t${i}`, p.solution.sql));
+				const ms = performance.now() - t0;
+				if (ms > maxQueryMs) tooSlow(p.solution.file, t.file, ms); // Gate 10
 			} catch (e) {
 				err(p.solution.file, `fails on ${t.file}: ${message(e)}`);
 			}
@@ -222,9 +240,15 @@ async function buildOne(
 		// Gate 4: every alternative solution passes every test.
 		for (const alt of p.alts) {
 			for (const [i, t] of p.tests.entries()) {
+				const t0 = performance.now();
 				const r = await grade(session, i, alt.sql, expected[i], opts);
+				const ms = performance.now() - t0;
 				if (!r.pass) {
 					err(alt.file, `fails ${t.file} ("${t.name}"): ${r.message}`);
+					break;
+				}
+				if (ms > maxQueryMs) {
+					tooSlow(alt.file, t.file, ms); // Gate 10
 					break;
 				}
 			}

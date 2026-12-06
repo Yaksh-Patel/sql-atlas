@@ -1,16 +1,14 @@
 # Status
 
-**Current chunk:** 10b, content batch 2: 15 Medium problems, ids 17–31 (0002 is the 16th).
-Read `docs/PLAN.md` → Chunks 10a/10b/10c and `docs/CONTENT.md`.
+**Current chunk:** 10c done (written, reviewed, committed, **not pushed**). The launch set is
+complete: 40 problems (14 Easy, 16 Medium, 10 Hard), every category covered, 10 domains. Next is
+chunk 11 (polish) once Yaksh has reviewed the content. Read `docs/PLAN.md` → Chunk 11.
 
-**Next step with Yaksh:** batch 10a (0004–0016) is **live** (pushed 2026-12-06, `b922bd7`).
-Batch 10b (0017–0031) was pushed (`c7a7c35`) but **its CI deploy failed**: the build unit test's
-`beforeAll` (builds all problems) hit Vitest's 10 s hook timeout on CI. Fixed locally (120 s
-timeout), committed, **not pushed**: push it to deploy 10b. He
-reviews both (10a live; 10b once pushed). Then 10c: 9 Hard, ids 32–40, must include
-recursive-ctes (the only category still uncovered) and give gaming and social more problems.
+**Next step with Yaksh:** 10a and 10b are **live** (the CI fix `7ace059` deployed green; the
+site shows 31 problems). Push 10c when he says so, then he reviews all three batches on the live
+site; fixes go in before chunk 11.
 
-**Where things stand (2026-12-06):** chunks 0–9b done, 10a live, 10b written (31 problems); every v1 page exists. **Live at
+**Where things stand (2026-12-06):** chunks 0–10c done (40 problems; 10a and 10b live, 10c local); every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, About, 404, the **problem list with filters**
@@ -22,8 +20,8 @@ transfer link) and (chunk 9) the **Hints / Solution / Submissions** tabs, the **
 page (rings, topic bars, recent submissions, back-up tools, typed reset), and (chunk 9b) the
 VS Code-style editor: find/replace, ⌘D, multiple cursors, box selection, format, Run selection,
 hover help, function snippets, click to insert, wrap, shortcuts sheet. `npm run build` =
-problems + site; CI builds, tests and deploys on `main`. `npm test` = 270 tests green;
-`npm run check` clean; `npm run test:e2e` = 150 Playwright tests green (system Chrome; CI runs
+problems + site; CI builds, tests and deploys on `main`. `npm test` = 271 tests green;
+`npm run check` clean; `npm run test:e2e` = 177 Playwright tests green (system Chrome; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
@@ -44,8 +42,8 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
-**Waiting on Yaksh:** the 10a and 10b content reviews (judgment calls under *Batch 10a* and
-*Batch 10b* below).
+**Waiting on Yaksh:** the go-ahead to push 10c, then the content review of all three batches
+(judgment calls under *Batch 10a*, *10b* and *10c* below).
 
 **CI lesson (2026-12-06):** CI runs on Linux, so e2e tests must not assume ⌘ labels or Mac key
 behaviour; check `navigator.platform` in the test as `pages.spec.ts` does. Read a failed run
@@ -95,14 +93,35 @@ marketing (`orders`, `clicks.visitor_id`). Judgment calls for Yaksh to check:
 - 0030: RANK positions (1, 2, 2, 4); `points_behind` NULL for position 1.
 - 0031: the lightest Medium (self-join + DISTINCT, ~9 lines). Could be re-tagged Easy.
 
-**Coverage after 10b** (problems per category, E/M/H): filtering 4/0/0 · aggregation 6/3/0 ·
-having 1/0/0 · joins 3/5/0 · self-joins 1/2/0 · anti-joins 1/0/0 · subqueries 1/1/0 · ctes
-0/3/1 · recursive-ctes 0/0/0 · window-functions 0/7/1 · ranking 0/3/0 · running-totals 0/2/0 ·
-lag-lead 0/2/0 · case-when 2/2/0 · nulls 5/0/0 · dates 2/7/1 · strings 1/0/0 · set-ops 1/0/0 ·
-pivoting 1/1/0 · dedup 3/2/0 · gaps-islands 0/0/1 · cohorts 0/1/0 · funnels 0/1/0 · percentiles
-0/1/0 · data-cleaning 1/0/0. Only **recursive-ctes** is uncovered (for 10c). Domains:
-e-commerce, product-analytics, hr, finance, streaming 4 each; logistics, healthcare, marketing
-3; gaming, social 1.
+**Batch 10c (2026-12-06):** 9 Hard problems, ids 32–40, by nine parallel writers (one problem
+and domain each), reviewed by me. 9–10 tests, 6 traps (all caught by hidden tests), 2 alts each.
+Domain additions: hr (no cycles; reports of leavers move), e-commerce (split order lines),
+finance (`opening_balance`, posting order), gaming (season boundaries, results), streaming
+(`plans`, play intervals), logistics (`trunk_links`, hubs 9–12), healthcare (`duration_min`).
+**New build gate 10** (CONTENT §4): the reference and every alt must run each test in under 1 s
+in the build, since the browser stops a query at 3 s. It caught a correct-but-quadratic
+`NOT EXISTS` alt in 0040 (15 s on the generated test), now removed. Judgment calls to check:
+- 0032: a manager = a current employee with a current direct report; `levels_below` counts from 1.
+- 0033: suggestions need ≥ 2 distinct followed people; top 3, ties → lower id; slug avoids a
+  real network's feature name.
+- 0034: season 2502; any non-win (loss, draw, left early) ends a streak; ties → earliest streak.
+- 0035: lift = together × delivered ÷ (with A × with B), 2 dp; top 5 by together, then lift.
+- 0036: sessions per day (not platform); a gap of exactly 30 min stays in the session; share
+  as a percentage.
+- 0037: posting order = posted_at then txn_id (backdated postings); 0.00 is not overdrawn.
+- 0038: half-open play intervals, ends before starts at the same second; over the limit only.
+- 0039: quickest by hours, then legs, then depot ids as numbers; hints are generous (they name
+  the `hours::numeric` cast the recursive CTE needs).
+- 0040: touching slots merge into one block; cancelled slots ignored.
+
+**Coverage, final launch set** (problems per category, E/M/H): filtering 4/0/0 · aggregation
+6/3/2 · having 1/0/0 · joins 3/5/0 · self-joins 1/2/3 · anti-joins 1/0/1 · subqueries 1/1/0 ·
+ctes 0/3/4 · recursive-ctes 0/0/2 · window-functions 0/7/6 · ranking 0/3/2 · running-totals
+0/2/2 · lag-lead 0/2/1 · case-when 2/2/0 · nulls 5/0/0 · dates 2/7/3 · strings 1/0/0 · set-ops
+1/0/0 · pivoting 1/1/0 · dedup 3/2/0 · gaps-islands 0/0/3 · cohorts 0/1/0 · funnels 0/1/0 ·
+percentiles 0/1/1 · data-cleaning 1/0/0. Domains: e-commerce, product-analytics, hr, finance,
+streaming 5 each; logistics, healthcare 4; marketing 3; gaming, social 2. Thin spots for
+post-launch batches: strings, set-ops, having, cohorts, funnels (one problem each).
 
 **Machine move:** Yaksh is leaving the current Mac in a few weeks. Everything needed to continue
 is in this repo; see README → *Continue on a new machine*. Nothing lives outside the repo yet

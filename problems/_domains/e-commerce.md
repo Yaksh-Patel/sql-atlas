@@ -26,3 +26,6 @@ and columns it needs.
 - `products.category`: `kitchen`, `lighting`, `textiles`, `stationery`, `garden`.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
 - Names are invented and varied; no real people or brands.
+- `order_items` normally has one line per product per order. A problem may allow the same
+  product on more than one line of an order (a quantity split over two lines); it then says so in
+  its statement and leaves the primary key off `order_items`.

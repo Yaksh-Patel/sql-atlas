@@ -1,0 +1,27 @@
+-- Counts every order, not only delivered ones.
+WITH baskets AS (
+    SELECT DISTINCT order_id, product_id
+    FROM order_items
+),
+total AS (
+    SELECT COUNT(*) AS delivered_orders FROM orders
+),
+product_orders AS (
+    SELECT product_id, COUNT(*) AS orders_with
+    FROM baskets
+    GROUP BY product_id
+),
+pairs AS (
+    SELECT a.product_id AS product_a, b.product_id AS product_b, COUNT(*) AS orders_together
+    FROM baskets a
+    JOIN baskets b ON b.order_id = a.order_id AND b.product_id > a.product_id
+    GROUP BY a.product_id, b.product_id
+)
+SELECT p.product_a, p.product_b, p.orders_together,
+       ROUND(p.orders_together * t.delivered_orders::numeric / (pa.orders_with * pb.orders_with), 2) AS lift
+FROM pairs p
+CROSS JOIN total t
+JOIN product_orders pa ON pa.product_id = p.product_a
+JOIN product_orders pb ON pb.product_id = p.product_b
+ORDER BY orders_together DESC, lift DESC, product_a, product_b
+LIMIT 5;

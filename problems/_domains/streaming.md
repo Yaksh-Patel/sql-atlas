@@ -12,6 +12,7 @@ conventions; a problem declares only the tables and columns it needs.
 | `titles` | one row per catalogue title | `title_id int PK`, `name text`, `genre text`, `release_year int`, `runtime_minutes int` |
 | `plays` | one row per playback started | `play_id bigint PK`, `viewer_id int`, `title_id int`, `device text`, `started_at timestamp`, `seconds_watched int` |
 | `ratings` | one row per viewer per rated title | `viewer_id int`, `title_id int`, `stars int`, `rated_at timestamp` |
+| `plans` | one row per subscription plan | `plan text PK`, `screen_limit int` |
 
 ## Conventions
 
@@ -30,3 +31,10 @@ conventions; a problem declares only the tables and columns it needs.
 - `plays.seconds_watched` is how long the playback ran, from 0 up to a few hours, or NULL when
   the app never reported it (it crashed or lost its connection). `plays.device` is never NULL.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
+- A viewer is an **account**, which a household may share across several screens. `plans` gives
+  each plan's `screen_limit`, the most plays an account may have running at once: `basic` 1,
+  `standard` 2, `premium` 4. An account is judged by its current `viewers.plan`.
+- A play with a known duration runs over the half-open interval
+  `[started_at, started_at + seconds_watched seconds)`: it is running at its start instant but no
+  longer at its end instant, so a play that ends at the exact moment another starts does not
+  overlap it. A play with `seconds_watched` 0 is never running; one with NULL has no known end.

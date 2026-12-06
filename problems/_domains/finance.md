@@ -10,7 +10,7 @@ needs.
 | Table | Grain | Key columns |
 |---|---|---|
 | `customers` | one row per customer | `customer_id int PK`, `full_name text`, `city text`, `joined_on date` |
-| `accounts` | one row per account | `account_id int PK`, `customer_id int`, `account_type text`, `opened_at timestamp`, `closed_at timestamp` |
+| `accounts` | one row per account | `account_id int PK`, `customer_id int`, `account_type text`, `opened_at timestamp`, `closed_at timestamp`, `opening_balance numeric(12,2)` |
 | `transactions` | one row per posted transaction | `txn_id bigint PK`, `account_id int`, `direction text`, `amount numeric(12,2)`, `posted_at timestamp`, `description text` |
 | `loans` | one row per loan | `loan_id int PK`, `customer_id int`, `principal numeric(12,2)`, `annual_rate numeric(5,2)`, `issued_on date`, `status text` |
 | `loan_status_changes` | one row per change of a loan's status | `change_id bigint PK`, `loan_id int`, `status text`, `changed_at timestamp` |
@@ -21,6 +21,11 @@ needs.
   loans from 301.
 - `accounts.account_type` is one of `current`, `savings`, `credit_card` (lower case).
   `accounts.closed_at` is NULL while the account is open.
+- `accounts.opening_balance` is the account's balance before its first row in `transactions`,
+  never negative. The balance after any transaction is the opening balance plus the credits and
+  minus the debits posted up to it, in posting order (`posted_at`, then `txn_id` for rows posted
+  at the same moment). `txn_id` otherwise follows posting order, except for late postings, which
+  get a later id but a backdated `posted_at`.
 - `transactions.direction` is `credit` (money into the account) or `debit` (money out of it).
   `amount` is always positive; the direction gives the sign.
 - `transactions.account_id` is NULL for a payment the bank received but hasn't matched to an

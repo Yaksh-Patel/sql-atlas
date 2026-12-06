@@ -112,6 +112,13 @@ describe('broken fixtures', () => {
 		]);
 	});
 
+	it('fail a correct answer that is too slow for the browser', async () => {
+		// A limit no query can meet stands in for a slow query, so the test doesn't depend on timing.
+		const slow = await buildProblems({ problemsDir: 'tools/fixtures/broken', outDir: null, maxQueryMs: -1 });
+		const msgs = messagesFor(slow, 'tools/fixtures/broken/0901-trap-passes/');
+		expect(msgs.some((m) => /^solution\.sql: takes \d+ ms on .*keep every correct answer under -1 ms/.test(m))).toBe(true);
+	});
+
 	it('fail an empty sample and tests that cannot tell answers apart', () => {
 		expect(messagesFor(report, 'tools/fixtures/broken/0904-identical-tests/')).toEqual([
 			'tests/01-sample.sql: the sample must have a non-empty expected output (or set sample_may_be_empty: true)',

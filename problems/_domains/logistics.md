@@ -12,6 +12,7 @@ tables and columns it needs.
 | `drivers` | one row per driver | `driver_id int PK`, `full_name text`, `hired_on date`, `home_depot_id int` |
 | `runs` | one row per delivery run (one driver, one van, one depot, one day) | `run_id int PK`, `driver_id int`, `depot_id int`, `run_date date`, `stops int`, `distance_km numeric(6,1)` |
 | `shipments` | one row per consignment | `shipment_id int PK`, `origin_depot_id int`, `service text`, `promised_date date`, `picked_up_at timestamp`, `delivered_at timestamp` |
+| `trunk_links` | one row per scheduled one-way trunk (depot-to-depot lorry) link | `from_depot_id int`, `to_depot_id int`, `hours numeric(4,1)`; PK (`from_depot_id`, `to_depot_id`) |
 
 ## Conventions
 
@@ -24,3 +25,8 @@ tables and columns it needs.
   `delivered_at`) are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
 - `delivered_at` is NULL while a shipment is still in transit.
 - Distances are in kilometres, 5.0 to 400.0. Names are invented; no real people or brands.
+- Trunk network: `trunk_links` are **one-way**; a link from A to B says nothing about B to A
+  (the return trunk, if any, is its own row, often with different hours). The network has loops.
+  `hours` is the scheduled driving time, 0.5 to 12.0, always positive. Besides depots 1 to 8, the
+  trunk network has sorting hubs 9 Kestrel Park, 10 Saltmarsh, 11 Brindle Gate, 12 Upper Fold;
+  hubs appear only in `trunk_links` (never as a run's or shipment's depot).

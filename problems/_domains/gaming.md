@@ -22,6 +22,9 @@ these tables and conventions; a problem declares only the tables and columns it 
   attempts from 1 (attempt ids are not in time order).
 - `season_id` is the year's last two digits followed by the season number: `2501` is the first
   season of 2025, `2503` the third. Seasons are quarterly and never overlap.
+- A season runs from `starts_at` (inclusive) to `ends_at` (exclusive); each season's `ends_at`
+  is the next season's `starts_at` (`2502` runs from `2025-04-01 00:00` to `2025-07-01 00:00`).
+  Matches have no season column: a match belongs to the season in which it started.
 - A player can have many attempts in a season, and any number of attempts with the same points.
   Abandoned runs are not logged, so `scores.points` is never NULL; it ranges from 0 to 250,000,
   higher is better.
@@ -29,6 +32,8 @@ these tables and conventions; a problem declares only the tables and columns it 
   `eu`, `na`, `latam`, `apac` (lower case).
 - `matches.mode`: `ranked`, `casual`, `custom`. `match_players.result`: `win`, `loss`, `draw`,
   `left_early` (lower snake case). `ended_at` is NULL while a match is still being played.
+- A match has at most one `win`. In a drawn match nobody wins: the players still in it get
+  `draw`. `left_early` can appear in any match, won or drawn.
 - `purchases.item_type`: `skin`, `emote`, `season_pass`, `booster`. Money is `numeric(8,2)` in
   one currency, from 0.99 to 49.99.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.

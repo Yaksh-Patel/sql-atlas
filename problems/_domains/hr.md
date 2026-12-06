@@ -20,6 +20,11 @@ these tables and conventions; a problem declares only the tables and columns it 
   changes and absences from 1.
 - `employees.manager_id` is another `employee_id`. It is NULL for the chief executive, and for
   the odd new hire whose manager hasn't been recorded yet.
+- Reporting lines have no cycles: following `manager_id` upwards always ends at someone whose
+  `manager_id` is NULL. Each such person is the top of a separate tree.
+- A leaver's row keeps the `manager_id` they had when they left (it can point at a current
+  employee or at another leaver). When someone leaves, their reports are moved to another
+  manager, so a current employee's `manager_id` is always a current employee, or NULL.
 - `employees.department_id` is NULL for a new hire still waiting to be placed.
 - `employees.left_on` is NULL while the person still works here; leavers keep their row.
 - `departments.name`: `Engineering`, `Design`, `Finance`, `People`, `Sales`, `Operations`.
