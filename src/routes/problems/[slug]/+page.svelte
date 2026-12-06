@@ -1685,7 +1685,9 @@
 	}
 	.actions .submit kbd {
 		border-color: color-mix(in srgb, var(--on-accent) 32%, transparent);
-		background: color-mix(in srgb, var(--on-accent) 14%, transparent);
+		/* Darken, never lighten: a white tint under white text fell to 4.1:1 in light mode (axe on
+		   CI, where the label is "Ctrl+Shift+Enter"; axe skips the Mac's ⌘⇧↵ symbols). */
+		background: rgba(0, 0, 0, 0.18);
 		color: var(--on-accent);
 	}
 	.run.busy,

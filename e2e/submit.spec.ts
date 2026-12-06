@@ -23,7 +23,10 @@ const sqlFiles = (dir: string) =>
 /** trap name → first failing test id, per problem folder (computed once per worker). */
 let matrix: Promise<Map<string, Map<string, string>>> | undefined;
 function firstFailures() {
-	matrix ??= buildProblems({ problemsDir: 'problems', outDir: null }).then(
+	// Gate 10 (speed) is off: under parallel browsers a busy CPU pushed a correct query past
+	// 1 s, the build dropped that problem, and its trap test crashed (CI, 2026-12-06). The real
+	// build enforces gate 10 in CI's "Compile problems" step.
+	matrix ??= buildProblems({ problemsDir: 'problems', outDir: null, maxQueryMs: Infinity }).then(
 		(report) =>
 			new Map(
 				report.summaries.map((s) => [s.folder, new Map(s.catches.map((c) => [c.trap, c.tests[0]]))])
@@ -70,7 +73,8 @@ for (const meta of pilots) {
 	});
 
 	test(`${meta.slug}: every trap fails at the test the build says it fails first`, async ({ page }) => {
-		const first = (await firstFailures()).get(folder)!;
+		const first = (await firstFailures()).get(folder);
+		if (!first) throw new Error(`the build dropped ${folder}; run npm run build:problems -- --check`);
 		await open(page, meta.slug);
 		for (const trap of sqlFiles(`problems/${folder}/traps`)) {
 			const at = p.tests.findIndex((t) => t.id === first.get(trap.name));

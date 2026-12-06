@@ -7,7 +7,9 @@ const messagesFor = (report: BuildReport, fileStart: string) =>
 describe('the problem set', () => {
 	let report: BuildReport;
 	beforeAll(async () => {
-		report = await buildProblems({ problemsDir: 'problems', outDir: null });
+		// Gate 10 (speed) is off here: CI's "Compile problems" step enforces it once, and timing
+		// inside a test run that shares the CPU with other test files only adds flakes.
+		report = await buildProblems({ problemsDir: 'problems', outDir: null, maxQueryMs: Infinity });
 	}, 120_000); // builds every problem: ~5 s on a Mac, longer on CI, and it grows with the set
 
 	it('pass every quality gate without warnings', () => {

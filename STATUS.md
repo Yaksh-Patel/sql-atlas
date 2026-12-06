@@ -76,6 +76,15 @@ behaviour; check `navigator.platform` in the test as `pages.spec.ts` does. Read 
 without `gh`: `api.github.com/repos/Yaksh-Patel/sql-atlas/actions/runs` → jobs → the check-run
 `annotations` endpoint (public; full logs need sign-in).
 
+**CI lesson 2 (2026-12-06):** chunk 11's first two pushes failed CI and never deployed. (1) axe
+checks the Submit button's shortcut label only on Linux ("Ctrl+Shift+Enter"; it skips the Mac's
+⌘⇧↵ symbols), so a 4.1:1 contrast passed locally; the label's tint now darkens (7:1 both themes).
+(2) The Submit e2e and the build unit test re-run the build, and gate 10 (1 s per query) tripped
+under a busy CPU, dropping problems: test re-builds now pass `maxQueryMs: Infinity`, and the real
+gate runs once in the "Compile problems" step. Reproduce CI-only flakes locally with
+`CI=1 … --workers 12`. GitHub shows at most 10 error annotations per step, so one failure with
+many soft assertions can hide the others.
+
 **Decided 2026-12-06 (Yaksh), option A:** the Solution tab keeps the reference block; an
 explanation quotes only the key line or two, never the whole query (CONTENT rule 8, `303b605`).
 
