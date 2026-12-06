@@ -6,6 +6,12 @@
 	import '#lib/styles/tokens.css';
 	import '#lib/styles/base.css';
 	import '#lib/styles/prose.css';
+	// The Latin files every first screen uses, preloaded so text doesn't reflow when they arrive
+	// (the statement's tables shifted by 0.09 CLS before). Vite gives them the same hashed URL as
+	// the @font-face rules above, so nothing downloads twice.
+	import displayFont from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+	import bodyFont from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url';
+	import monoFont from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -25,6 +31,9 @@
 
 <svelte:head>
 	<link rel="icon" type="image/svg+xml" href={favicon} />
+	{#each [bodyFont, displayFont, monoFont] as href (href)}
+		<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" {href} />
+	{/each}
 </svelte:head>
 
 <a class="skip" href="#main">Skip to content</a>

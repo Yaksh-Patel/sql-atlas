@@ -51,6 +51,13 @@ a {
 a:hover {
 	color: var(--accent-hover);
 }
+/* A plain link inside running text needs more than colour to stand out (WCAG 1.4.1). Links
+   with a class of their own (buttons, cards, nav, tags) keep their look. */
+:where(p, li, dd, td) a:not([class]) {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.18em;
+}
 
 img,
 svg {

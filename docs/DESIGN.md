@@ -22,7 +22,7 @@ Both repos are on GitHub, so this is available on any machine.
 | `--border-soft` | `#e8edf1` | `#1a2227` |
 | `--text` | `#0c1317` | `#e5ecef` |
 | `--text-muted` | `#56676f` | `#94a3ac` |
-| `--text-faint` | `#8798a2` | `#67787f` |
+| `--text-faint` | `#616d75` | `#75848b` |
 | `--accent` | `#00786a` | `#33d6bb` |
 | `--accent-hover` | `#005e53` | `#5ee2cb` |
 | `--accent-soft` | `#e0f2ef` | `#0d2b28` |

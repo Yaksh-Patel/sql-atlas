@@ -19,7 +19,7 @@
 	--border-soft: #e8edf1;
 	--text: #0c1317;
 	--text-muted: #56676f;
-	--text-faint: #8798a2;
+	--text-faint: #616d75; /* darker than the personal site's #8798a2: small text needs 4.5:1 (chunk 11) */
 
 	--accent: #00786a;
 	--accent-hover: #005e53;
@@ -36,6 +36,8 @@
 	--mark-hov-fg: #ffffff;
 	--code-bg: #f1f4f6;
 	--selection: rgba(0, 120, 106, 0.16);
+	/* The editor's current line: lighter than --code-bg, so syntax colours keep 4.5:1 on it. */
+	--active-line: rgba(255, 255, 255, 0.7);
 
 	--font-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
 	--font-body: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
@@ -100,7 +102,7 @@
 	--border-soft: #1a2227;
 	--text: #e5ecef;
 	--text-muted: #94a3ac;
-	--text-faint: #67787f;
+	--text-faint: #75848b; /* lighter than the personal site's #67787f, for 4.5:1 */
 
 	--accent: #33d6bb;
 	--accent-hover: #5ee2cb;
@@ -117,6 +119,7 @@
 	--mark-hov-fg: #06120f;
 	--code-bg: #131a1f;
 	--selection: rgba(51, 214, 187, 0.22);
+	--active-line: rgba(0, 0, 0, 0.3); /* darker than --code-bg in dark mode, for the same reason */
 
 	/* ---- SQL Atlas ---- */
 	--on-accent: #05110f;

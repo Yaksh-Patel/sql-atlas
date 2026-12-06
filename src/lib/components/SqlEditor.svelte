@@ -217,7 +217,7 @@
 			paddingLeft: '8px'
 		},
 		'.cm-lineNumbers .cm-gutterElement': { minWidth: '28px', padding: '0 6px 0 0' },
-		'.cm-activeLine': { backgroundColor: 'var(--mesh)' },
+		'.cm-activeLine': { backgroundColor: 'var(--active-line)' },
 		'.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--text-muted)' },
 		'.cm-errorLine': {
 			backgroundColor: 'var(--fail-soft)',

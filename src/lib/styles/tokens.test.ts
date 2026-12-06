@@ -61,6 +61,12 @@ const pairs: [string, string, number][] = [
 	['--text', '--surface', 7],
 	['--text-muted', '--surface', 4.5],
 	['--text-muted', '--bg', 4.5],
+	// Faint text is still text (legends, empty states, idle tabs): AA for small text, on every
+	// background it sits on. The personal site's lighter value failed this (chunk 11).
+	['--text-faint', '--surface', 4.5],
+	['--text-faint', '--bg', 4.5],
+	['--text-faint', '--bg-alt', 4.5],
+	['--text-faint', '--code-bg', 4.5],
 	['--accent', '--surface', 4.5],
 	['--accent', '--bg', 4.5],
 	['--on-accent', '--accent', 4.5],
@@ -89,6 +95,19 @@ describe('theme tokens meet WCAG AA', () => {
 				const back = colour(theme, bg);
 				const ratio = contrast(colour(theme, fg, back), back);
 				expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(min);
+			});
+		}
+	}
+});
+
+describe("syntax colours stay readable on the editor's current line", () => {
+	// --active-line is translucent and sits on --code-bg (not --surface) inside the editor.
+	for (const [name, theme] of themes) {
+		for (const k of ['keyword', 'string', 'number', 'function', 'operator', 'punct', 'comment']) {
+			it(`${name}: --syn-${k} on the current line ≥ 4.5`, () => {
+				const line = colour(theme, '--active-line', colour(theme, '--code-bg'));
+				const ratio = contrast(colour(theme, `--syn-${k}`, line), line);
+				expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
 			});
 		}
 	}
