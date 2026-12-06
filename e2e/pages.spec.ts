@@ -24,7 +24,9 @@ async function open(page: Page, slug: string) {
 async function type(page: Page, sql: string) {
 	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
-	await page.keyboard.insertText(sql);
+	// Firefox's driver rejects insertText(''), so an empty editor is a Backspace over the selection.
+	if (sql) await page.keyboard.insertText(sql);
+	else await page.keyboard.press('Backspace');
 }
 async function submit(page: Page, sql: string, verdict: string) {
 	await type(page, sql);

@@ -20,7 +20,9 @@ async function waitReady(page: Page) {
 async function type(page: Page, sql: string) {
 	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
-	await page.keyboard.insertText(sql);
+	// Firefox's driver rejects insertText(''), so an empty editor is a Backspace over the selection.
+	if (sql) await page.keyboard.insertText(sql);
+	else await page.keyboard.press('Backspace');
 }
 const text = (page: Page) =>
 	page.locator('.cm-content').evaluate((el) =>
@@ -61,6 +63,8 @@ test('find and replace inside the editor, with Escape to close', async ({ page }
 	await find.fill('a');
 	await page.locator('.cm-search input[name=word]').check(); // whole word
 	await expect(page.locator('.cm-searchMatch')).toHaveCount(3);
+	// Safari doesn't focus a checkbox you click, so Escape would go to the page: back to the field.
+	await find.focus();
 	await page.keyboard.press('Escape');
 	await expect(page.locator('.cm-search')).toHaveCount(0);
 

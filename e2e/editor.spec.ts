@@ -29,7 +29,9 @@ async function waitReady(page: Page) {
 async function type(page: Page, sql: string) {
 	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
-	await page.keyboard.insertText(sql);
+	// Firefox's driver rejects insertText(''), so an empty editor is a Backspace over the selection.
+	if (sql) await page.keyboard.insertText(sql);
+	else await page.keyboard.press('Backspace');
 }
 
 const output = (page: Page) => page.locator('.out');
@@ -165,6 +167,9 @@ test('moving to the next problem loads its tables into the engine', async ({ pag
 });
 
 test('the clean data directory is cached, and the next visit boots from it', async ({ page }) => {
+	// Playwright's WebKit empties Cache Storage on every reload (a 5-byte entry is gone too), which
+	// real Safari doesn't do, so this can only be checked in Chrome and Firefox.
+	test.skip(test.info().project.name === 'webkit', "Playwright's WebKit doesn't keep Cache Storage across reloads");
 	await open(page);
 	await waitReady(page);
 	await expect(page.locator('[data-engine]')).toHaveAttribute('data-boot', 'initdb');

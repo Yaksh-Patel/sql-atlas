@@ -120,7 +120,9 @@
 				/>
 			{/if}
 			{@render header?.()}
-			<ul class="options">
+			<!-- Firefox puts scrollable boxes in the Tab order; every option here is focusable already,
+			     so the list itself would only be a dead stop between the trigger and the first box. -->
+			<ul class="options" tabindex="-1">
 				{#each shown as o (o.slug)}
 					{@const checked = selected.includes(o.slug)}
 					<li>

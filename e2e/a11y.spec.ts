@@ -8,6 +8,10 @@ import { expect, test, type Page } from '@playwright/test';
 import type { CompiledProblem, ProblemIndex } from '../src/lib/problems/types';
 
 test.describe.configure({ timeout: 120_000 });
+// WebKit on macOS, like Safari, moves Tab only between text fields unless the system's "Keyboard
+// navigation" setting is on (Option+Tab reaches the rest), and Playwright can't turn it on. Tests
+// that walk the page with Tab skip WebKit; Firefox gets the equivalent pref (playwright.config.ts).
+const tabSkipsControls = () => test.info().project.name === 'webkit';
 // Rows and panels fade in; axe would read colours mid-fade. Reduced motion makes every
 // transition instant (src/lib/motion.ts and base.css), so each scan sees the settled page.
 test.use({ reducedMotion: 'reduce' });
@@ -54,7 +58,9 @@ async function openProblem(page: Page, slug: string) {
 async function type(page: Page, sql: string) {
 	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
-	await page.keyboard.insertText(sql);
+	// Firefox's driver rejects insertText(''), so an empty editor is a Backspace over the selection.
+	if (sql) await page.keyboard.insertText(sql);
+	else await page.keyboard.press('Backspace');
 }
 async function submit(page: Page, sql: string, verdict: string) {
 	const panel = page.locator('[data-submission]');
@@ -97,6 +103,9 @@ async function seedProgress(page: Page) {
 
 for (const theme of THEMES) {
 	test.describe(`axe, ${theme} theme`, () => {
+		// axe reads the DOM and computed styles, which don't differ between engines here, and
+		// Playwright's Firefox crashes after several axe runs in one tab. Chrome is enough.
+		test.skip(({ browserName }) => browserName !== 'chromium', 'axe runs in Chrome only');
 		test.beforeEach(({ page }) => useTheme(page, theme));
 
 		test('home, about, 404 and progress, empty and with activity', async ({ page }) => {
@@ -209,6 +218,7 @@ for (const theme of THEMES) {
 // ---- Keyboard ----
 
 test('the skip link is the first stop and moves focus to the main content', async ({ page }) => {
+	test.skip(tabSkipsControls(), 'Tab skips buttons and links in WebKit on macOS');
 	await page.goto('problems/');
 	await expect(page.locator('section[data-ready]')).toBeVisible();
 	await page.keyboard.press('Tab');
@@ -223,6 +233,7 @@ test('the skip link is the first stop and moves focus to the main content', asyn
 });
 
 test('every focusable element shows a visible focus indicator, in both themes', async ({ page }) => {
+	test.skip(tabSkipsControls(), 'Tab skips buttons and links in WebKit on macOS');
 	test.setTimeout(180_000);
 	for (const theme of THEMES) {
 		await page.goto('');
@@ -378,6 +389,7 @@ test('a Submit verdict is announced once, briefly', async ({ page }) => {
 });
 
 test('filter popovers open, close on Escape and give focus back', async ({ page }) => {
+	test.skip(tabSkipsControls(), 'Tab skips buttons and links in WebKit on macOS');
 	await page.goto('problems/');
 	await expect(page.locator('section[data-ready]')).toBeVisible();
 	const trigger = page.getByRole('button', { name: /^Domain/ });
@@ -405,6 +417,7 @@ test('filter popovers open, close on Escape and give focus back', async ({ page 
 });
 
 test('buttons that disappear when pressed hand focus on, never to the page', async ({ page }) => {
+	test.skip(tabSkipsControls(), 'Tab skips buttons and links in WebKit on macOS');
 	// Hints: the revealed hint takes focus; the next button is one Tab away.
 	await page.goto(`problems/${withHints.slug}/`);
 	await expect(page.locator('.cm-content')).toBeVisible();

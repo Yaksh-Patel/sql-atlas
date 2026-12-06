@@ -22,7 +22,8 @@
 		"build:seo": "tsx tools/build-seo.ts",
 		"test:unit": "vitest",
 		"test": "vitest --run",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"test:e2e:browsers": "E2E_BROWSERS=all playwright test --project=firefox --project=webkit"
 	},
 	"dependencies": {
 		"@codemirror/autocomplete": "^6.20.4",

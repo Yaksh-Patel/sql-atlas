@@ -219,6 +219,7 @@ class Engine {
 			} catch (e) {
 				// A bad cached data directory must not brick the site: forget it and run initdb.
 				if (!cached) throw e;
+				console.warn('SQL Atlas: the cached engine data could not be used; starting fresh.', e);
 				this.dataDir = null;
 				void deleteCachedDataDirs();
 				init = await this.spawn(assets, null);

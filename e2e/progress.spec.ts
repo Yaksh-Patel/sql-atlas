@@ -20,7 +20,9 @@ async function open(page: Page, slug: string) {
 async function type(page: Page, sql: string) {
 	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
-	await page.keyboard.insertText(sql);
+	// Firefox's driver rejects insertText(''), so an empty editor is a Backspace over the selection.
+	if (sql) await page.keyboard.insertText(sql);
+	else await page.keyboard.press('Backspace');
 }
 
 async function solve(page: Page, slug: string) {
@@ -137,6 +139,8 @@ test('export, clear storage, import: progress and drafts come back', async ({ pa
 
 test('a file that is not ours is refused with a message', async ({ page }) => {
 	await page.goto('progress/');
+	// A file picked before hydration has no handler yet (Safari hydrates slowest).
+	await expect(page.locator('article[data-ready]')).toBeVisible();
 	await page.locator('input[type="file"]').setInputFiles({
 		name: 'other.json',
 		mimeType: 'application/json',

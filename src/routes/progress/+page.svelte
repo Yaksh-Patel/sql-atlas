@@ -166,7 +166,7 @@
 	noindex
 />
 
-<article class="wrap wrap--read prog">
+<article class="wrap wrap--read prog" data-ready={mounted || undefined}>
 	<span class="kicker">Progress</span>
 	<h1>Your progress</h1>
 	<p class="lede">

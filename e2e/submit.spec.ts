@@ -46,7 +46,9 @@ async function submit(page: Page, sql: string) {
 	const before = (await panel.count()) ? Number(await panel.getAttribute('data-submission')) : 0;
 	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+a');
-	await page.keyboard.insertText(sql);
+	// Firefox's driver rejects insertText(''), so an empty editor is a Backspace over the selection.
+	if (sql) await page.keyboard.insertText(sql);
+	else await page.keyboard.press('Backspace');
 	await page.keyboard.press('ControlOrMeta+Shift+Enter');
 	const verdict = page.locator(`[data-submission="${before + 1}"] [data-verdict]`);
 	await expect(verdict).toBeVisible({ timeout: 20_000 });

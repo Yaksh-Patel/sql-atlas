@@ -238,7 +238,7 @@ interface ProgressStore {
   (progress + drafts, no history; ~0.5 KB for one problem). Opening a link drops the hash at once
   and asks before importing. The leading `1` is the link format. Chunk 13 forwards to this URL.
 - **Durability**: `navigator.storage.persist()` is called when a problem becomes solved (unless
-  already persisted). Chrome decides silently; Firefox shows a permission prompt. Safari can delete script-written storage for a site not visited in 7 days (installed
+  already persisted), except in Firefox, where it would show a permission prompt with no context (dropped in chunk 11). Chrome decides silently. Safari can delete script-written storage for a site not visited in 7 days (installed
   home-screen web apps are exempt), which is why export/import and the transfer link exist.
 - **ProblemProgress**: `{ status: 'attempted'|'solved', firstSolvedAt?, lastAttemptAt,
   runs, submits, bestCode? }`.

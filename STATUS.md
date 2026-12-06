@@ -1,11 +1,30 @@
 # Status
 
-**Current chunk:** 11, polish. Done and pushed 2026-12-06: Lighthouse (desktop) 97–100 in every
-category on every page, list LCP 1.1 s on throttled 4G, CLS 0; contrast fixes; axe-clean in
-every state in both themes; keyboard pass; screen-reader announcements; SEO (canonical, Open
-Graph, Twitter card, per-problem OG images, sitemap); reduced motion verified. **Left in chunk
-11:** desktop Safari and Firefox (e2e + engine memory). Waiting on Yaksh: download Playwright's
-Firefox/WebKit (a few hundred MB) and run the suite, or he checks by hand. Then his final look.
+**Current chunk:** 11, polish. Done 2026-12-06: Lighthouse (desktop) 97–100 in every category
+on every page, list LCP 1.1 s on throttled 4G, CLS 0; contrast fixes; axe-clean in every state in
+both themes; keyboard pass; screen-reader announcements; SEO (canonical, Open Graph, Twitter
+card, per-problem OG images, sitemap); reduced motion verified; **Firefox and Safari (WebKit)
+e2e**. Only Yaksh's final look is left.
+
+**Firefox / Safari (2026-12-06):** `npm run test:e2e:browsers` (Playwright's Firefox + WebKit,
+local only; CI stays Chrome-only): 369 passed, 17 skipped by design. Chrome: 193 passed. What
+it found and fixed:
+- Firefox puts scrollable boxes in the Tab order, so the filter popover's option list was a
+  dead Tab stop before the first checkbox → `tabindex="-1"` on the list (`MultiSelect.svelte`).
+- Firefox would show a permission prompt for `navigator.storage.persist()` on the first solve →
+  skipped in Firefox (`progress/index.ts`); Chrome still asks silently.
+- Safari hydrates slowest: a test picked an import file before the handler existed → the
+  progress page now sets `data-ready` once mounted, and the test waits for it.
+- Firefox's driver rejects `insertText('')`: e2e helpers press Backspace to empty the editor.
+- A cached engine data dir that can't be used now logs a console warning before starting fresh.
+Skipped by design: in WebKit on macOS, Tab skips buttons and links (system keyboard-navigation
+setting), so the four Tab-walk tests skip there; Playwright's WebKit empties Cache Storage on
+reload, so the engine-cache test skips there; axe runs in Chrome only. **Known, accepted:** on a
+first Safari visit the preloaded fonts download twice (~110 KB extra; WebKit doesn't match the
+preload to the `@font-face` request); kept because the preload is what keeps CLS at 0.
+**Not measured:** engine memory in Safari/Firefox (Playwright exposes no per-tab memory outside
+Chromium); Yaksh can glance at Activity Monitor / `about:processes` on a real visit (~400 MB in
+Chrome).
 
 **Next step with Yaksh:** all 40 problems are live; he reviews the content on the live site.
 Content expansion (10d onwards) is planned in PLAN → Backlog. Then chunk 12 (launch).
@@ -17,7 +36,7 @@ colours are slightly darker (`--easy #117036`, `--medium #8c5600`, `--hard #b32f
 4.5:1 on hovered rows; plain links inside sentences are underlined; the editor shows a 1 px
 accent frame when focused.
 
-**Where things stand (2026-12-06):** chunks 0–10c done and live (40 problems); chunk 11 mostly done; every v1 page exists. **Live at
+**Where things stand (2026-12-06):** chunks 0–10c done and live (40 problems); chunk 11 done bar Yaksh's final look; every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, About, 404, the **problem list with filters**
@@ -30,7 +49,7 @@ page (rings, topic bars, recent submissions, back-up tools, typed reset), and (c
 VS Code-style editor: find/replace, ⌘D, multiple cursors, box selection, format, Run selection,
 hover help, function snippets, click to insert, wrap, shortcuts sheet. `npm run build` =
 problems + site; CI builds, tests and deploys on `main`. `npm test` = 332 tests green;
-`npm run check` clean; `npm run test:e2e` = 193 Playwright tests green (system Chrome; CI runs
+`npm run check` clean; `npm run test:e2e` = 193 Playwright tests green (system Chrome; `npm run test:e2e:browsers` adds Firefox + WebKit locally; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
@@ -38,9 +57,7 @@ in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has
 
 **Decided 2026-12-05 (Yaksh): desktop only for now** (window ≥ 1024 px; phones get a notice).
 
-**Risks carried forward:** Firefox shows a permission prompt for `navigator.storage.persist()`
-on the first solve (Chrome decides silently); check it in chunk 11 and drop the call on Firefox if
-it feels intrusive. Engine memory ~400 MB per tab (desktop Safari/Firefox check, chunk 11);
+**Risks carried forward:** engine memory ~400 MB per tab in Chrome (not measurable in Safari/Firefox from Playwright);
 engine download ≈ 5.3 MB gzipped from Pages on a first visit (now loaded on page open with a
 progress chip; the data dir is cached, the engine files rely on the HTTP cache, `max-age=600`).
 
@@ -51,7 +68,7 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
-**Waiting on Yaksh:** the Safari/Firefox decision (above), and the content review of all three
+**Waiting on Yaksh:** his final look (chunk 11), and the content review of all three
 batches (judgment calls under *Batch 10a*, *10b* and *10c* below).
 
 **CI lesson (2026-12-06):** CI runs on Linux, so e2e tests must not assume ⌘ labels or Mac key
