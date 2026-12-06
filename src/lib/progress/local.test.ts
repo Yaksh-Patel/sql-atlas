@@ -269,7 +269,8 @@ describe('custom tests', () => {
 
 	it('refuses text too long to read back, and a full storage', () => {
 		const { store, storage } = setup();
-		expect(store.saveCustomTest('a', { name: T, input: 'x'.repeat(64 * 1024 + 1) })).toBe(false);
+		expect(store.saveCustomTest('a', { name: T, input: 'x'.repeat(512 * 1024) })).toBe(true);
+		expect(store.saveCustomTest('a', { name: T, input: 'x'.repeat(512 * 1024 + 1) })).toBe(false);
 		store.customTests('a'); // binds the store to this storage before it fills up
 		storage.setItem = () => {
 			throw new DOMException('full', 'QuotaExceededError');

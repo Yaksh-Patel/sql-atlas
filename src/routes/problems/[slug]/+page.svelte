@@ -19,7 +19,7 @@
 		type TestState
 	} from '#lib/verdict.js';
 	import { engine, type RunOutcome } from '#lib/engine/client.svelte.js';
-	import { CUSTOM_TEST_NAME, exampleInput } from '#lib/custom-test.js';
+	import { CUSTOM_TEST_NAME, exampleInput, testInput } from '#lib/custom-test.js';
 	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
 	import SchemaCard from '#lib/components/SchemaCard.svelte';
@@ -523,6 +523,23 @@
 		await tick();
 		document.querySelector<HTMLElement>('[data-custom-create]')?.focus();
 	}
+	/**
+	 * From a failed Submit: one of the problem's tests becomes the custom test (replacing any),
+	 * Run points at it, and its tab opens so the rows can be changed.
+	 */
+	async function copyToCustom(test: number) {
+		const t = p.tests[test];
+		clearTimeout(customTimer);
+		pendingCustom = null;
+		customInput = testInput(t.setupSql, test + 1, t.name);
+		customError = null;
+		customSaveFailed = !progress.saveCustomTest(m.slug, { name: CUSTOM_TEST_NAME, input: customInput });
+		runOn = 'custom';
+		resultsTab = 'custom';
+		await tick();
+		customEditor?.focus();
+	}
+
 	/** From the Custom test tab (or Mod-Enter in its editor): Run on it, now and from now on. */
 	function runOnCustom() {
 		runOn = 'custom';
@@ -1283,6 +1300,8 @@
 										nextHref={data.next ? problemHref(data.next.slug) : null}
 										listHref={`${resolve('/problems')}/`}
 										onruntest={runOnTest}
+										oncopytest={copyToCustom}
+										customExists={customInput !== null}
 									/>
 								{/if}
 							</div>

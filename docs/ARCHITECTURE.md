@@ -231,7 +231,8 @@ interface ProgressStore {
   namespaced and versioned: `sql-atlas:v1:progress` (statuses, timestamps, counters),
   `sql-atlas:v1:draft:<slug>` (one key per draft so typing doesn't rewrite the whole blob),
   `sql-atlas:v1:subs:<slug>` (last 20 submissions), `sql-atlas:v1:custom:<slug>` (custom tests,
-  `[{ name, input, savedAt }]`, at most 10; the page uses one, named "Custom test"),
+  `[{ name, input, savedAt }]`, at most 10, each at most 512 KB so a copied generated test fits;
+  the page uses one, named "Custom test"),
   `sql-atlas:v1:prefs` (theme, pane sizes, font size, last filters).
 - **As built (chunk 8)**: interface `src/lib/progress/types.ts`; pages import the one store from
   `src/lib/progress/index.ts` = `createLocalStore` (`local.ts`). Pure rules (cleaning untrusted

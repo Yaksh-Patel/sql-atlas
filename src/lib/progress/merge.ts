@@ -13,6 +13,11 @@ export const CUSTOM_TESTS_KEPT = 10;
 const MAX_TEST_NAME = 80;
 /** Longer code is not stored (a draft this size is not a real answer, and quota is shared). */
 export const MAX_CODE = 64 * 1024;
+/**
+ * Longest custom test input kept: room for a copy of the biggest generated test. Equal to
+ * MAX_INPUT in custom-test.ts (a unit test checks; this module stays free of page code).
+ */
+export const MAX_TEST_INPUT = 512 * 1024;
 
 /** Migrations[n] turns a version-n object into version n+1. None yet: v1 is the first. */
 export type Migration = (o: Record<string, unknown>) => Record<string, unknown>;
@@ -97,7 +102,8 @@ export function cleanSubmissions(v: unknown): { list: Submission[]; lossy: boole
 }
 
 export function cleanCustomTest(v: unknown): CustomTest | undefined {
-	if (!isObj(v) || typeof v.name !== 'string' || !isCode(v.input) || !isTime(v.savedAt)) return undefined;
+	if (!isObj(v) || typeof v.name !== 'string' || typeof v.input !== 'string' || !isTime(v.savedAt)) return undefined;
+	if (v.input.length > MAX_TEST_INPUT) return undefined;
 	const name = v.name.trim();
 	if (!name || name.length > MAX_TEST_NAME) return undefined;
 	return { name, input: v.input, savedAt: v.savedAt };

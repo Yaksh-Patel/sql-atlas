@@ -15,7 +15,9 @@
 		tableTypes,
 		nextHref,
 		listHref,
-		onruntest
+		onruntest,
+		oncopytest,
+		customExists = false
 	}: {
 		verdict: SubmitVerdict;
 		tests: CompiledTest[];
@@ -27,7 +29,25 @@
 		listHref: string;
 		/** Points Run at a test's data (shown for a failure past the example). */
 		onruntest?: (test: number) => void;
+		/** Copies a test's rows into the custom test (any failing test, the example too). */
+		oncopytest?: (test: number) => void;
+		/** A custom test exists, so copying replaces it (two clicks). */
+		customExists?: boolean;
 	} = $props();
+
+	let confirmCopy = $state(false);
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
+	function copy(test: number) {
+		if (customExists && !confirmCopy) {
+			confirmCopy = true;
+			clearTimeout(copyTimer);
+			copyTimer = setTimeout(() => (confirmCopy = false), 4000);
+			return;
+		}
+		clearTimeout(copyTimer);
+		confirmCopy = false;
+		oncopytest?.(test);
+	}
 
 	const fmtMs = (ms: number) => (ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en'));
 	const failed = $derived('test' in verdict ? tests[verdict.test] : null);
@@ -48,13 +68,37 @@
 			· <span class="name">{failed.name}</span>
 		</p>
 		<p class="checks"><b>What it checks:</b> {failed.checks}</p>
-		{#if onruntest && verdict.test > 0}
-			<p class="try">
-				<button type="button" class="btn btn--sm" data-run-test onclick={() => onruntest(verdict.test)}
-					>Run on this test</button
-				>
-				<span>Run then uses test {verdict.test + 1}'s data, so you can change your query and see what moves.</span>
-			</p>
+		{#if (onruntest && verdict.test > 0) || oncopytest}
+			{@const n = verdict.test}
+			<div class="try" data-try>
+				<div class="try-buttons">
+					{#if onruntest && n > 0}
+						<button type="button" class="btn btn--sm" data-run-test onclick={() => onruntest(n)}
+							>Run on this test</button
+						>
+					{/if}
+					{#if oncopytest}
+						<button
+							type="button"
+							class="btn btn--sm"
+							class:confirm={confirmCopy}
+							data-copy-test
+							onclick={() => copy(n)}
+							>{confirmCopy ? 'Click again to replace your custom test' : 'Copy to custom test'}</button
+						>
+					{/if}
+				</div>
+				<span>
+					{#if n > 0 && onruntest}
+						<b>Run on this test</b> to change your query and see what moves.
+					{:else}
+						Run already uses the example.
+					{/if}
+					{#if oncopytest}
+						<b>Copy to custom test</b> to change its rows too.
+					{/if}
+				</span>
+			</div>
 		{/if}
 	{/if}
 {/snippet}
@@ -306,6 +350,19 @@
 		margin-top: 4px;
 		font-size: 0.82rem;
 		color: var(--text-muted);
+	}
+	.try-buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.try b {
+		font-weight: 600;
+		color: var(--text);
+	}
+	.try .confirm {
+		border-color: var(--fail);
+		color: var(--fail);
 	}
 	.reason {
 		padding: 8px 12px;

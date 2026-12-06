@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_INPUT, checkTestInput, exampleInput } from './custom-test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { MAX_TEST_INPUT } from './progress/merge';
+import { MAX_INPUT, checkTestInput, exampleInput, testInput } from './custom-test';
 
 const TABLES = ['orders', 'customers'];
 const ok = (src: string) => checkTestInput(src, TABLES);
@@ -78,7 +80,8 @@ describe('checkTestInput: rejected', () => {
 
 	it('a missing semicolon between statements, and input that is too long', () => {
 		expect(fail('INSERT INTO orders VALUES (1)\nINSERT INTO orders VALUES (2)')).toMatchObject({ line: 2 });
-		expect(fail('-'.repeat(MAX_INPUT + 1)).message).toMatch(/at most 64 KB/);
+		expect(fail('-'.repeat(MAX_INPUT + 1)).message).toMatch(/at most 512 KB/);
+		expect(MAX_INPUT).toBe(MAX_TEST_INPUT);
 	});
 });
 
@@ -96,5 +99,31 @@ describe('exampleInput', () => {
 		expect(text).toContain("INSERT INTO orders VALUES\n    (1, 'x');");
 		expect(text).toContain('-- INSERT INTO refunds (refund_id, order_id) VALUES');
 		expect(checkTestInput(text, ['orders', 'refunds'])).toEqual({ ok: true, rows: 1 });
+	});
+});
+
+describe('testInput (Copy to custom test)', () => {
+	it('names the test it came from and drops the header', () => {
+		const text = testInput("-- name: Ties\n-- checks: Ties at second place.\nINSERT INTO orders VALUES (1);", 3, 'Ties');
+		expect(text).toBe('-- Copied from test 3 (Ties). Change these rows, then Run.\n\nINSERT INTO orders VALUES (1);\n');
+	});
+
+	// Every test of every problem must copy into a custom test that the checker accepts, the
+	// large generated ones included (needs `npm run build:problems`, which CI runs first).
+	it('accepts a copy of every compiled test, quickly', () => {
+		const dir = 'static/data/problems';
+		let n = 0;
+		const t0 = performance.now();
+		for (const f of readdirSync(dir)) {
+			const p = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
+			const tables = p.tables.map((t: { name: string }) => t.name);
+			p.tests.forEach((t: { setupSql: string; name: string }, i: number) => {
+				const r = checkTestInput(testInput(t.setupSql, i + 1, t.name), tables);
+				expect(r, `${f} test ${i + 1}`).toMatchObject({ ok: true });
+				n++;
+			});
+		}
+		expect(n).toBeGreaterThan(300);
+		expect(performance.now() - t0).toBeLessThan(5000);
 	});
 });

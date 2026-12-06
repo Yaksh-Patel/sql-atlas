@@ -23,7 +23,7 @@ import {
 	cleanDraft,
 	cleanSubmissions,
 	CUSTOM_TESTS_KEPT,
-	MAX_CODE,
+	MAX_TEST_INPUT,
 	isSlug,
 	mergeSnapshot,
 	readProgressFile,
@@ -269,7 +269,7 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 		customTests: (slug) => readCustom(slug),
 		saveCustomTest(slug, { name, input }) {
 			// Longer text would be dropped as damaged when read back.
-			if (input.length > MAX_CODE || !name.trim()) return false;
+			if (input.length > MAX_TEST_INPUT || !name.trim()) return false;
 			const list = readCustom(slug);
 			const test: CustomTest = { name, input, savedAt: now() };
 			const i = list.findIndex((t) => t.name === name);

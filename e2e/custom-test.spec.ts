@@ -16,8 +16,8 @@ const customEditor = (page: Page) => page.locator('[data-custom-editor] .cm-cont
 const output = (page: Page) => page.locator('#rpanel-output');
 const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true });
 
-async function open(page: Page) {
-	await page.goto(`problems/${SLUG}/`);
+async function open(page: Page, slug = SLUG) {
+	await page.goto(`problems/${slug}/`);
 	await expect(main(page)).toBeVisible();
 	await expect(page.locator('[data-engine]')).toHaveAttribute('data-engine', 'ready', {
 		timeout: ENGINE_READY_MS
@@ -35,7 +35,7 @@ async function fill(page: Page, editor: ReturnType<typeof main>, text: string) {
 async function createCustom(page: Page) {
 	await tab(page, 'Custom test').click();
 	await page.locator('[data-custom-create]').click();
-	await expect(customEditor(page)).toContainText('INSERT INTO orders VALUES');
+	await expect(customEditor(page)).toContainText('INSERT INTO');
 }
 
 /** Runs on the custom test from its tab and waits for the new output. */
@@ -43,6 +43,16 @@ async function runOnCustom(page: Page) {
 	const before = await page.locator('[data-announce]').textContent();
 	await page.locator('[data-custom-run]').click();
 	await expect(page.locator('[data-announce]')).not.toHaveText(before ?? '', { timeout: 20_000 });
+}
+
+/** Submits what the main editor holds and waits for the new verdict. */
+async function submit(page: Page) {
+	const panel = page.locator('[data-submission]');
+	const before = (await panel.count()) ? Number(await panel.getAttribute('data-submission')) : 0;
+	await page.getByRole('button', { name: /^Submit/ }).click();
+	const verdict = page.locator(`[data-submission="${before + 1}"] [data-verdict]`);
+	await expect(verdict).toBeVisible({ timeout: 20_000 });
+	return verdict;
 }
 
 const ONE_ORDER = "INSERT INTO orders VALUES (1, 1, 'delivered', 'card', 10.00, '2024-03-01 09:00:00');\n";
@@ -172,4 +182,54 @@ test('custom tests never touch Submit or the solved status', async ({ page }) =>
 	await expect(page.locator('[data-submission="2"] [data-verdict]')).toHaveAttribute('data-verdict', 'wrong', {
 		timeout: 20_000
 	});
+});
+
+test('a failure on the example offers Copy to custom test (Run already uses the example)', async ({ page }) => {
+	await open(page);
+	// Every row of the example is wrong, so test 1 fails.
+	await fill(page, main(page), "SELECT 'nope' AS payment_method, 0 AS orders, 0 AS revenue");
+	const verdict = await submit(page);
+	await expect(verdict).toHaveAttribute('data-verdict', 'wrong');
+	const row = verdict.locator('[data-try]');
+	await expect(row).toContainText('Run already uses the example');
+	await expect(row.locator('[data-run-test]')).toHaveCount(0);
+	await row.locator('[data-copy-test]').click();
+
+	await expect(tab(page, 'Custom test')).toHaveAttribute('aria-selected', 'true');
+	await expect(customEditor(page)).toContainText('Copied from test 1 (Sample)');
+	await expect(customEditor(page)).toBeFocused();
+	await runOnCustom(page);
+	await expect(output(page).locator('[data-match="false"]')).toContainText('reference solution');
+});
+
+test('Copy to custom test replaces an existing one only on a second click, even a large generated test', async ({
+	page
+}) => {
+	const slug = 'credits-and-debits-per-account';
+	const p = JSON.parse(readFileSync(`static/data/problems/${slug}.json`, 'utf8')) as CompiledProblem;
+	const last = p.tests.length; // the generated test, ~2,500 rows and ~170 KB of INSERTs
+	await open(page, slug);
+	await createCustom(page);
+	// Right on the small tests, empty on the big one: only the last test fails.
+	await fill(page, main(page), `SELECT * FROM (${p.solution.replace(/;\s*$/, '')}) s WHERE (SELECT count(*) FROM transactions) < 500`);
+	const verdict = await submit(page);
+	await expect(verdict).toContainText(`Test ${last} of ${last}`);
+
+	const copy = verdict.locator('[data-copy-test]');
+	await copy.click();
+	await expect(copy).toHaveText('Click again to replace your custom test');
+	await expect(tab(page, 'Test results')).toHaveAttribute('aria-selected', 'true');
+	await copy.click();
+	await expect(customEditor(page)).toContainText(`Copied from test ${last} (${p.tests[last - 1].name})`);
+
+	// Run on it: the big rows load into the engine, and the query shows its empty result
+	// beside the reference's.
+	await runOnCustom(page);
+	await expect(output(page).locator('[data-match="false"]')).toContainText('reference solution', { timeout: 20_000 });
+	await expect(page.getByRole('region', { name: 'Reference solution output on the custom test' }).locator('tbody tr').first()).toBeVisible();
+
+	// Kept across a reload, at full size.
+	await page.waitForTimeout(600);
+	const saved = await page.evaluate((k) => localStorage.getItem(k), `sql-atlas:v1:custom:${slug}`);
+	expect(JSON.parse(saved!)[0].input.length).toBeGreaterThan(100_000);
 });

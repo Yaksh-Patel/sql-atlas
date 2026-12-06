@@ -5,8 +5,8 @@
 **v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 40 problems (14 Easy, 16 Medium,
 10 Hard). Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
-**Everything is pushed and live**: chunk 12b (custom tests) deployed as `d6f30fb`, CI green,
-checked on the live site 2026-12-06. Habit for every push: check the run's result before calling it live (a red CI never
+**Pushed**: chunk 12b (custom tests, `d6f30fb`, live) and the follow-up *Copy to custom test*
+(see the Done list; check that push's CI run first thing if this line wasn't updated). Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
 **Current chunk: 12c, content review of the 40 with Yaksh** (PLAN → Post-launch). Then, in
@@ -22,6 +22,15 @@ calls are under *Batch 10a/10b/10c* below); a yes/no on a `json` category before
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-06 (this session), newest first
+- **Copy to custom test** (Yaksh's ask after 12b). He couldn't find *Run on this test*: it was
+  hidden whenever the failure was on test 1, the example, which is the usual case. Now every
+  failure gets the action row: *Run on this test* (hidden tests) and *Copy to custom test*
+  (any test, two clicks to replace an existing one), which copies the test's INSERTs, points Run
+  at it and opens the tab. Custom tests may now be 512 KB (was 64 KB) so the 20 large generated
+  tests (67–314 KB) can be copied; the checker uses sticky regexes so that stays linear. A unit
+  test copies all 323 compiled tests through the checker (needs `build:problems` first, as CI
+  does). E2e: a failure on the example; a two-click replace with the 173 KB generated test of
+  0007, run beside the reference and saved at full size. Unit 370, Chrome e2e 203.
 - **Chunk 12b, custom tests** (Yaksh: "self adding a test … similar to LeetCode"). A third
   results tab, **Custom test**: "+ Create a custom test" copies the example's rows as `INSERT`
   text into a second editor (empty tables get a commented template) and points Run at it; Run
@@ -69,7 +78,7 @@ calls are under *Batch 10a/10b/10c* below); a yes/no on a `json` category before
   rebuilds. See CI lesson 2.
 - **Chunk 11** closed: Yaksh checked the live site, "looks good"; Firefox/Safari pass (below).
 
-**Numbers now:** `npm test` = 368 green; `npm run check` clean; Chrome e2e 201 (CI runs them);
+**Numbers now:** `npm test` = 370 green; `npm run check` clean; Chrome e2e 203 (CI runs them);
 `npm run test:e2e:browsers` (Firefox + WebKit, local only) 369 green, 17 skipped by design.
 
 ## History

@@ -186,6 +186,11 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   the tab shows a test exists (filled while Run uses it). It never checks anything hidden,
   never affects Submit or the solved status (a Run still counts as an attempt, like any Run),
   and is saved per problem with the rest of the progress (export, import, reset).
+- **After a failed Submit** (any failing test, the example included) the verdict has an action
+  row: **Run on this test** (hidden tests only; Run already uses the example) and **Copy to
+  custom test**, which puts that test's rows into the custom test (two clicks if it would
+  replace one), points Run at it and opens its tab. Copies of the large generated tests (up to
+  ~310 KB) fit: the custom test limit is 512 KB.
 - Engine status chip: "Loading PostgreSQL…" while the WASM loads (it starts loading as soon as
   the page opens), then ready.
 - Focus mode (`⤢`): hide the left pane.

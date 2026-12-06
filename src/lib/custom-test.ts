@@ -11,8 +11,11 @@
  * foreign key), and those errors are shown like any other.
  */
 
-/** Longest input accepted (the progress store refuses longer code too). */
-export const MAX_INPUT = 64 * 1024;
+/**
+ * Longest input accepted: room for a copy of the biggest generated test (~310 KB). The progress
+ * store has the same limit (`MAX_TEST_INPUT` in progress/merge.ts; a unit test keeps them equal).
+ */
+export const MAX_INPUT = 512 * 1024;
 
 /** The custom test's name in the store. One per problem for now; the store keeps a list. */
 export const CUSTOM_TEST_NAME = 'Custom test';
@@ -20,6 +23,15 @@ export const CUSTOM_TEST_NAME = 'Custom test';
 export type InputCheck =
 	| { ok: true; rows: number }
 	| { ok: false; message: string; line: number; column: number };
+
+// Sticky (`y`) regexes match at `lastIndex` without copying the rest of the text, so a 300 KB
+// input tokenizes in linear time.
+const NUMBER = /(?:[0-9][0-9_]*(?:\.[0-9_]*)?|\.[0-9][0-9_]*)(?:[eE][+-]?[0-9]+)?/y;
+const WORD = /[A-Za-z_][A-Za-z0-9_$]*/y;
+const at = (re: RegExp, src: string, i: number) => {
+	re.lastIndex = i;
+	return re.exec(src)![0];
+};
 
 type Tok =
 	| { k: 'word'; v: string; at: number }
@@ -99,13 +111,12 @@ function tokenize(src: string): Tok[] {
 			i++;
 			out.push({ k: 'ident', v, at: start });
 		} else if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] ?? ''))) {
-			const m = /^(?:[0-9][0-9_]*(?:\.[0-9_]*)?|\.[0-9][0-9_]*)(?:[eE][+-]?[0-9]+)?/.exec(src.slice(i))!;
 			out.push({ k: 'number', at: i });
-			i += m[0].length;
+			i += at(NUMBER, src, i).length;
 		} else if (/[A-Za-z_]/.test(c)) {
-			const m = /^[A-Za-z_][A-Za-z0-9_$]*/.exec(src.slice(i))!;
-			out.push({ k: 'word', v: m[0].toLowerCase(), at: i });
-			i += m[0].length;
+			const w = at(WORD, src, i);
+			out.push({ k: 'word', v: w.toLowerCase(), at: i });
+			i += w.length;
 		} else if (src.startsWith('::', i)) {
 			out.push({ k: 'punct', v: '::', at: i });
 			i += 2;
@@ -271,10 +282,7 @@ export function exampleInput(
 	sampleSql: string,
 	tables: readonly { name: string; columns: readonly { name: string }[] }[]
 ): string {
-	const lines = sampleSql.replace(/\r\n/g, '\n').split('\n');
-	while (lines.length && /^\s*--\s*(name|checks)\s*:/i.test(lines[0])) lines.shift();
-	while (lines.length && lines[0].trim() === '') lines.shift();
-	const body = lines.join('\n').trimEnd();
+	const body = withoutHeader(sampleSql);
 	const used = new Set(
 		[...body.matchAll(/insert\s+into\s+"?([a-z_][a-z0-9_]*)"?/gi)].map((m) => m[1].toLowerCase())
 	);
@@ -283,4 +291,18 @@ export function exampleInput(
 		.map((t) => `-- INSERT INTO ${t.name} (${t.columns.map((c) => c.name).join(', ')}) VALUES\n--     (…);`);
 	const head = "-- Your own test data: change these rows, then Run. Only INSERT … VALUES statements.";
 	return [head, body, ...empty].filter(Boolean).join('\n\n') + '\n';
+}
+
+/** A custom test's text copied from one of the problem's tests (from a failed Submit). */
+export function testInput(setupSql: string, n: number, name: string): string {
+	const head = `-- Copied from test ${n} (${name.replace(/\n/g, ' ')}). Change these rows, then Run.`;
+	return `${head}\n\n${withoutHeader(setupSql)}\n`;
+}
+
+/** A test file's SQL without its `-- name:` / `-- checks:` header. */
+function withoutHeader(sql: string): string {
+	const lines = sql.replace(/\r\n/g, '\n').split('\n');
+	while (lines.length && /^\s*--\s*(name|checks)\s*:/i.test(lines[0])) lines.shift();
+	while (lines.length && lines[0].trim() === '') lines.shift();
+	return lines.join('\n').trimEnd();
 }
