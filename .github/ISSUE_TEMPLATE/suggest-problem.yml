@@ -1,0 +1,31 @@
+name: Suggest a problem
+description: An idea for a new SQL problem, or a topic you'd like more practice on.
+title: "[Idea] "
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Problems here are original. Please describe an idea in your own words rather than linking
+        to a problem from another site or a real company's interview.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: The business question, and the SQL skill it practises (a window function, gaps and islands, a tricky join…).
+    validations:
+      required: true
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty you have in mind
+      options:
+        - Easy
+        - Medium
+        - Hard
+        - Not sure
+  - type: textarea
+    id: traps
+    attributes:
+      label: Mistakes it should catch
+      description: Optional. The wrong answers people tend to write for this kind of question.

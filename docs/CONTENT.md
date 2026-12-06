@@ -67,7 +67,9 @@ still declares its own tables; nothing is shared at run time.
    with names), one row per what, rounding, how to treat NULLs and ties, and whether order
    matters. If order matters, say exactly how (`ORDER BY revenue DESC, product_id`) and set
    `ordered: true`. Name the output **type** wherever a natural answer could print differently
-   (a `date` vs a timestamp at midnight, `2` vs `2.0`): the grader compares Postgres text exactly.
+   (a `date` vs a timestamp at midnight, a number vs the same digits as text): dates, timestamps,
+   intervals and text compare as exact Postgres text. Numbers compare by value (`2` = `2.0`), so
+   say how to round, not how many zeros to print.
 3. **Ambiguity check**: if two reasonable readings give different answers, the statement is
    wrong, not the solver. Fix the wording or pin it with an example in the sample.
 4. **Sample data** (test 01): 8–20 rows per table, realistic values, and enough to show the

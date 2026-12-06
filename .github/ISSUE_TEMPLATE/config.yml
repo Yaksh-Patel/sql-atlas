@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How grading works
+    url: https://yaksh-patel.github.io/sql-atlas/about/#grading
+    about: How answers are compared, row order, number rounding and the time limit.

@@ -1,10 +1,20 @@
 # Status
 
-**Current chunk:** 11, polish. Done 2026-12-06: Lighthouse (desktop) 97–100 in every category
-on every page, list LCP 1.1 s on throttled 4G, CLS 0; contrast fixes; axe-clean in every state in
-both themes; keyboard pass; screen-reader announcements; SEO (canonical, Open Graph, Twitter
-card, per-problem OG images, sitemap); reduced motion verified; **Firefox and Safari (WebKit)
-e2e**. Only Yaksh's final look is left.
+**Current chunk:** 12, launch. Done 2026-12-06: README rewritten for launch (what, how grading
+works, why the tests can be trusted, how to contribute a problem); GitHub issue forms ("Report a
+problem with a question", "Suggest a problem"); About final (feedback links to the forms); the
+personal site's SQL Atlas band says it's open (40 problems, primary "Start practising" button),
+its About mentions SQL Atlas, and its root `robots.txt` lists SQL Atlas's sitemap
+(`Yaksh-Patel.github.io` commit `65eb99e`). Page-view counter deferred to the backlog. **Left:**
+Yaksh announces it (chunk 12's "done when"). Next after that: content review, then 10d (PLAN →
+Backlog), or Phase 2.
+
+**Chunk 11 (polish) closed 2026-12-06:** Yaksh checked the live site, "looks good". His detailed
+review of the 40 problems is in PLAN → Backlog (he'll do it later). Lighthouse (desktop) 97–100
+in every category on every page, list LCP 1.1 s on throttled 4G, CLS 0; contrast fixes;
+axe-clean in every state in both themes; keyboard pass; screen-reader announcements; SEO
+(canonical, Open Graph, Twitter card, per-problem OG images, sitemap); reduced motion verified;
+Firefox and Safari (WebKit) e2e.
 
 **Firefox / Safari (2026-12-06):** `npm run test:e2e:browsers` (Playwright's Firefox + WebKit,
 local only; CI stays Chrome-only): 369 passed, 17 skipped by design. Chrome: 193 passed. What
@@ -26,17 +36,10 @@ preload to the `@font-face` request); kept because the preload is what keeps CLS
 Chromium); Yaksh can glance at Activity Monitor / `about:processes` on a real visit (~400 MB in
 Chrome).
 
-**Next step with Yaksh:** all 40 problems are live; he reviews the content on the live site.
-Content expansion (10d onwards) is planned in PLAN → Backlog. Then chunk 12 (launch).
+**Next step with Yaksh:** announce the launch. Content review and expansion (10d onwards) are in
+PLAN → Backlog.
 
-**Visible changes in chunk 11 he may want to look at:** `--text-faint` is darker (light) /
-lighter (dark) to meet 4.5:1, so it sits close to `--text-muted` in light mode; the editor's
-current line is lighter than the editor (light) / darker (dark); the light-mode difficulty
-colours are slightly darker (`--easy #117036`, `--medium #8c5600`, `--hard #b32f33`) to keep
-4.5:1 on hovered rows; plain links inside sentences are underlined; the editor shows a 1 px
-accent frame when focused.
-
-**Where things stand (2026-12-06):** chunks 0–10c done and live (40 problems); chunk 11 done bar Yaksh's final look; every v1 page exists. **Live at
+**Where things stand (2026-12-06):** chunks 0–10c done and live (40 problems); chunk 11 done; chunk 12 done bar the announcement; every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, About, 404, the **problem list with filters**
@@ -68,7 +71,7 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
-**Waiting on Yaksh:** his final look (chunk 11), and the content review of all three
+**Waiting on Yaksh:** the announcement, and (later, backlog) the content review of all three
 batches (judgment calls under *Batch 10a*, *10b* and *10c* below).
 
 **CI lesson (2026-12-06):** CI runs on Linux, so e2e tests must not assume ⌘ labels or Mac key

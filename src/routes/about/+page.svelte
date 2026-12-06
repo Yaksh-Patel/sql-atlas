@@ -1,5 +1,4 @@
 <script lang="ts">
-	// About stub: the facts are final; chunk 9 may add more (FAQ, keyboard shortcuts).
 	import PageMeta from '#lib/components/PageMeta.svelte';
 
 	const repo = 'https://github.com/Yaksh-Patel/sql-atlas';
@@ -74,11 +73,11 @@
 
 	<h2>Feedback</h2>
 	<p>
-		Found a wrong answer, a confusing question or a bug? <a
-			href="{repo}/issues"
+		Found a wrong answer, a confusing question or a bug, or have an idea for a problem? <a
+			href="{repo}/issues/new/choose"
 			target="_blank"
 			rel="noopener">Open an issue on GitHub</a
-		>.
+		>. Problems are plain Markdown and SQL files, and new ones are welcome as pull requests.
 	</p>
 </article>
 

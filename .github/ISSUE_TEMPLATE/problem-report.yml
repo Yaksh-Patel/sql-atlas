@@ -1,0 +1,39 @@
+name: Report a problem with a question
+description: A correct answer was rejected, a wrong one was accepted, or the question is unclear.
+title: "[Problem NNNN] "
+labels: ["content"]
+body:
+  - type: input
+    id: problem
+    attributes:
+      label: Which problem?
+      description: Its title or the page link, e.g. https://yaksh-patel.github.io/sql-atlas/problems/top-two-products-per-category/
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - My answer is correct but was rejected
+        - A wrong answer was accepted
+        - The question is unclear or can be read two ways
+        - The hints, solution or explanation have a mistake
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: query
+    attributes:
+      label: Your query
+      description: The SQL you submitted, if any.
+      render: sql
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: >-
+        Which test failed or passed, what you expected, and why you think the grader or the
+        question is wrong. The test's name and what it checks are on the result screen.
+    validations:
+      required: true

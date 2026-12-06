@@ -262,6 +262,15 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
   solves), first-sign-in merge, sign-out, delete account.
 
 ### Backlog (unordered)
+**Content review of the launch set** (Yaksh, 2026-12-06: "keep in backlog, will check later in
+detail"). He has looked over the live site; the detailed pass over the 40 problems is still to
+do. The judgment calls to check are listed in STATUS under *Batch 10a*, *10b* and *10c* (the main
+one: 0013 counts each record with no email as its own patient). Do it before 10d, so its lessons
+shape the next batch. ·
+**Page-view counter** (chunk 12, deferred): GoatCounter or similar needs an account in Yaksh's
+name, and the site says nothing leaves the browser; decide with him if he wants numbers. ·
+**ML Atlas sitemap**: `ml-guide` has no `sitemap.xml`; if it gets one, add its line to the
+personal site's root `robots.txt` next to SQL Atlas's. ·
 **Many more problems, planned as proper chunks** (Yaksh, 2026-12-06). After his review of the
 40-problem launch set, plan content chunks (10d, 10e, …) of ~10 problems each, every one with a
 coverage goal, written by parallel agents and reviewed like 10a–c. Start with **10d** from these
