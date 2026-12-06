@@ -5,8 +5,8 @@
 **v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 40 problems (14 Easy, 16 Medium,
 10 Hard). Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
-**Chunk 12b (custom tests) is built** and committed; see the Done list below for the push / CI
-state. Habit for every push: check the run's result before calling it live (a red CI never
+**Everything is pushed and live**: chunk 12b (custom tests) deployed as `d6f30fb`, CI green,
+checked on the live site 2026-12-06. Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
 **Current chunk: 12c, content review of the 40 with Yaksh** (PLAN → Post-launch). Then, in
