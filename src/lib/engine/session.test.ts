@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkQueryShape, loadSchema, openSession, QueryError, runInSchema, START_PARAMS, type Session } from './session';
+import { checkQueryShape, loadCustomSchema, loadSchema, openSession, QueryError, runInSchema, START_PARAMS, type Session } from './session';
 
 describe('checkQueryShape', () => {
 	it.each([
@@ -70,5 +70,32 @@ describe('runInSchema (the browser engine rules)', () => {
 	it('reads at most 10,001 rows from a huge result', async () => {
 		const r = await runInSchema(s, 't0', 'SELECT g FROM generate_series(1, 5000000) g');
 		expect(r.rows.length).toBe(10_001);
+	});
+
+	describe('loadCustomSchema', () => {
+		const SCHEMA =
+			'CREATE TABLE customers (id int PRIMARY KEY); CREATE TABLE orders (id int PRIMARY KEY, customer_id int REFERENCES customers (id), at date);';
+
+		it('loads the rows, and queries run on them like on any test', async () => {
+			await loadCustomSchema(s, 'tcustom', SCHEMA, "INSERT INTO customers VALUES (1);\nINSERT INTO orders VALUES (10, 1, '2024-03-01');");
+			expect((await runInSchema(s, 'tcustom', 'SELECT id, at FROM orders')).rows).toEqual([['10', '2024-03-01']]);
+		});
+
+		it('reports a bad value with its position in the input, and keeps no partial rows', async () => {
+			const input = "INSERT INTO customers VALUES (1);\nINSERT INTO orders VALUES (10, 1, '2024-02-30');";
+			const err = await loadCustomSchema(s, 'tcustom', SCHEMA, input).catch((e) => e);
+			expect(err).toBeInstanceOf(QueryError);
+			expect(err.message).toMatch(/date\/time field value out of range/);
+			expect(err.position).toBe(input.indexOf("'2024-02-30'") + 1);
+			expect((await runInSchema(s, 'tcustom', 'SELECT count(*) FROM customers')).rows).toEqual([['0']]);
+			// The session is usable afterwards, back on the public search path.
+			expect((await runInSchema(s, 't0', 'SELECT count(*) FROM orders')).rows).toEqual([['2']]);
+		});
+
+		it('lets Postgres enforce the schema (a missing foreign key)', async () => {
+			const err = await loadCustomSchema(s, 'tcustom', SCHEMA, 'INSERT INTO orders VALUES (10, 7, NULL);').catch((e) => e);
+			expect(err).toBeInstanceOf(QueryError);
+			expect(err.message).toMatch(/foreign key/);
+		});
 	});
 });

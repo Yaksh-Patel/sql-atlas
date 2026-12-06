@@ -17,6 +17,7 @@ import pgliteDataUrl from '@electric-sql/pglite/pglite.data?url';
 import initdbWasmUrl from '@electric-sql/pglite/initdb.wasm?url';
 import type { InitResult, Request, ResultFor, Response, WireError } from './protocol';
 import { lineColumn } from './position';
+import { checkTestInput } from '../custom-test';
 import { PGLITE_VERSION, checkQueryShape, type ResultSet } from './session';
 
 /** Per-query deadline (ARCHITECTURE §3, §5). */
@@ -46,11 +47,20 @@ export type RunOutcome =
 	/** The engine itself failed (download, start, crash). */
 	| { kind: 'engine'; message: string };
 
+/** A Run on a custom test (chunk 12b). */
+export type CustomOutcome =
+	/** The test's input was refused (not plain INSERT … VALUES) or Postgres rejected its rows. */
+	| { kind: 'input'; message: string; line: number | null; column: number | null }
+	/** The input loaded. `reference` is null when the user's query didn't produce a result. */
+	| { kind: 'ran'; user: RunOutcome; reference: RunOutcome | null };
+
 export interface ProblemData {
 	slug: string;
 	schemaSql: string;
 	/** Each test's INSERTs; index 0 is the sample. */
 	tests: string[];
+	/** The problem's table names (what a custom test may insert into). */
+	tables: string[];
 }
 
 interface Assets {
@@ -133,6 +143,8 @@ class Engine {
 	private bootP: Promise<Connection> | null = null;
 	private problem: ProblemData | null = null;
 	private loadedSlug: string | null = null;
+	/** The custom test input loaded in the running worker, if any. */
+	private customInput: string | null = null;
 	private queue: Promise<unknown> = Promise.resolve();
 
 	/** Starts downloading and booting, if not already under way. Safe to call repeatedly. */
@@ -157,27 +169,67 @@ class Engine {
 			} catch (e) {
 				return { kind: 'engine', message: messageOf(e) };
 			}
+			return this.query(conn, sql, test);
+		});
+	}
+
+	/**
+	 * Runs `sql` on a custom test whose rows are `input` (INSERT … VALUES only), then runs
+	 * `reference` (the problem's solution) on the same rows. The input is loaded only when it
+	 * differs from what the worker holds, and again after a restart.
+	 */
+	runCustom(sql: string, input: string, reference: string): Promise<CustomOutcome> {
+		const p = this.problem;
+		const check = checkTestInput(input, p?.tables ?? []);
+		if (!check.ok) return Promise.resolve({ kind: 'input', ...check });
+		const shape = checkQueryShape(sql);
+		if (shape) return Promise.resolve({ kind: 'ran', user: { kind: 'invalid', message: shape }, reference: null });
+		return this.enqueue(async (): Promise<CustomOutcome> => {
+			let conn: Connection | null = null;
 			try {
-				const r = await conn.call({ type: 'run', test, sql }, DEADLINE_MS);
-				return { kind: 'ok', result: r.result, ms: r.ms };
+				conn = await this.ready();
+				if (this.customInput !== input) {
+					this.customInput = null;
+					await conn.call({ type: 'custom', input, tables: p?.tables ?? [] }, DEADLINE_MS);
+					this.customInput = input;
+				}
 			} catch (e) {
 				if (e instanceof WireQueryError) {
-					const at = e.wire.position === null ? null : lineColumn(sql, e.wire.position);
-					return {
-						kind: 'error',
-						message: e.wire.message,
-						line: at?.line ?? null,
-						column: at?.column ?? null,
-						code: e.wire.code
-					};
+					const at = e.wire.position === null ? null : lineColumn(input, e.wire.position);
+					return { kind: 'input', message: e.wire.message, line: at?.line ?? null, column: at?.column ?? null };
 				}
-				if (e instanceof TimeoutError) {
-					this.lost(conn);
-					return { kind: 'timeout', seconds: DEADLINE_MS / 1000 };
-				}
-				return { kind: 'engine', message: messageOf(e) };
+				if (e instanceof TimeoutError && conn) this.lost(conn);
+				const message = e instanceof TimeoutError ? 'Loading the test data took too long.' : messageOf(e);
+				return { kind: 'ran', user: { kind: 'engine', message }, reference: null };
 			}
+			const user = await this.query(conn, sql, 'custom');
+			if (user.kind !== 'ok') return { kind: 'ran', user, reference: null };
+			return { kind: 'ran', user, reference: await this.query(conn, reference, 'custom') };
 		});
+	}
+
+	/** One query on a running worker, its failure put in words. Call only from a queued job. */
+	private async query(conn: Connection, sql: string, test: number | 'custom'): Promise<RunOutcome> {
+		try {
+			const r = await conn.call({ type: 'run', test, sql }, DEADLINE_MS);
+			return { kind: 'ok', result: r.result, ms: r.ms };
+		} catch (e) {
+			if (e instanceof WireQueryError) {
+				const at = e.wire.position === null ? null : lineColumn(sql, e.wire.position);
+				return {
+					kind: 'error',
+					message: e.wire.message,
+					line: at?.line ?? null,
+					column: at?.column ?? null,
+					code: e.wire.code
+				};
+			}
+			if (e instanceof TimeoutError) {
+				this.lost(conn);
+				return { kind: 'timeout', seconds: DEADLINE_MS / 1000 };
+			}
+			return { kind: 'engine', message: messageOf(e) };
+		}
 	}
 
 	private enqueue<T>(job: () => Promise<T>): Promise<T> {
@@ -191,6 +243,7 @@ class Engine {
 		const conn = await this.connection();
 		const p = this.problem;
 		if (p && this.loadedSlug !== p.slug) {
+			this.customInput = null;
 			await conn.call({ type: 'load', schemaSql: p.schemaSql, tests: p.tests });
 			this.loadedSlug = p.slug;
 		}
@@ -230,6 +283,7 @@ class Engine {
 			this.version = init.result.version;
 			this.conn = init.conn;
 			this.loadedSlug = null;
+			this.customInput = null;
 			this.status = { state: 'ready' };
 			return init.conn;
 		} catch (e) {
@@ -262,6 +316,7 @@ class Engine {
 		if (this.conn !== conn) return;
 		this.conn = null;
 		this.loadedSlug = null;
+		this.customInput = null;
 		this.status = { state: 'restarting' };
 		void this.enqueue(() => this.ready()).catch(() => {});
 	}

@@ -50,7 +50,7 @@
 		progress.reset();
 		resetText = '';
 		link = '';
-		note = { kind: 'ok', text: 'Progress reset. This browser now has no solved problems, drafts or submissions.' };
+		note = { kind: 'ok', text: 'Progress reset. This browser now has no solved problems, drafts, submissions or custom tests.' };
 	}
 
 	/** The last action's outcome, shown under the buttons. */
@@ -69,7 +69,8 @@
 			r.added && `${plural(r.added, 'new problem')}`,
 			r.updated && `${plural(r.updated, 'problem')} updated`,
 			r.drafts && `${plural(r.drafts, 'draft')}`,
-			r.submissions && `${plural(r.submissions, 'past submission')}`
+			r.submissions && `${plural(r.submissions, 'past submission')}`,
+			r.customTests && `${plural(r.customTests, 'custom test')}`
 		].filter(Boolean);
 		if (!parts.length) return 'Nothing new: this browser already had everything in it.';
 		const same = r.unchanged ? ` (${plural(r.unchanged, 'problem')} already up to date)` : '';
@@ -258,7 +259,7 @@
 	<div class="tools">
 		<div class="tool">
 			<button type="button" class="btn" onclick={exportFile}>Export progress</button>
-			<p>Downloads a file with your solved problems, drafts and recent submissions.</p>
+			<p>Downloads a file with your solved problems, drafts, recent submissions and custom tests.</p>
 		</div>
 		<div class="tool">
 			<button type="button" class="btn" onclick={() => fileInput?.click()}>Import a file</button>
@@ -300,7 +301,7 @@
 	<h2>Start over</h2>
 	<form class="danger" onsubmit={resetAll}>
 		<p>
-			Erases every solved problem, draft and submission in this browser. It can't be undone from
+			Erases every solved problem, draft, submission and custom test in this browser. It can't be undone from
 			here, so <button type="button" class="linkish" onclick={exportFile}>export a copy</button> first
 			if you might want it back.
 		</p>

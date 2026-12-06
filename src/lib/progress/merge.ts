@@ -3,11 +3,14 @@
  * build, an imported file, a transfer link), schema migrations, and the merge rule shared by
  * import now and cloud sync later (ARCHITECTURE §7). No storage access here.
  */
-import type { Draft, MergeReport, ProblemProgress, ProgressFile, Submission, Verdict } from './types';
+import type { CustomTest, Draft, MergeReport, ProblemProgress, ProgressFile, Submission, Verdict } from './types';
 
 /** The schema version this build writes. Bump it together with a MIGRATIONS entry. */
 export const SCHEMA_VERSION = 1;
 export const SUBMISSIONS_KEPT = 20;
+/** Custom tests kept per problem. */
+export const CUSTOM_TESTS_KEPT = 10;
+const MAX_TEST_NAME = 80;
 /** Longer code is not stored (a draft this size is not a real answer, and quota is shared). */
 export const MAX_CODE = 64 * 1024;
 
@@ -24,6 +27,7 @@ export interface Snapshot {
 	progress: Record<string, ProblemProgress>;
 	drafts: Record<string, Draft>;
 	submissions: Record<string, Submission[]>;
+	customTests: Record<string, CustomTest[]>;
 }
 
 const VERDICTS: readonly Verdict[] = ['accepted', 'wrong', 'error', 'timeout'];
@@ -90,6 +94,21 @@ export function cleanSubmissions(v: unknown): { list: Submission[]; lossy: boole
 	if (!Array.isArray(v)) return { list: [], lossy: true };
 	const list = v.map(cleanSubmission).filter((s): s is Submission => !!s);
 	return { list: sortSubs(list).slice(0, SUBMISSIONS_KEPT), lossy: list.length !== v.length };
+}
+
+export function cleanCustomTest(v: unknown): CustomTest | undefined {
+	if (!isObj(v) || typeof v.name !== 'string' || !isCode(v.input) || !isTime(v.savedAt)) return undefined;
+	const name = v.name.trim();
+	if (!name || name.length > MAX_TEST_NAME) return undefined;
+	return { name, input: v.input, savedAt: v.savedAt };
+}
+
+/** Unique names (the newer copy of a repeated name wins), at most CUSTOM_TESTS_KEPT. */
+export function cleanCustomTests(v: unknown): { list: CustomTest[]; lossy: boolean } {
+	if (!Array.isArray(v)) return { list: [], lossy: true };
+	const clean = v.map(cleanCustomTest).filter((t): t is CustomTest => !!t);
+	const list = mergeCustomTests([], clean).list;
+	return { list, lossy: list.length !== v.length };
 }
 
 const sortSubs = (list: Submission[]) => [...list].sort((a, b) => time(b.at) - time(a.at));
@@ -185,7 +204,11 @@ export function readProgressFile(raw: unknown, migrations: Record<number, Migrat
 		const r = cleanSubmissions(x);
 		return r.list.length ? r.list : undefined;
 	}).map;
-	return { progress, drafts, submissions };
+	const customTests = cleanMap(m.data.customTests, (x) => {
+		const r = cleanCustomTests(x);
+		return r.list.length ? r.list : undefined;
+	}).map;
+	return { progress, drafts, submissions, customTests };
 }
 
 // ---- Merging ----
@@ -218,6 +241,27 @@ export function mergeSubmissions(a: Submission[], b: Submission[]): { list: Subm
 	return { list, added: fresh.filter((s) => kept.has(key(s))).length };
 }
 
+/**
+ * Merges `b` into `a` by name: a name only in `b` is added, a name in both keeps the newer
+ * savedAt (ties keep `a`). Order: `a`'s, then `b`'s new names. Returns how many came from `b`.
+ */
+export function mergeCustomTests(a: CustomTest[], b: CustomTest[]): { list: CustomTest[]; taken: number } {
+	const list = [...a];
+	let taken = 0;
+	for (const t of b) {
+		const i = list.findIndex((x) => x.name === t.name);
+		if (i === -1) {
+			if (list.length >= CUSTOM_TESTS_KEPT) continue;
+			list.push(t);
+			taken++;
+		} else if (time(t.savedAt) > time(list[i].savedAt) && t.input !== list[i].input) {
+			list[i] = t;
+			taken++;
+		}
+	}
+	return { list, taken };
+}
+
 const same = (x: ProblemProgress, y: ProblemProgress) =>
 	x.status === y.status &&
 	x.firstSolvedAt === y.firstSolvedAt &&
@@ -231,8 +275,8 @@ const same = (x: ProblemProgress, y: ProblemProgress) =>
  * write), so the store rewrites nothing it doesn't have to.
  */
 export function mergeSnapshot(local: Snapshot, incoming: Snapshot): { next: Snapshot; report: MergeReport } {
-	const next: Snapshot = { progress: {}, drafts: {}, submissions: {} };
-	const report: MergeReport = { added: 0, updated: 0, unchanged: 0, drafts: 0, submissions: 0 };
+	const next: Snapshot = { progress: {}, drafts: {}, submissions: {}, customTests: {} };
+	const report: MergeReport = { added: 0, updated: 0, unchanged: 0, drafts: 0, submissions: 0, customTests: 0 };
 
 	for (const [slug, theirs] of Object.entries(incoming.progress)) {
 		const ours = local.progress[slug];
@@ -256,6 +300,12 @@ export function mergeSnapshot(local: Snapshot, incoming: Snapshot): { next: Snap
 		next.submissions[slug] = r.list;
 		report.submissions += r.added;
 	}
+	for (const [slug, theirs] of Object.entries(incoming.customTests)) {
+		const r = mergeCustomTests(local.customTests[slug] ?? [], theirs);
+		if (!r.taken) continue;
+		next.customTests[slug] = r.list;
+		report.customTests += r.taken;
+	}
 	return { next, report };
 }
 
@@ -268,6 +318,9 @@ export function toFile(s: Snapshot, exportedAt: string, withSubmissions = true):
 		progress: s.progress,
 		drafts: s.drafts
 	};
-	if (withSubmissions) file.submissions = s.submissions;
+	if (withSubmissions) {
+		file.submissions = s.submissions;
+		file.customTests = s.customTests;
+	}
 	return file;
 }

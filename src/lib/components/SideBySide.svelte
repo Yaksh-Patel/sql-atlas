@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Your output beside the expected output for one test, differences marked. Used by a wrong
-	// Submit and by a Run on a chosen test. Each side has its own coloured, labelled frame (✗ red
+	// Submit, by a Run on a chosen test, and by a Run on a custom test (where the other side is
+	// the reference solution's output on the same rows). Each side has its own coloured, labelled frame (✗ red
 	// for yours, ✓ green for expected) so the two never read as one at a glance (Yaksh,
 	// 2026-12-06); the label carries the meaning, the colour only helps.
 	import type { ResultSet } from '#lib/engine/session.js';
@@ -17,9 +18,12 @@
 		expected: ResultSet;
 		/** The failed comparison, or null when the outputs match. */
 		failure: CompareFailure | null;
-		/** 1-based test number, for the tables' names. */
-		test: number;
+		/** 1-based test number, for the tables' names, or a custom test. */
+		test: number | 'custom';
 	} = $props();
+
+	const custom = $derived(test === 'custom');
+	const where = $derived(custom ? 'the custom test' : `test ${test}`);
 
 	const marks = $derived(failure ? diffMarks(failure) : null);
 	const hasMarks = $derived(!!marks && marks.user.size + marks.expected.size > 0);
@@ -43,11 +47,14 @@
 				marks={marks?.user}
 				markCell={marks?.cell}
 				onlyMarked={onlyDiff}
-				label="Your output on test {test}"
+				label="Your output on {where}"
 			/>
 		</div>
 		<div class="side side--expected">
-			<h4><span class="icon" aria-hidden="true">✓</span> Expected</h4>
+			<h4>
+				<span class="icon" aria-hidden="true">✓</span>
+				{custom ? 'Reference solution' : 'Expected'}
+			</h4>
 			<ResultTable
 				data={expected}
 				maxHeight="320px"
@@ -55,14 +62,14 @@
 				marks={marks?.expected}
 				markCell={marks?.cell}
 				onlyMarked={onlyDiff}
-				label="Expected output on test {test}"
+				label={custom ? 'Reference solution output on the custom test' : `Expected output on ${where}`}
 			/>
 		</div>
 	</div>
 	{#if hasMarks}
 		<p class="legend">
-			<span><b>+</b> in your output, not expected</span>
-			<span><b>−</b> expected, missing from yours</span>
+			<span><b>+</b> in your output, not {custom ? "in the reference's" : 'expected'}</span>
+			<span><b>−</b> {custom ? "in the reference's" : 'expected'}, missing from yours</span>
 			{#if marks?.user && [...marks.user.values()].includes('changed')}<span><b>~</b> out of order</span
 				>{/if}
 		</p>

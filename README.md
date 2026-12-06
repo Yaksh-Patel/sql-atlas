@@ -13,11 +13,13 @@ Built for desktop browsers (Chrome, Edge, Firefox, Safari) in a window at least 
 - A workspace with the question on the left, and a SQL editor and results on the right. The
   editor knows the problem's tables, completes names, explains functions on hover, and formats.
 - **Run** checks your query on the sample data. **Submit** checks it on every hidden test dataset.
+  A **custom test** lets you write your own rows and see your output beside the reference
+  solution's on them.
 - Every problem has hints, a reference solution with notes on other correct approaches, and an
   explanation of the mistakes people usually make.
 - Everything runs in your browser on a real PostgreSQL engine
   ([PGlite](https://github.com/electric-sql/pglite), Postgres compiled to WebAssembly). There is
-  no server. Progress, drafts and your last submissions are kept in `localStorage`, with export,
+  no server. Progress, drafts, custom tests and your last submissions are kept in `localStorage`, with export,
   import and a transfer link to move them to another browser.
 
 ## How grading works

@@ -1,7 +1,8 @@
 <script lang="ts">
 	// What a Run produced: the user's output with a "matches the example" line (or, when Run was
-	// pointed at a test from a failed Submit, that test's expected output beside it), or the
-	// error, timeout or engine problem in plain words.
+	// pointed at a test from a failed Submit, that test's expected output beside it; or, on a
+	// custom test, the reference solution's output beside it), or the error, timeout or engine
+	// problem in plain words.
 	import type { RunOutcome } from '#lib/engine/client.svelte.js';
 	import { MAX_RESULT_ROWS, type ResultSet } from '#lib/engine/session.js';
 	import type { CompareResult } from '#lib/grader/compare.js';
@@ -13,6 +14,7 @@
 		match,
 		selection = null,
 		test = null,
+		custom = null,
 		waiting
 	}: {
 		outcome: RunOutcome | null;
@@ -22,15 +24,18 @@
 		selection?: { from: number; to: number } | null;
 		/** The test this Run used, when not the example: its 1-based number and expected output. */
 		test?: { n: number; expected: ResultSet } | null;
+		/** Set when this Run used the custom test: the reference solution's outcome on it. */
+		custom?: { reference: RunOutcome | null } | null;
 		/** Shown while a Run waits for the engine. */
 		waiting?: string | null;
 	} = $props();
 
 	const fmtMs = (ms: number) => (ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en'));
-	const where = $derived(test ? `test ${test.n}` : 'the example');
+	const where = $derived(custom ? 'the custom test' : test ? `test ${test.n}` : 'the example');
+	const ref = $derived(custom?.reference ?? null);
 	function meta(rows: number, ms: number): string {
 		// The table's footer already counts the rows.
-		const time = `Ran in ${fmtMs(ms)} ms on ${test ? `test ${test.n}'s` : "the example's"} data`;
+		const time = `Ran in ${fmtMs(ms)} ms on ${where}'s data`;
 		return rows > MAX_RESULT_ROWS
 			? `More than ${MAX_RESULT_ROWS.toLocaleString('en')} rows (answers never need that many) · ${time}`
 			: time;
@@ -48,20 +53,36 @@
 				Ran the selection ({selection.from === selection.to
 					? `line ${selection.from}`
 					: `lines ${selection.from}–${selection.to}`}). Run with nothing selected to check the whole
-				query against {where}.
+				query against {custom ? 'the reference solution on the custom test' : where}.
 			</p>
 		{/if}
 		{#if match}
 			<p class="verdict" class:pass={match.pass} class:fail={!match.pass} data-match={match.pass}>
 				<span class="mark" aria-hidden="true">{match.pass ? '✓' : '✗'}</span>
 				{#if match.pass}
-					Matches the expected output for {where}.
+					{custom ? 'Matches the reference solution on the custom test.' : `Matches the expected output for ${where}.`}
 				{:else}
-					Doesn't match {where}: {match.message}
+					{custom ? "Doesn't match the reference solution on the custom test:" : `Doesn't match ${where}:`}
+					{match.message}
 				{/if}
 			</p>
 		{/if}
-		{#if test && match}
+		{#if custom && !selection && ref && ref.kind !== 'ok'}
+			<div class="box box--warn" data-reference={ref.kind}>
+				<p class="head">The reference solution doesn't handle this input</p>
+				{#if ref.kind === 'error'}
+					<pre class="msg">{ref.message}</pre>
+					<p>So there is nothing to compare with. Your output is below.</p>
+				{:else if ref.kind === 'timeout'}
+					<p>It ran past {ref.seconds} s on these rows, so there is nothing to compare with.</p>
+				{:else}
+					<p>{ref.message}</p>
+				{/if}
+			</div>
+		{/if}
+		{#if custom && match && ref?.kind === 'ok'}
+			<SideBySide user={outcome.result} expected={ref.result} failure={match.pass ? null : match} test="custom" />
+		{:else if test && match}
 			<SideBySide
 				user={outcome.result}
 				expected={test.expected}

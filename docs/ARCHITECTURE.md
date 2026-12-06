@@ -93,6 +93,16 @@ and reasoning: `docs/spikes/engine.md`. DuckDB-WASM and sql.js were not needed.
   crash, the client terminates the worker and boots a replacement right away, then reloads the
   current problem's tests. The chip's `data-boot` attribute says how the engine started
   (`initdb` / `cache` / `restart`); the e2e tests check it.
+- **Custom tests (chunk 12b, 2026-12-06)**: a `custom` message loads schema `tcustom` from the
+  problem's `schemaSql` plus the solver's rows (`loadCustomSchema` in `session.ts`, one `exec`,
+  so a bad row leaves nothing half-loaded; error positions point into the rows). The rows must
+  pass `checkTestInput` (`src/lib/custom-test.ts`): only `INSERT INTO <problem table> [(cols)]
+  VALUES (…)` with plain values (numbers, strings, NULL, DEFAULT, booleans, typed literals and
+  `::` casts; no function calls, subqueries or other statements). The client checks before
+  sending and the worker checks again. `engine.runCustom(sql, rows, reference)` loads the rows
+  only when they changed (and again after any restart or problem change), runs the user's query,
+  then the reference solution, each with the usual 3 s deadline, in `tcustom`. Loading a new
+  problem drops `tcustom`.
 - The worker bundle also gets its own copies of the engine files (PGlite's `new URL(…)`
   references), ≈ 16 MB extra on Pages. Browsers never download them, because the client passes
   the compiled modules in.
@@ -209,7 +219,10 @@ interface ProgressStore {
   getDraft(slug): string | undefined
   export(): ProgressFile
   import(file: unknown): MergeReport           // validates; throws ProgressFileError
-  reset(): void                                // erases progress, drafts, submissions (backup first)
+  customTests(slug): CustomTest[]              // the solver's own test rows (chunk 12b)
+  saveCustomTest(slug, { name, input }): boolean
+  deleteCustomTest(slug, name): void
+  reset(): void                                // erases progress, drafts, submissions, custom tests (backup first)
   subscribe(cb): Unsubscribe                   // UI reactivity + cross-tab sync
 }
 ```
@@ -217,8 +230,9 @@ interface ProgressStore {
 - **Where**: `localStorage` (synchronous, plenty for this: a few KB per problem). Keys
   namespaced and versioned: `sql-atlas:v1:progress` (statuses, timestamps, counters),
   `sql-atlas:v1:draft:<slug>` (one key per draft so typing doesn't rewrite the whole blob),
-  `sql-atlas:v1:subs:<slug>` (last 20 submissions), `sql-atlas:v1:prefs` (theme, pane sizes, font size,
-  last filters).
+  `sql-atlas:v1:subs:<slug>` (last 20 submissions), `sql-atlas:v1:custom:<slug>` (custom tests,
+  `[{ name, input, savedAt }]`, at most 10; the page uses one, named "Custom test"),
+  `sql-atlas:v1:prefs` (theme, pane sizes, font size, last filters).
 - **As built (chunk 8)**: interface `src/lib/progress/types.ts`; pages import the one store from
   `src/lib/progress/index.ts` = `createLocalStore` (`local.ts`). Pure rules (cleaning untrusted
   data, migrations, merge) are in `merge.ts`; transfer links in `transfer.ts`. The progress blob
@@ -233,9 +247,11 @@ interface ProgressStore {
 - **Drafts**: the workspace saves 400 ms after the last keystroke, and flushes at once on leaving
   the problem or the page (`pagehide`). Back at the starter code (e.g. Reset) clears the draft.
 - **Export / import / transfer**: `/progress` downloads `sql-atlas-progress-YYYY-MM-DD.json`
-  (progress, drafts, submissions), imports a file (merge + report; ≤ 5 MB; bad entries skipped,
+  (progress, drafts, submissions, custom tests), imports a file (merge + report; ≤ 5 MB; bad entries skipped,
   not fatal), and copies a transfer link `<site>/progress/#import=1<base64url(deflate-raw(JSON))>`
-  (progress + drafts, no history; ~0.5 KB for one problem). Opening a link drops the hash at once
+  (progress + drafts, no history or custom tests; ~0.5 KB for one problem). Custom tests were
+  added to the file after launch as an optional `customTests` field, without a version bump:
+  older files lack it, and older builds ignore it. Merge: by name, the newer `savedAt` wins. Opening a link drops the hash at once
   and asks before importing. The leading `1` is the link format. Chunk 13 forwards to this URL.
 - **Durability**: `navigator.storage.persist()` is called when a problem becomes solved (unless
   already persisted), except in Firefox, where it would show a permission prompt with no context (dropped in chunk 11). Chrome decides silently. Safari can delete script-written storage for a site not visited in 7 days (installed

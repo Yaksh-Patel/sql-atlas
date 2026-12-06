@@ -3,6 +3,7 @@ import type { RunOutcome } from './engine/client.svelte';
 import type { ResultSet } from './engine/session';
 import { compare } from './grader/compare';
 import {
+	announceCustom,
 	announceRun,
 	announceVerdict,
 	diffMarks,
@@ -157,6 +158,19 @@ describe('screen-reader announcements', () => {
 			/^Your query returned 1 row; it doesn't match the example: .+/
 		);
 		expect(announceRun(ok(exp), null, true)).toBe('The selection returned 2 rows.');
+	});
+
+	it('compares a custom-test Run with the reference solution, and says when the reference fails', () => {
+		expect(announceCustom(ok(exp), ok(exp), compare(exp, exp, OPTS), false)).toBe(
+			'Your query returned 2 rows; it matches the reference solution on the custom test.'
+		);
+		expect(announceCustom(ok(rs(['a', '1'])), ok(exp), compare(rs(['a', '1']), exp, OPTS), false)).toMatch(
+			/^Your query returned 1 row; it doesn't match the reference solution on the custom test: .+/
+		);
+		const refError: RunOutcome = { kind: 'error', message: 'division by zero', line: 1, column: 1, code: '22012' };
+		expect(announceCustom(ok(exp), refError, null, false)).toMatch(/reference solution doesn't handle this input/);
+		expect(announceCustom({ kind: 'timeout', seconds: 3 }, null, null, false)).toMatch(/^Stopped after 3 seconds/);
+		expect(announceCustom(ok(exp), null, null, true)).toBe('The selection returned 2 rows.');
 	});
 
 	it('gives the error line and message, and the timeout', () => {

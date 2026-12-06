@@ -196,7 +196,7 @@ describe('export and import', () => {
 
 		const b = setup().store;
 		const report = b.import(file);
-		expect(report).toEqual({ added: 2, updated: 0, unchanged: 0, drafts: 1, submissions: 2 });
+		expect(report).toEqual({ added: 2, updated: 0, unchanged: 0, drafts: 1, submissions: 2, customTests: 0 });
 		expect(b.all()).toEqual(a.all());
 		expect(b.getDraft('two')).toBe('SELECT 3');
 		expect(b.submissions('one')).toEqual(a.submissions('one'));
@@ -225,6 +225,7 @@ describe('export and import', () => {
 
 	it('round-trips progress and drafts through a transfer link, without the history', async () => {
 		const a = setup().store;
+		a.saveCustomTest('one', { name: 'Custom test', input: 'INSERT INTO t VALUES (1);' });
 		a.recordSubmit('one', 'SELECT 1', 'accepted', { passed: 1, total: 1 });
 		a.saveDraft('one', 'SELECT 2 -- naïve ✓');
 		const payload = await encodeTransfer(a.export());
@@ -233,7 +234,7 @@ describe('export and import', () => {
 
 		const b = setup().store;
 		const report = b.import(await decodeTransfer(payload));
-		expect(report).toMatchObject({ added: 1, drafts: 1, submissions: 0 });
+		expect(report).toMatchObject({ added: 1, drafts: 1, submissions: 0, customTests: 0 });
 		expect(b.get('one')?.status).toBe('solved');
 		expect(b.getDraft('one')).toBe('SELECT 2 -- naïve ✓');
 	});
@@ -244,5 +245,52 @@ describe('export and import', () => {
 		await expect(decodeTransfer('2abc')).rejects.toThrow(/transfer link/);
 		await expect(decodeTransfer('1a b')).rejects.toThrow(/transfer link/);
 		expect(transferPayload('#other=1')).toBeNull();
+	});
+});
+
+describe('custom tests', () => {
+	const T = 'Custom test';
+	it('save, replace by name, list in order, delete (the key goes when the list is empty)', () => {
+		const { store, storage } = setup();
+		expect(store.customTests('a')).toEqual([]);
+		expect(store.saveCustomTest('a', { name: T, input: 'INSERT INTO t VALUES (1);' })).toBe(true);
+		expect(store.saveCustomTest('a', { name: 'Other', input: 'x' })).toBe(true);
+		expect(store.saveCustomTest('a', { name: T, input: 'INSERT INTO t VALUES (2);' })).toBe(true);
+		expect(store.customTests('a').map((t) => [t.name, t.input])).toEqual([
+			[T, 'INSERT INTO t VALUES (2);'],
+			['Other', 'x']
+		]);
+		expect(storage.getItem('sql-atlas:v1:custom:a')).not.toBeNull();
+		store.deleteCustomTest('a', T);
+		store.deleteCustomTest('a', 'Other');
+		expect(store.customTests('a')).toEqual([]);
+		expect(storage.getItem('sql-atlas:v1:custom:a')).toBeNull();
+	});
+
+	it('refuses text too long to read back, and a full storage', () => {
+		const { store, storage } = setup();
+		expect(store.saveCustomTest('a', { name: T, input: 'x'.repeat(64 * 1024 + 1) })).toBe(false);
+		store.customTests('a'); // binds the store to this storage before it fills up
+		storage.setItem = () => {
+			throw new DOMException('full', 'QuotaExceededError');
+		};
+		expect(store.saveCustomTest('a', { name: T, input: 'x' })).toBe(false);
+	});
+
+	it('travel in an export file, are merged on import, and are erased (with a backup) by reset', () => {
+		const a = setup().store;
+		a.saveCustomTest('one', { name: T, input: 'INSERT INTO t VALUES (1);' });
+		const file = JSON.parse(JSON.stringify(a.export()));
+		expect(file.customTests.one[0].input).toBe('INSERT INTO t VALUES (1);');
+
+		const { store: b, storage } = setup();
+		expect(b.import(file)).toMatchObject({ customTests: 1 });
+		expect(b.customTests('one')[0].input).toBe('INSERT INTO t VALUES (1);');
+		expect(b.import(file)).toMatchObject({ customTests: 0 });
+
+		b.reset();
+		expect(b.customTests('one')).toEqual([]);
+		const backupKey = Array.from({ length: storage.length }, (_, i) => storage.key(i)!).find((k) => k.includes(':backup:'))!;
+		expect(JSON.parse(storage.getItem(backupKey)!).customTests.one).toHaveLength(1);
 	});
 });

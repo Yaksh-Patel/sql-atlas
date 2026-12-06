@@ -23,14 +23,23 @@ export interface LoadRequest {
 	tests: string[];
 }
 
+/** Loads a custom test: the loaded problem's tables plus the solver's own rows (chunk 12b). */
+export interface CustomRequest {
+	type: 'custom';
+	/** INSERT … VALUES statements only; the worker checks again before running them. */
+	input: string;
+	/** The problem's table names (what the input may insert into). */
+	tables: string[];
+}
+
 export interface RunRequest {
 	type: 'run';
-	/** Index into the loaded tests (0 = the sample). */
-	test: number;
+	/** Index into the loaded tests (0 = the sample), or the loaded custom test. */
+	test: number | 'custom';
 	sql: string;
 }
 
-export type Request = InitRequest | LoadRequest | RunRequest;
+export type Request = InitRequest | LoadRequest | CustomRequest | RunRequest;
 
 export interface InitResult {
 	/** Set on a first boot: the clean data directory, dumped before any test was loaded. */

@@ -11,6 +11,7 @@
 	import { progress } from '#lib/progress/index.js';
 	import type { SampleTable } from '#lib/problems/types.js';
 	import {
+		announceCustom,
 		announceRun,
 		announceVerdict,
 		submitAll,
@@ -18,6 +19,7 @@
 		type TestState
 	} from '#lib/verdict.js';
 	import { engine, type RunOutcome } from '#lib/engine/client.svelte.js';
+	import { CUSTOM_TEST_NAME, exampleInput } from '#lib/custom-test.js';
 	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
 	import SchemaCard from '#lib/components/SchemaCard.svelte';
@@ -107,11 +109,15 @@
 		mounted = true;
 		const off = progress.subscribe(() => progVersion++);
 		addEventListener('pagehide', flushDraft);
+		addEventListener('pagehide', flushCustom);
 		return () => {
 			narrow.removeEventListener('change', sync);
 			removeEventListener('pagehide', flushDraft);
+			removeEventListener('pagehide', flushCustom);
 			off();
 			flushDraft();
+			flushCustom();
+			clearTimeout(customConfirmTimer);
 			clearTimeout(saveTimer);
 			clearTimeout(resetTimer);
 			clearTimeout(loadedTimer);
@@ -254,7 +260,13 @@
 	const busy = $derived(running || submitting);
 	let outcome: RunOutcome | null = $state(null);
 	let match: CompareResult | null = $state(null);
-	let resultsTab: 'output' | 'tests' = $state('output');
+	const RESULT_TABS = [
+		{ id: 'output', label: 'Output' },
+		{ id: 'tests', label: 'Test results' },
+		{ id: 'custom', label: 'Custom test' }
+	] as const;
+	type ResultsTab = (typeof RESULT_TABS)[number]['id'];
+	let resultsTab: ResultsTab = $state('output');
 	let testStates: TestState[] = $state([]);
 	let verdict: SubmitVerdict | null = $state(null);
 	let inputs: SampleTable[] | null = $state(null);
@@ -276,10 +288,30 @@
 	let hasSelection = $state(false);
 	/** The lines the last Run executed, when it ran a selection. */
 	let ranSelection: { from: number; to: number } | null = $state(null);
-	/** Which test's data Run uses: 0 is the example; a failed Submit can point it at its test. */
-	let runOn = $state(0);
+	/**
+	 * Which data Run uses: 0 is the example; a failed Submit can point it at its test; the Custom
+	 * test tab points it at the solver's own rows.
+	 */
+	let runOn: number | 'custom' = $state(0);
 	/** The test the shown Run output came from (Run may have been pointed elsewhere since). */
-	let outcomeOn = $state(0);
+	let outcomeOn: number | 'custom' = $state(0);
+	/** After a Run on the custom test: the reference solution's outcome on the same rows. */
+	let reference: RunOutcome | null = $state(null);
+	const runWhere = (on: number | 'custom') =>
+		on === 'custom' ? 'the custom test' : on ? `test ${on + 1}` : 'the example';
+
+	// Custom test state (chunk 12b), declared before the effects below read it.
+	/** This problem's custom test input, or null when there is none. */
+	let customInput: string | null = $state(null);
+	let customEditor: SqlEditor | undefined = $state();
+	/** Postgres or the INSERT-only check refused the rows on the last Run. */
+	let customError: { message: string; line: number | null; column: number | null } | null = $state(null);
+	let customSaveFailed = $state(false);
+	/** Which two-step button is waiting for its second click. */
+	let customConfirm: 'reset' | 'delete' | null = $state(null);
+	let customConfirmTimer: ReturnType<typeof setTimeout> | undefined;
+	let customTimer: ReturnType<typeof setTimeout> | undefined;
+	let pendingCustom: { slug: string; input: string } | null = null;
 	let wrap = $state(false);
 	let formatting = $state(false);
 	let editorNote = $state('');
@@ -291,7 +323,12 @@
 	$effect(() => {
 		if (!desktop) return;
 		engine.start();
-		engine.use({ slug: p.meta.slug, schemaSql: p.schemaSql, tests: p.tests.map((t) => t.setupSql) });
+		engine.use({
+			slug: p.meta.slug,
+			schemaSql: p.schemaSql,
+			tests: p.tests.map((t) => t.setupSql),
+			tables: p.tables.map((t) => t.name)
+		});
 	});
 
 	// A new problem starts with a clean output pane.
@@ -300,11 +337,17 @@
 		if (m.slug !== outputSlug) {
 			outputSlug = m.slug;
 			flushDraft();
+			flushCustom();
 			outcome = null;
 			match = null;
 			ranSelection = null;
 			runOn = 0;
 			outcomeOn = 0;
+			reference = null;
+			customInput = null;
+			customError = null;
+			customSaveFailed = false;
+			customConfirm = null;
 			hasSelection = false;
 			editorNote = '';
 			verdict = null;
@@ -326,13 +369,14 @@
 		return null;
 	});
 
-	async function run() {
+	async function run(): Promise<void> {
 		if (busy || !editor) return;
 		const slug = m.slug;
 		// With text selected, Run executes only the selection (as DataGrip and pgAdmin do).
 		const sel = editor.getSelection();
 		const sql = sel?.text ?? editor.getDoc();
 		const on = runOn;
+		if (on === 'custom') return runCustom(slug, sql, sel);
 		running = true;
 		resultsTab = 'output';
 		editor.markError(null);
@@ -343,6 +387,7 @@
 			if (sel && r.kind === 'error' && r.line !== null) r = { ...r, line: r.line + sel.line - 1 };
 			outcome = r;
 			outcomeOn = on;
+			reference = null;
 			ranSelection = sel
 				? { from: sel.line, to: sel.line + sel.text.replace(/\n+$/, '').split('\n').length - 1 }
 				: null;
@@ -355,11 +400,137 @@
 						})
 					: null;
 			if (r.kind === 'error') editor.markError(r.line);
-			announce(announceRun(r, match, !!sel, on ? `test ${on + 1}` : 'the example'));
+			announce(announceRun(r, match, !!sel, runWhere(on)));
 			if (r.kind === 'ok' || r.kind === 'error') progress.recordRun(slug, sql);
 		} finally {
 			running = false;
 		}
+	}
+
+	/** Run on the custom test: the user's query, then the reference solution, on the same rows. */
+	async function runCustom(
+		slug: string,
+		sql: string,
+		sel: { text: string; line: number } | null
+	): Promise<void> {
+		if (!editor) return;
+		const input = customInput;
+		if (input === null) {
+			runOn = 0;
+			return run();
+		}
+		flushCustom();
+		running = true;
+		resultsTab = 'output';
+		editor.markError(null);
+		customError = null;
+		try {
+			const r = await engine.runCustom(sql, input, p.solution);
+			if (slug !== m.slug) return;
+			if (r.kind === 'input') {
+				// The rows are at fault, not the query: show it where they are edited.
+				customError = { message: r.message, line: r.line, column: r.column };
+				resultsTab = 'custom';
+				await tick();
+				customEditor?.markError(r.line);
+				announce(
+					`Your custom test's data has an error${r.line !== null ? ` on line ${r.line}` : ''}: ${r.message}`
+				);
+				return;
+			}
+			let u = r.user;
+			if (sel && u.kind === 'error' && u.line !== null) u = { ...u, line: u.line + sel.line - 1 };
+			outcome = u;
+			outcomeOn = 'custom';
+			reference = r.reference;
+			ranSelection = sel
+				? { from: sel.line, to: sel.line + sel.text.replace(/\n+$/, '').split('\n').length - 1 }
+				: null;
+			match =
+				!sel && u.kind === 'ok' && r.reference?.kind === 'ok'
+					? compare(u.result, r.reference.result, compareOpts)
+					: null;
+			if (u.kind === 'error') editor.markError(u.line);
+			announce(announceCustom(u, r.reference, match, !!sel));
+			if (u.kind === 'ok' || u.kind === 'error') progress.recordRun(slug, sql);
+		} finally {
+			running = false;
+		}
+	}
+
+	// ---- Custom test: the solver's own rows (chunk 12b) ----
+
+	// Read after mount (prerendered HTML has no progress), and again for each problem.
+	let customSlug = '';
+	$effect(() => {
+		if (!mounted || m.slug === customSlug) return;
+		customSlug = m.slug;
+		customInput = progress.customTests(m.slug).find((t) => t.name === CUSTOM_TEST_NAME)?.input ?? null;
+	});
+
+	function onCustomEdit(text: string) {
+		customInput = text;
+		customError = null;
+		pendingCustom = { slug: m.slug, input: text };
+		clearTimeout(customTimer);
+		customTimer = setTimeout(flushCustom, DRAFT_DELAY);
+	}
+	function flushCustom() {
+		clearTimeout(customTimer);
+		if (!pendingCustom) return;
+		const { slug, input } = pendingCustom;
+		pendingCustom = null;
+		customSaveFailed = !progress.saveCustomTest(slug, { name: CUSTOM_TEST_NAME, input });
+	}
+
+	/** A new custom test starts from the example's rows, and Run switches to it. */
+	async function createCustom() {
+		customInput = exampleInput(sample.setupSql, p.tables);
+		customSaveFailed = !progress.saveCustomTest(m.slug, { name: CUSTOM_TEST_NAME, input: customInput });
+		runOn = 'custom';
+		await tick();
+		customEditor?.focus();
+	}
+	function confirmCustom(which: 'reset' | 'delete'): boolean {
+		if (customConfirm === which) {
+			clearTimeout(customConfirmTimer);
+			customConfirm = null;
+			return true;
+		}
+		customConfirm = which;
+		clearTimeout(customConfirmTimer);
+		customConfirmTimer = setTimeout(() => (customConfirm = null), 4000);
+		return false;
+	}
+	function resetCustom() {
+		if (confirmCustom('reset')) customEditor?.setDoc(exampleInput(sample.setupSql, p.tables));
+	}
+	async function deleteCustom() {
+		if (!confirmCustom('delete')) return;
+		clearTimeout(customTimer);
+		pendingCustom = null;
+		progress.deleteCustomTest(m.slug, CUSTOM_TEST_NAME);
+		customInput = null;
+		customError = null;
+		customSaveFailed = false;
+		if (runOn === 'custom') runOn = 0;
+		if (outcomeOn === 'custom') {
+			outcome = null;
+			match = null;
+			reference = null;
+			outcomeOn = 0;
+		}
+		await tick();
+		document.querySelector<HTMLElement>('[data-custom-create]')?.focus();
+	}
+	/** From the Custom test tab (or Mod-Enter in its editor): Run on it, now and from now on. */
+	function runOnCustom() {
+		runOn = 'custom';
+		void run();
+	}
+	function editCustom() {
+		resultsTab = 'custom';
+		void tick().then(() => customEditor?.focus());
 	}
 
 	/** From a failed Submit: point Run at that test's data and run on it now. */
@@ -424,14 +595,25 @@
 		return out;
 	}
 
-	function selectResults(id: 'output' | 'tests') {
+	function selectResults(id: ResultsTab) {
 		resultsTab = id;
 	}
 	function resultsKey(e: KeyboardEvent) {
-		if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+		const i = RESULT_TABS.findIndex((t) => t.id === resultsTab);
+		const n = RESULT_TABS.length;
+		const at =
+			e.key === 'ArrowRight'
+				? (i + 1) % n
+				: e.key === 'ArrowLeft'
+					? (i - 1 + n) % n
+					: e.key === 'Home'
+						? 0
+						: e.key === 'End'
+							? n - 1
+							: -1;
+		if (at === -1) return;
 		e.preventDefault();
-		const next =
-			e.key === 'Home' ? 'output' : e.key === 'End' ? 'tests' : resultsTab === 'output' ? 'tests' : 'output';
+		const next = RESULT_TABS[at].id;
 		resultsTab = next;
 		document.getElementById(`rtab-${next}`)?.focus();
 	}
@@ -911,7 +1093,7 @@
 			<div class="results">
 				<div class="toolbar">
 					<div class="rtabs" role="tablist" aria-label="Results" tabindex="-1" onkeydown={resultsKey}>
-						{#each [{ id: 'output', label: 'Output' }, { id: 'tests', label: 'Test results' }] as const as t (t.id)}
+						{#each RESULT_TABS as t (t.id)}
 							<button
 								type="button"
 								role="tab"
@@ -921,7 +1103,12 @@
 								aria-selected={resultsTab === t.id}
 								aria-controls="rpanel-{t.id}"
 								tabindex={resultsTab === t.id ? 0 : -1}
-								onclick={() => selectResults(t.id)}>{t.label}</button
+								onclick={() => selectResults(t.id)}
+								>{t.label}{#if t.id === 'custom' && customInput !== null}<span
+										class="dot"
+										class:live={runOn === 'custom'}
+										aria-hidden="true"
+									></span>{/if}</button
 							>
 						{/each}
 					</div>
@@ -934,7 +1121,25 @@
 						aria-labelledby="rtab-output"
 						aria-busy={running}
 					>
-						{#if runOn > 0}
+						{#if runOn === 'custom'}
+							<p class="runon" data-run-on="custom">
+								<span
+									>Run uses <b>your custom test</b> · compared with the reference solution; nothing
+									hidden is checked</span
+								>
+								<span class="links">
+									<button type="button" class="link" onclick={editCustom}>Edit it</button>
+									<button
+										type="button"
+										class="link"
+										onclick={() => {
+											runOn = 0;
+											void run();
+										}}>Back to the example</button
+									>
+								</span>
+							</p>
+						{:else if runOn > 0}
 							<p class="runon" data-run-on={runOn + 1}>
 								<span
 									>Run uses <b>test {runOn + 1}</b> · {p.tests[runOn].name}</span
@@ -954,14 +1159,106 @@
 								{outcome}
 								{match}
 								selection={ranSelection}
-								test={outcomeOn > 0 ? { n: outcomeOn + 1, expected: p.tests[outcomeOn].expected } : null}
+								test={typeof outcomeOn === 'number' && outcomeOn > 0
+									? { n: outcomeOn + 1, expected: p.tests[outcomeOn].expected }
+									: null}
+								custom={outcomeOn === 'custom' ? { reference } : null}
 								waiting={running ? waiting : null}
 							/>
 						{:else}
 							<p class="empty">
-								Run your query to see its output here. Run uses the example's data; Submit checks
-								every hidden test too.
+								Run your query to see its output here. Run uses {runOn === 'custom'
+									? 'your custom test'
+									: "the example's data"}; Submit checks every hidden test too. To try rows of your
+								own, open <b>Custom test</b>.
 							</p>
+						{/if}
+					</div>
+				{:else if resultsTab === 'custom'}
+					<div class="out custom" id="rpanel-custom" role="tabpanel" aria-labelledby="rtab-custom">
+						{#if customInput === null}
+							<div class="cempty">
+								<p>
+									Try your query on rows you write yourself. A custom test starts as a copy of the
+									example's rows, written as <code>INSERT</code> statements. Change them, then Run: your
+									output shows beside the reference solution's output on the same rows.
+								</p>
+								<p class="cfine">
+									It checks nothing hidden, and never counts toward Submit or your solved status. It
+									stays in this browser, with your other progress.
+								</p>
+								<button type="button" class="btn btn--sm" onclick={createCustom} data-custom-create
+									>+ Create a custom test</button
+								>
+							</div>
+						{:else}
+							<div class="chead">
+								<p class="cnote" data-custom-target={runOn === 'custom' ? 'custom' : 'other'}>
+									{#if runOn === 'custom'}
+										<b>Run uses this test.</b>
+									{:else}
+										Run uses {runWhere(runOn)}.
+									{/if}
+									Only <code>INSERT … VALUES</code> into this problem's tables; nothing hidden is checked.
+								</p>
+								<div class="ctools">
+									<button
+										type="button"
+										class="btn btn--sm"
+										class:confirm={customConfirm === 'reset'}
+										title="Replace these rows with the example's"
+										onclick={resetCustom}
+										data-custom-reset
+										>{customConfirm === 'reset' ? 'Click again to reset' : 'Reset to example'}</button
+									>
+									<button
+										type="button"
+										class="btn btn--sm"
+										class:confirm={customConfirm === 'delete'}
+										title="Delete this custom test"
+										onclick={deleteCustom}
+										data-custom-delete
+										>{customConfirm === 'delete' ? 'Click again to delete' : 'Delete'}</button
+									>
+									<button
+										type="button"
+										class="btn btn--sm btn--primary"
+										aria-disabled={busy}
+										title="Run your query on this test ({runKeys} in either editor)"
+										onclick={runOnCustom}
+										data-custom-run>Run on this test</button
+									>
+								</div>
+							</div>
+							{#if customError}
+								<div class="box box--fail" role="alert" data-custom-error>
+									<p class="head">
+										This test's data has an error{#if customError.line !== null}<span class="where"
+												>{` · line ${customError.line}, column ${customError.column}`}</span
+											>{/if}
+									</p>
+									<pre class="msg">{customError.message}</pre>
+								</div>
+							{/if}
+							{#if customSaveFailed}
+								<p class="cwarn" role="status">
+									This browser's storage is full, so this test lasts only until you leave the page.
+								</p>
+							{/if}
+							<div class="ceditor" data-custom-editor>
+								{#key m.slug}
+									<SqlEditor
+										bind:this={customEditor}
+										doc={customInput}
+										tables={p.tables}
+										{fontSize}
+										label="Custom test rows"
+										onchange={onCustomEdit}
+										onrun={runOnCustom}
+										onsubmit={submit}
+									/>
+								{/key}
+							</div>
 						{/if}
 					</div>
 				{:else}
@@ -1005,8 +1302,8 @@
 						aria-keyshortcuts={mac ? 'Meta+Enter' : 'Control+Enter'}
 						aria-disabled={busy}
 						title={hasSelection
-							? `Run only the selected SQL on ${runOn ? `test ${runOn + 1}` : 'the example'} (${runKeys})`
-							: `Run on ${runOn ? `test ${runOn + 1}` : 'the example'} (${runKeys})`}
+							? `Run only the selected SQL on ${runWhere(runOn)} (${runKeys})`
+							: `Run on ${runWhere(runOn)} (${runKeys})`}
 						onclick={run}
 						data-run-selection={hasSelection}
 					>
@@ -1642,6 +1939,7 @@
 		padding: 0 4px;
 		height: 100%;
 		display: grid;
+		grid-auto-flow: column;
 		place-items: center;
 		border: 0;
 		background: none;
@@ -1712,6 +2010,111 @@
 	}
 	.runon .link:hover {
 		color: var(--accent-hover);
+	}
+	.runon .links {
+		display: inline-flex;
+		gap: 14px;
+	}
+	/* A dot on the Custom test tab: a test exists (hollow), Run uses it (filled). */
+	.dot {
+		display: inline-block;
+		width: 7px;
+		height: 7px;
+		margin-left: 6px;
+		border: 1.5px solid var(--accent);
+		border-radius: 50%;
+		vertical-align: 1px;
+	}
+	.dot.live {
+		background: var(--accent);
+	}
+	/* Custom test tab: notes and tools on top, the INSERT editor fills the rest. */
+	.out.custom {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 12px 16px;
+	}
+	.cempty {
+		display: grid;
+		justify-items: start;
+		gap: 10px;
+		max-width: 62ch;
+		font-size: 0.88rem;
+		color: var(--text-muted);
+	}
+	.cfine {
+		font-size: 0.82rem;
+		color: var(--text-faint);
+	}
+	.chead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+		flex: none;
+	}
+	.cnote {
+		flex: 1 1 260px;
+		font-size: 0.82rem;
+		color: var(--text-muted);
+	}
+	.cnote b {
+		font-weight: 600;
+		color: var(--accent);
+	}
+	.ctools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.ctools .confirm {
+		border-color: var(--fail);
+		color: var(--fail);
+	}
+	.cwarn {
+		flex: none;
+		padding: 6px 10px;
+		border-radius: var(--radius-sm);
+		background: var(--warn-soft);
+		color: var(--warn);
+		font-size: 0.82rem;
+	}
+	.ceditor {
+		display: flex;
+		flex: 1;
+		min-height: 140px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		overflow: hidden;
+	}
+	.box {
+		display: grid;
+		flex: none;
+		gap: 6px;
+		padding: 10px 14px;
+		border: 1px solid;
+		border-radius: var(--radius-sm);
+		font-size: 0.86rem;
+	}
+	.box--fail {
+		border-color: var(--fail);
+		background: var(--fail-soft);
+	}
+	.box .head {
+		font-weight: 600;
+		color: var(--fail);
+	}
+	.box .where {
+		font-weight: 500;
+	}
+	.box .msg {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		white-space: pre-wrap;
+		color: var(--text);
 	}
 	.actions {
 		display: flex;

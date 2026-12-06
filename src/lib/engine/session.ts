@@ -103,6 +103,31 @@ export async function loadSchema(session: Session, schema: string, ...sql: strin
 	await refreshParsers(session);
 }
 
+/**
+ * Loads a custom test (chunk 12b): the problem's tables plus the solver's own rows, in `schema`.
+ * Call only with input that passed `checkTestInput`. A Postgres error in the rows (a bad date, a
+ * missing foreign key) becomes a QueryError whose position points into `input`; the schema is
+ * then left with empty tables, so the caller must not treat it as loaded.
+ */
+export async function loadCustomSchema(
+	session: Session,
+	schema: string,
+	schemaSql: string,
+	input: string
+): Promise<void> {
+	await loadSchema(session, schema, schemaSql);
+	await session.db.exec(`SET search_path TO ${schema}`);
+	try {
+		// One exec: Postgres runs the statements as one implicit transaction, so an error leaves
+		// no half-loaded rows behind.
+		await session.db.exec(input);
+	} catch (e) {
+		throw toQueryError(e, 0);
+	} finally {
+		await session.db.exec('SET search_path TO public');
+	}
+}
+
 export async function dropSchema(session: Session, schema: string): Promise<void> {
 	assertSchemaName(schema);
 	await session.db.exec(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
@@ -170,10 +195,11 @@ export async function runInSchema(session: Session, schema: string, sql: string)
 	}
 }
 
-function toQueryError(e: unknown): QueryError {
+/** `offset` is how much text the engine saw before the user's own (the cursor's prefix). */
+function toQueryError(e: unknown, offset = CURSOR_PREFIX.length): QueryError {
 	const err = e as { message?: string; position?: string | number; code?: string };
 	const raw = err.position === undefined || err.position === null ? NaN : Number(err.position);
-	const pos = raw - CURSOR_PREFIX.length;
+	const pos = raw - offset;
 	let message = err.message ?? String(e);
 	if (message.includes('cannot insert multiple commands')) message = MULTIPLE_STATEMENTS;
 	return new QueryError(

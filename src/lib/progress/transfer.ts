@@ -29,9 +29,12 @@ function fromBase64Url(s: string): Uint8Array {
 	return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
-/** The hash payload (without `#import=`). Submission history is left out to keep links short. */
+/**
+ * The hash payload (without `#import=`). Submission history and custom tests are left out to
+ * keep links short.
+ */
 export async function encodeTransfer(file: ProgressFile): Promise<string> {
-	const { submissions: _omit, ...slim } = file;
+	const { submissions: _subs, customTests: _custom, ...slim } = file;
 	const json = new TextEncoder().encode(JSON.stringify(slim));
 	return FORMAT + toBase64Url(await pipe(json, new CompressionStream('deflate-raw')));
 }

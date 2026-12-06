@@ -41,6 +41,15 @@ export interface Draft {
 	savedAt: string;
 }
 
+/** A solver's own test data for one problem (chunk 12b): INSERT … VALUES text. */
+export interface CustomTest {
+	/** Unique per problem. The page keeps one test today; the store already keeps a list. */
+	name: string;
+	input: string;
+	/** ISO timestamp; the newer one wins a merge. */
+	savedAt: string;
+}
+
 /** What export() writes and import() reads. Bump `version` with a migration in merge.ts. */
 export interface ProgressFile {
 	app: 'sql-atlas';
@@ -50,6 +59,8 @@ export interface ProgressFile {
 	drafts: Record<string, Draft>;
 	/** Absent from transfer links, which carry progress and drafts only. */
 	submissions?: Record<string, Submission[]>;
+	/** Added after launch without a version bump: older files and transfer links lack it. */
+	customTests?: Record<string, CustomTest[]>;
 }
 
 export interface MergeReport {
@@ -62,6 +73,8 @@ export interface MergeReport {
 	drafts: number;
 	/** Submissions added to the history. */
 	submissions: number;
+	/** Custom tests taken from the file because they were newer (or missing here). */
+	customTests: number;
 }
 
 export type Unsubscribe = () => void;
@@ -79,11 +92,16 @@ export interface ProgressStore {
 	/** Drops the draft, e.g. when the editor is back to the starter code. */
 	clearDraft(slug: string): void;
 	getDraft(slug: string): string | undefined;
+	/** This problem's custom tests, in the order saved. */
+	customTests(slug: string): CustomTest[];
+	/** Adds or replaces (by name) one custom test. False if the browser refused (storage full). */
+	saveCustomTest(slug: string, test: { name: string; input: string }): boolean;
+	deleteCustomTest(slug: string, name: string): void;
 	export(): ProgressFile;
 	/** Merges (ARCHITECTURE §7 rule); never loses local progress. Throws ProgressFileError. */
 	import(file: unknown): MergeReport;
 	/**
-	 * Erases this browser's progress, drafts and submissions. Copies everything to a backup key
+	 * Erases this browser's progress, drafts, submissions and custom tests. Copies everything to a backup key
 	 * first (as an export file), so a mistaken reset can still be recovered by hand.
 	 */
 	reset(): void;

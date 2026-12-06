@@ -212,6 +212,36 @@ for (const theme of THEMES) {
 			await page.getByRole('button', { name: 'Focus mode' }).click();
 			await scan(page, 'workspace (focus mode)');
 		});
+
+		test('workspace: the custom test tab, empty, created, run, and with bad rows', async ({ page }) => {
+			const p = compiled(withHints.slug);
+			await openProblem(page, withHints.slug);
+			const results = (name: string) =>
+				page.getByRole('tablist', { name: 'Results' }).getByRole('tab', { name, exact: true });
+			await results('Custom test').click();
+			await scan(page, 'workspace (custom test, none yet)');
+			await page.locator('[data-custom-create]').click();
+			await expect(page.locator('[data-custom-editor] .cm-content')).toBeVisible();
+			await scan(page, 'workspace (custom test, created)');
+
+			// A wrong query beside the reference solution's output.
+			const main = page.locator('#pane-editor .cm-content');
+			await main.focus();
+			await page.keyboard.press('ControlOrMeta+a');
+			await page.keyboard.insertText(`SELECT * FROM (${p.solution.replace(/;\s*$/, '')}) s LIMIT 1`);
+			await page.locator('[data-custom-run]').click();
+			await expect(page.locator('#rpanel-output [data-match]')).toBeVisible({ timeout: 20_000 });
+			await scan(page, 'workspace (custom test, run)');
+
+			await results('Custom test').click();
+			const rows = page.locator('[data-custom-editor] .cm-content');
+			await rows.focus();
+			await page.keyboard.press('ControlOrMeta+a');
+			await page.keyboard.insertText('DELETE FROM nothing;');
+			await page.locator('[data-custom-run]').click();
+			await expect(page.locator('[data-custom-error]')).toBeVisible({ timeout: 20_000 });
+			await scan(page, 'workspace (custom test, bad rows)');
+		});
 	});
 }
 

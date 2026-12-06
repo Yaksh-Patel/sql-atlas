@@ -6,11 +6,13 @@
  * when a query runs past its deadline, then starts a new one from the dumped data directory.
  */
 import { PGlite } from '@electric-sql/pglite';
+import { checkTestInput } from '../custom-test';
 import type { InitRequest, InitResult, Request, Response, RunResult, WireError } from './protocol';
 import {
 	START_PARAMS,
 	QueryError,
 	dropSchema,
+	loadCustomSchema,
 	loadSchema,
 	openSession,
 	runInSchema,
@@ -21,6 +23,10 @@ declare const self: DedicatedWorkerGlobalScope;
 
 let session: Session | null = null;
 let loaded = 0;
+/** The loaded problem's CREATE TABLE statements, for custom tests. */
+let schemaSql = '';
+let customLoaded = false;
+const CUSTOM_SCHEMA = 'tcustom';
 
 async function init(req: InitRequest): Promise<InitResult> {
 	const db = new PGlite({
@@ -39,19 +45,36 @@ async function init(req: InitRequest): Promise<InitResult> {
 	return { dataDir, version };
 }
 
-async function load(schemaSql: string, tests: string[]): Promise<null> {
+async function load(sql: string, tests: string[]): Promise<null> {
 	const s = need();
-	for (let i = 0; i < tests.length; i++) await loadSchema(s, `t${i}`, schemaSql, tests[i]);
+	customLoaded = false;
+	await dropSchema(s, CUSTOM_SCHEMA);
+	for (let i = 0; i < tests.length; i++) await loadSchema(s, `t${i}`, sql, tests[i]);
 	for (let i = tests.length; i < loaded; i++) await dropSchema(s, `t${i}`);
 	loaded = tests.length;
+	schemaSql = sql;
 	return null;
 }
 
-async function run(test: number, sql: string): Promise<RunResult> {
+async function custom(input: string, tables: string[]): Promise<null> {
 	const s = need();
-	if (!Number.isInteger(test) || test < 0 || test >= loaded) throw new Error(`No test ${test}`);
+	if (!loaded) throw new Error('No problem loaded');
+	customLoaded = false;
+	// The page checked already; this is the guard that matters.
+	const check = checkTestInput(input, tables);
+	if (!check.ok) throw new QueryError(check.message, null, null);
+	await loadCustomSchema(s, CUSTOM_SCHEMA, schemaSql, input);
+	customLoaded = true;
+	return null;
+}
+
+async function run(test: number | 'custom', sql: string): Promise<RunResult> {
+	const s = need();
+	if (test === 'custom') {
+		if (!customLoaded) throw new Error('No custom test loaded');
+	} else if (!Number.isInteger(test) || test < 0 || test >= loaded) throw new Error(`No test ${test}`);
 	const t0 = performance.now();
-	const result = await runInSchema(s, `t${test}`, sql);
+	const result = await runInSchema(s, test === 'custom' ? CUSTOM_SCHEMA : `t${test}`, sql);
 	return { result, ms: performance.now() - t0 };
 }
 
@@ -66,6 +89,8 @@ function handle(req: Request): Promise<unknown> {
 			return init(req);
 		case 'load':
 			return load(req.schemaSql, req.tests);
+		case 'custom':
+			return custom(req.input, req.tables);
 		case 'run':
 			return run(req.test, req.sql);
 	}

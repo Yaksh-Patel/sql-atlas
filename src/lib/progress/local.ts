@@ -6,6 +6,7 @@
  *   sql-atlas:v1:draft:<slug>      { code, savedAt }   one key per draft, so typing never
  *                                                      rewrites the whole progress blob
  *   sql-atlas:v1:subs:<slug>       Submission[]        newest first, at most 20
+ *   sql-atlas:v1:custom:<slug>     CustomTest[]        the solver's own test data (chunk 12b)
  *   sql-atlas:v1:progress:backup:<time>                raw text kept whenever a load had to
  *                                                      repair, migrate or discard something,
  *                                                      and an export file before a reset
@@ -18,8 +19,11 @@ import {
 	ProgressFileError,
 	SCHEMA_VERSION,
 	SUBMISSIONS_KEPT,
+	cleanCustomTests,
 	cleanDraft,
 	cleanSubmissions,
+	CUSTOM_TESTS_KEPT,
+	MAX_CODE,
 	isSlug,
 	mergeSnapshot,
 	readProgressFile,
@@ -27,14 +31,16 @@ import {
 	toFile,
 	type Snapshot
 } from './merge';
-import type { Draft, ProblemProgress, ProgressStore, Submission } from './types';
+import type { CustomTest, Draft, ProblemProgress, ProgressStore, Submission } from './types';
 
 export const PROGRESS_KEY = `${STORAGE_PREFIX}progress`;
 export const BACKUP_PREFIX = `${PROGRESS_KEY}:backup:`;
 const DRAFT_PREFIX = `${STORAGE_PREFIX}draft:`;
 const SUBS_PREFIX = `${STORAGE_PREFIX}subs:`;
+const CUSTOM_PREFIX = `${STORAGE_PREFIX}custom:`;
 export const draftKey = (slug: string) => `${DRAFT_PREFIX}${slug}`;
 export const subsKey = (slug: string) => `${SUBS_PREFIX}${slug}`;
+export const customKey = (slug: string) => `${CUSTOM_PREFIX}${slug}`;
 
 /** A Storage held in memory: the fallback, and the fixture for tests. */
 export class MemoryStorage implements Storage {
@@ -173,6 +179,17 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 	function readDraft(slug: string): Draft | undefined {
 		return cleanDraft(parse(get(draftKey(slug))));
 	}
+	function readCustom(slug: string): CustomTest[] {
+		const v = parse(get(customKey(slug)));
+		return v === undefined ? [] : cleanCustomTests(v).list;
+	}
+	const writeCustom = (slug: string, list: CustomTest[]) => {
+		if (!list.length) {
+			remove(customKey(slug));
+			return true;
+		}
+		return set(customKey(slug), JSON.stringify(list));
+	};
 
 	function snapshot(): Snapshot {
 		const drafts: Snapshot['drafts'] = {};
@@ -187,7 +204,13 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 			const list = readSubs(slug);
 			if (list.length) submissions[slug] = list;
 		}
-		return { progress: structuredClone(load()), drafts, submissions };
+		const customTests: Snapshot['customTests'] = {};
+		for (const k of keys(CUSTOM_PREFIX)) {
+			const slug = k.slice(CUSTOM_PREFIX.length);
+			const list = readCustom(slug);
+			if (list.length) customTests[slug] = list;
+		}
+		return { progress: structuredClone(load()), drafts, submissions, customTests };
 	}
 
 	return {
@@ -243,6 +266,23 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 		},
 		getDraft: (slug) => readDraft(slug)?.code,
 
+		customTests: (slug) => readCustom(slug),
+		saveCustomTest(slug, { name, input }) {
+			// Longer text would be dropped as damaged when read back.
+			if (input.length > MAX_CODE || !name.trim()) return false;
+			const list = readCustom(slug);
+			const test: CustomTest = { name, input, savedAt: now() };
+			const i = list.findIndex((t) => t.name === name);
+			if (i === -1) {
+				if (list.length >= CUSTOM_TESTS_KEPT) return false;
+				list.push(test);
+			} else list[i] = test;
+			return writeCustom(slug, list);
+		},
+		deleteCustomTest(slug, name) {
+			writeCustom(slug, readCustom(slug).filter((t) => t.name !== name));
+		},
+
 		export: () => toFile(snapshot(), now()),
 
 		import(file) {
@@ -255,6 +295,8 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 				if (isSlug(slug)) ok = set(draftKey(slug), JSON.stringify(d)) && ok;
 			for (const [slug, list] of Object.entries(next.submissions))
 				if (isSlug(slug)) ok = set(subsKey(slug), JSON.stringify(list)) && ok;
+			for (const [slug, list] of Object.entries(next.customTests))
+				if (isSlug(slug)) ok = writeCustom(slug, list) && ok;
 			if (!ok) {
 				throw new ProgressFileError(
 					"This browser's storage is full, so only part of the file was saved. Free some space and import again."
@@ -269,7 +311,7 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 			// A full storage can refuse the backup; the visitor typed a confirm, so reset anyway.
 			set(`${BACKUP_PREFIX}${now()}`, backup);
 			remove(PROGRESS_KEY);
-			for (const k of [...keys(DRAFT_PREFIX), ...keys(SUBS_PREFIX)]) remove(k);
+			for (const k of [...keys(DRAFT_PREFIX), ...keys(SUBS_PREFIX), ...keys(CUSTOM_PREFIX)]) remove(k);
 			cache = {};
 			emit();
 		},

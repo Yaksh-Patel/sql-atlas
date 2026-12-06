@@ -65,7 +65,8 @@
 		onsubmit,
 		onselection,
 		onformat,
-		onwraptoggle
+		onwraptoggle,
+		label = 'SQL editor'
 	}: {
 		/** Initial text. Recreate the component (or call `setDoc`) to replace it. */
 		doc: string;
@@ -82,6 +83,8 @@
 		onformat?: () => void;
 		/** Alt-Z pressed: the page flips `wrap` and saves the preference. */
 		onwraptoggle?: () => void;
+		/** The editor's accessible name. */
+		label?: string;
 	} = $props();
 
 	let host: HTMLDivElement;
@@ -518,7 +521,10 @@
 						}
 					}),
 					EditorView.contentAttributes.of({
-						'aria-label': 'SQL editor',
+						'aria-label': label,
+						// Contenteditable is focusable anyway; saying so lets axe see that the scroller
+						// around a long text has focusable content (scrollable-region-focusable).
+						tabindex: '0',
 						// Grammarly and similar extensions rewrite text in editable areas; keep out.
 						'data-gramm': 'false',
 						'data-gramm_editor': 'false',

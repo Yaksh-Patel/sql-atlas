@@ -172,6 +172,20 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
     back from the engine). Errors on a hidden test show its input too. Accepted shows a drawn
     check with a small burst (none under reduced motion), `All N tests passed · X ms`, and
     Next problem / All problems. Run switches back to **Output**.
+- **Custom test** (chunk 12b, 2026-12-06; Yaksh asked for LeetCode-style own test cases): a
+  third results tab. With none yet, it explains and offers **+ Create a custom test**, which
+  copies the example's rows as `INSERT` text (tables the example leaves empty get a commented
+  template) and points Run at it. The tab then shows a second editor for the rows (table and
+  column completion), **Reset to example** and **Delete** (two-step, like Reset), and **Run on
+  this test**; Mod-Enter in either editor runs. Run on it shows your output beside the
+  **reference solution's** output on the same rows, with the usual diff marks, under a banner
+  ("Run uses your custom test · … · Edit it · Back to the example"). If the reference errors or
+  times out on the rows, that is said plainly and only your output shows. Rows that aren't
+  plain `INSERT … VALUES` into the problem's tables, or that Postgres rejects (a bad date, a
+  missing foreign key), show the error in the Custom test tab with the line marked. A dot on
+  the tab shows a test exists (filled while Run uses it). It never checks anything hidden,
+  never affects Submit or the solved status (a Run still counts as an attempt, like any Run),
+  and is saved per problem with the rest of the progress (export, import, reset).
 - Engine status chip: "Loading PostgreSQL…" while the WASM loads (it starts loading as soon as
   the page opens), then ready.
 - Focus mode (`⤢`): hide the left pane.

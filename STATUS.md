@@ -5,22 +5,48 @@
 **v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 40 problems (14 Easy, 16 Medium,
 10 Hard). Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
-**Everything is pushed and live** (last deploy `b594f01`, CI green, checked 2026-12-06 21:00 IST).
-Habit for every push: check the run's result before calling it live (a red CI never deploys;
-CI lessons below).
+**Chunk 12b (custom tests) is built** and committed; see the Done list below for the push / CI
+state. Habit for every push: check the run's result before calling it live (a red CI never
+deploys; CI lessons below).
 
-**Current chunk: 12b, your own test cases** (TOP PRIORITY; full spec in PLAN → Post-launch).
-Then, in order: **12c** content review of the 40 with Yaksh → **10d** next content batch (ask
-about a `json` category first) → **12d** slow-but-correct answers → Phase 2 (13 domain, 14–15
-sign-in). Unordered extras stay in PLAN → Backlog.
+**Current chunk: 12c, content review of the 40 with Yaksh** (PLAN → Post-launch). Then, in
+order: **10d** next content batch (ask about a `json` category first) → **12d**
+slow-but-correct answers → Phase 2 (13 domain, 14–15 sign-in). Unordered extras stay in PLAN →
+Backlog.
 
-**Waiting on Yaksh:** the announcement; his detailed content review (that is chunk 12c; the
-judgment calls are under *Batch 10a/10b/10c* below); a yes/no on a `json` category before 10d.
+**Waiting on Yaksh:** his look at the custom-test UX (12b; the choices to confirm are in the Done
+entry below); the announcement; his detailed content review (that is chunk 12c; the judgment
+calls are under *Batch 10a/10b/10c* below); a yes/no on a `json` category before 10d.
 
 **Machine move:** Yaksh is giving up this Mac. Everything needed is in the repo; the README has
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-06 (this session), newest first
+- **Chunk 12b, custom tests** (Yaksh: "self adding a test … similar to LeetCode"). A third
+  results tab, **Custom test**: "+ Create a custom test" copies the example's rows as `INSERT`
+  text into a second editor (empty tables get a commented template) and points Run at it; Run
+  shows your output beside the **reference solution's** output on those rows (`SideBySide`
+  with a "Reference solution" side), under a banner with *Edit it* / *Back to the example*.
+  Reset to example and Delete are two-step. Bad rows show in the tab with the line marked.
+  - Choices for Yaksh to confirm: INSERT text rather than a grid; a tab rather than a selector
+    by the Run button; creating a test points Run at it (⌘↵ then stays on it until "Back to
+    the example"); one test per problem in the UI (storage keeps a list, up to 10, so named
+    tests need no migration); a custom Run counts as a Run (marks *attempted*, like any Run) but
+    never solves anything; custom tests travel in export files but not transfer links.
+  - Guard: `src/lib/custom-test.ts` `checkTestInput` accepts only `INSERT INTO <problem table>
+    [(cols)] VALUES` with plain values (numbers, strings, NULL, DEFAULT, booleans, typed literals,
+    `::` casts); checked on the page and again in the worker. Postgres validates the values.
+  - Engine: `custom` worker message → schema `tcustom` (`loadCustomSchema`, one exec, so a bad
+    row leaves nothing half-loaded); `engine.runCustom` reloads it after a restart or problem
+    change. Store: `sql-atlas:v1:custom:<slug>`, in export/import (optional `customTests` field,
+    no version bump), reset, and the import report.
+  - Found on the way: axe's scrollable-region-focusable fires on any editor whose text
+    overflows (the main editor too, never caught because its tested text was short). Fixed in
+    `SqlEditor` (`tabindex="0"` on `.cm-content`), plus a `label` prop.
+  - Tests: unit 346 → 368 (`custom-test.test.ts`, session, store, merge, announcements); e2e
+    `custom-test.spec.ts` (create/run/edit/reload/reset/delete; bad rows; runaway → restart →
+    rows reloaded; Submit and solved status untouched) green in Chrome, Firefox and WebKit and
+    on `--repeat-each 3`; axe on the tab's four states in both themes. Chrome e2e 201 green.
 - **Wrong-answer view** (`b594f01`, Yaksh's asks): your output and the expected output sit in
   their own labelled frames (✗ red "Your output", ✓ green "Expected"; `SideBySide.svelte`,
   shared by Submit and Run). A failure past the example offers **Run on this test**: Run then
@@ -43,7 +69,7 @@ judgment calls are under *Batch 10a/10b/10c* below); a yes/no on a `json` catego
   rebuilds. See CI lesson 2.
 - **Chunk 11** closed: Yaksh checked the live site, "looks good"; Firefox/Safari pass (below).
 
-**Numbers now:** `npm test` = 346 green; `npm run check` clean; Chrome e2e ~195 (CI runs them);
+**Numbers now:** `npm test` = 368 green; `npm run check` clean; Chrome e2e 201 (CI runs them);
 `npm run test:e2e:browsers` (Firefox + WebKit, local only) 369 green, 17 skipped by design.
 
 ## History

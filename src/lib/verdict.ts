@@ -155,6 +155,24 @@ export function announceRun(
 	}
 }
 
+/** One sentence after a Run on a custom test, compared with the reference solution's output. */
+export function announceCustom(
+	user: RunOutcome,
+	reference: RunOutcome | null,
+	match: CompareResult | null,
+	selection: boolean
+): string {
+	if (user.kind !== 'ok') return announceRun(user, null, selection);
+	const rows = `${selection ? 'The selection' : 'Your query'} returned ${plural(user.result.rows.length, 'row')}`;
+	if (selection) return `${rows}.`;
+	if (reference && reference.kind !== 'ok')
+		return `${rows}. The reference solution doesn't handle this input, so there is nothing to compare with.`;
+	if (!match) return `${rows}.`;
+	return match.pass
+		? `${rows}; it matches the reference solution on the custom test.`
+		: `${rows}; it doesn't match the reference solution on the custom test: ${match.message}`;
+}
+
 /** One sentence for a Submit's verdict. */
 export function announceVerdict(v: SubmitVerdict): string {
 	switch (v.kind) {

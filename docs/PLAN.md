@@ -257,7 +257,10 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
 Decided 2026-12-06 (Yaksh asked for everything said so far to be planned before clearing the
 chat). One chunk per session, as before.
 
-### Chunk 12b: Your own test cases · Needs Yaksh (look at the UX) · **TOP PRIORITY**
+### Chunk 12b: Your own test cases · Needs Yaksh (look at the UX) · **Built 2026-12-06**
+*As built:* INSERT text (not a grid), a third results tab "Custom test", one test per problem
+(the store keeps a list). Details in PRODUCT (workspace) and ARCHITECTURE §3, §7. Open: Yaksh's
+look at the UX.
 Yaksh, 2026-12-06: "self adding a test … similar to LeetCode, where I can check whatever test
 case I want to introduce." Builds on **Run on this test** (shipped `b594f01`): the page has a
 `runOn` state, Run calls `engine.run(sql, test)` and compares with that test's expected output,

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+	CUSTOM_TESTS_KEPT,
 	ProgressFileError,
 	SUBMISSIONS_KEPT,
+	cleanCustomTests,
 	cleanEntry,
+	mergeCustomTests,
 	mergeEntry,
 	mergeSnapshot,
 	mergeSubmissions,
@@ -36,7 +39,7 @@ const sub = (d: number, code = 'SELECT 1', verdict: Submission['verdict'] = 'wro
 	passed: 0,
 	total: 3
 });
-const empty = (): Snapshot => ({ progress: {}, drafts: {}, submissions: {} });
+const empty = (): Snapshot => ({ progress: {}, drafts: {}, submissions: {}, customTests: {} });
 
 describe('merge rule (ARCHITECTURE §7)', () => {
 	it('solved beats attempted, whichever side it is on', () => {
@@ -231,7 +234,8 @@ describe('readProgressFile', () => {
 		expect(readProgressFile(file())).toEqual({
 			progress: { a: solved(1, 2) },
 			drafts: { a: { code: 'x', savedAt: at(2) } },
-			submissions: { a: [sub(2)] }
+			submissions: { a: [sub(2)] },
+			customTests: {}
 		});
 	});
 
@@ -257,5 +261,44 @@ describe('readProgressFile', () => {
 		expect(Object.keys(s.progress)).toEqual(['a']);
 		expect(s.drafts).toEqual({});
 		expect(s.submissions.a).toHaveLength(1);
+	});
+});
+
+describe('custom tests', () => {
+	const ct = (name: string, input: string, t: number) => ({ name, input, savedAt: at(t) });
+
+	it('merge by name: new names are added, the newer copy of a shared name wins', () => {
+		const r = mergeCustomTests([ct('A', 'a1', 2), ct('B', 'b1', 5)], [ct('A', 'a2', 3), ct('B', 'b0', 4), ct('C', 'c', 1)]);
+		expect(r.list).toEqual([ct('A', 'a2', 3), ct('B', 'b1', 5), ct('C', 'c', 1)]);
+		expect(r.taken).toBe(2);
+		// Same text, newer time: nothing to take.
+		expect(mergeCustomTests([ct('A', 'a', 1)], [ct('A', 'a', 9)]).taken).toBe(0);
+	});
+
+	it('keep at most CUSTOM_TESTS_KEPT per problem', () => {
+		const many = Array.from({ length: CUSTOM_TESTS_KEPT + 3 }, (_, i) => ct(`T${i}`, 'x', 1));
+		expect(mergeCustomTests([], many).list).toHaveLength(CUSTOM_TESTS_KEPT);
+	});
+
+	it('clean drops bad entries and repeats', () => {
+		const r = cleanCustomTests([ct('A', 'x', 1), { name: '', input: 'x', savedAt: at(1) }, { name: 'B', input: 3 }, ct('A', 'y', 2)]);
+		expect(r).toEqual({ list: [ct('A', 'y', 2)], lossy: true });
+		expect(cleanCustomTests('nope')).toEqual({ list: [], lossy: true });
+	});
+
+	it('are read from a file and merged into a snapshot, reported separately', () => {
+		const s = readProgressFile({
+			app: 'sql-atlas',
+			version: 1,
+			exportedAt: at(1),
+			progress: {},
+			drafts: {},
+			customTests: { a: [ct('Custom test', 'INSERT INTO t VALUES (1);', 2)], '../x': [ct('X', 'x', 1)], b: 'bad' }
+		});
+		expect(Object.keys(s.customTests)).toEqual(['a']);
+		const { next, report } = mergeSnapshot(empty(), s);
+		expect(next.customTests.a).toHaveLength(1);
+		expect(report.customTests).toBe(1);
+		expect(mergeSnapshot({ ...empty(), customTests: s.customTests }, s).report.customTests).toBe(0);
 	});
 });
