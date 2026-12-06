@@ -13,4 +13,7 @@ test-results/
 spikes/engine/public/
 # Compiled problems (npm run build:problems)
 static/data/
+# Open Graph cards and sitemap (npm run build:seo, part of build:site)
+static/og/
+static/sitemap.xml
 vite.config.ts.timestamp-*

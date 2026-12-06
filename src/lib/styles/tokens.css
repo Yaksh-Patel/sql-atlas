@@ -59,12 +59,12 @@
 	--header-bg: rgba(246, 248, 249, 0.86);
 
 	/* Difficulty. Easy is a true green, kept apart from the teal accent by hue. */
-	--easy: #127538;
-	--easy-soft: rgba(18, 117, 56, 0.1);
-	--medium: #925a00;
-	--medium-soft: rgba(146, 90, 0, 0.1);
-	--hard: #be3236;
-	--hard-soft: rgba(190, 50, 54, 0.1);
+	--easy: #117036;
+	--easy-soft: rgba(17, 112, 54, 0.1);
+	--medium: #8c5600;
+	--medium-soft: rgba(140, 86, 0, 0.1);
+	--hard: #b32f33;
+	--hard-soft: rgba(179, 47, 51, 0.1);
 
 	/* Verdicts */
 	--pass: var(--easy);

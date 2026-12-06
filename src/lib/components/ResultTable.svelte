@@ -87,9 +87,9 @@
 		<table>
 			<thead>
 				<tr>
-					{#if gutter}<th class="g"><span class="visually-hidden">Row</span></th>{/if}
+					{#if gutter}<th class="g" scope="col"><span class="visually-hidden">Row</span></th>{/if}
 					{#each data.columns as c, i (i)}
-						<th class:num={numeric[i]} title={types?.[i] ?? typeName(c.type)}>{c.name}</th>
+						<th class:num={numeric[i]} scope="col" title={types?.[i] ?? typeName(c.type)}>{c.name}</th>
 					{/each}
 				</tr>
 			</thead>
@@ -109,6 +109,8 @@
 								{#if cell === null}<span class="null">NULL</span>{:else}<span
 										class="v"
 										title={cell.length > 40 ? cell : undefined}>{cell}</span
+									>{/if}{#if markCell?.[0] === r && markCell?.[1] === i}<span class="visually-hidden"
+										>(the first cell that differs)</span
 									>{/if}
 							</td>
 						{/each}

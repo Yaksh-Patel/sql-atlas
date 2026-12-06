@@ -1,14 +1,23 @@
 # Status
 
-**Current chunk:** 10c done (written, reviewed, committed, **not pushed**). The launch set is
-complete: 40 problems (14 Easy, 16 Medium, 10 Hard), every category covered, 10 domains. Next is
-chunk 11 (polish) once Yaksh has reviewed the content. Read `docs/PLAN.md` → Chunk 11.
+**Current chunk:** 11, polish. Done and pushed 2026-12-06: Lighthouse (desktop) 97–100 in every
+category on every page, list LCP 1.1 s on throttled 4G, CLS 0; contrast fixes; axe-clean in
+every state in both themes; keyboard pass; screen-reader announcements; SEO (canonical, Open
+Graph, Twitter card, per-problem OG images, sitemap); reduced motion verified. **Left in chunk
+11:** desktop Safari and Firefox (e2e + engine memory). Waiting on Yaksh: download Playwright's
+Firefox/WebKit (a few hundred MB) and run the suite, or he checks by hand. Then his final look.
 
-**Next step with Yaksh:** 10a and 10b are **live** (the CI fix `7ace059` deployed green; the
-site shows 31 problems). Push 10c when he says so, then he reviews all three batches on the live
-site; fixes go in before chunk 11.
+**Next step with Yaksh:** all 40 problems are live; he reviews the content on the live site.
+Content expansion (10d onwards) is planned in PLAN → Backlog. Then chunk 12 (launch).
 
-**Where things stand (2026-12-06):** chunks 0–10c done (40 problems; 10a and 10b live, 10c local); every v1 page exists. **Live at
+**Visible changes in chunk 11 he may want to look at:** `--text-faint` is darker (light) /
+lighter (dark) to meet 4.5:1, so it sits close to `--text-muted` in light mode; the editor's
+current line is lighter than the editor (light) / darker (dark); the light-mode difficulty
+colours are slightly darker (`--easy #117036`, `--medium #8c5600`, `--hard #b32f33`) to keep
+4.5:1 on hovered rows; plain links inside sentences are underlined; the editor shows a 1 px
+accent frame when focused.
+
+**Where things stand (2026-12-06):** chunks 0–10c done and live (40 problems); chunk 11 mostly done; every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
 fonts, no-flash theme with toggle, header, footer, About, 404, the **problem list with filters**
@@ -20,8 +29,8 @@ transfer link) and (chunk 9) the **Hints / Solution / Submissions** tabs, the **
 page (rings, topic bars, recent submissions, back-up tools, typed reset), and (chunk 9b) the
 VS Code-style editor: find/replace, ⌘D, multiple cursors, box selection, format, Run selection,
 hover help, function snippets, click to insert, wrap, shortcuts sheet. `npm run build` =
-problems + site; CI builds, tests and deploys on `main`. `npm test` = 271 tests green;
-`npm run check` clean; `npm run test:e2e` = 177 Playwright tests green (system Chrome; CI runs
+problems + site; CI builds, tests and deploys on `main`. `npm test` = 332 tests green;
+`npm run check` clean; `npm run test:e2e` = 193 Playwright tests green (system Chrome; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
 
@@ -42,8 +51,8 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
 
-**Waiting on Yaksh:** the go-ahead to push 10c, then the content review of all three batches
-(judgment calls under *Batch 10a*, *10b* and *10c* below).
+**Waiting on Yaksh:** the Safari/Firefox decision (above), and the content review of all three
+batches (judgment calls under *Batch 10a*, *10b* and *10c* below).
 
 **CI lesson (2026-12-06):** CI runs on Linux, so e2e tests must not assume ⌘ labels or Mac key
 behaviour; check `navigator.platform` in the test as `pages.spec.ts` does. Read a failed run

@@ -257,7 +257,13 @@ interface ProgressStore {
 - Public repo `Yaksh-Patel/sql-atlas` → `.github/workflows/deploy.yml` on every push: `npm ci`,
   `build:problems` (quality gates), `npm test`, `npm run check`, `build:site` with
   `BASE_PATH=/sql-atlas`; on `main` only, upload `build/` and deploy with `actions/deploy-pages`.
-  Locally `npm run build` runs `build:problems` then `vite build`.
+  Locally `npm run build` runs `build:problems` then `build:site`.
+- `build:site` = `build:seo` then `vite build`. `build:seo` (`tools/build-seo.ts`) reads
+  `static/data/index.json` and writes `static/og/<slug>.png` + `og/site.png` (1200×630 Open
+  Graph cards: satori + resvg, fonts from the static `@fontsource/*` .woff files, ~4 s for 41)
+  and `static/sitemap.xml`; all gitignored. Absolute URLs (canonical, `og:*`, sitemap) are
+  `SITE_ORIGIN` in `src/lib/site.ts` + `BASE_PATH`: the domain move (§9) changes that one
+  constant. `PageMeta.svelte` writes every page's head tags; `/progress/` and errors are noindex.
 - Live at `https://yaksh-patel.github.io/sql-atlas/` until the domain move.
 - **Engine files** (`pglite.wasm`, `pglite.data`, `initdb.wasm`): **checked on the first deploy
   (2026-12-05): GitHub Pages gzips both**, but never sends brotli, and caches for 10 minutes

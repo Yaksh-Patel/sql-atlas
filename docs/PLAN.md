@@ -237,6 +237,9 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
   "the problems are coming soon" and has an outlined "Preview the site" button. Once problems are
   playable, change it to say it's open (eyebrow, last sentence, button text, solid primary button
   like ML Atlas's), with the real problem count. Also check `about/index.md` there.
+  **Also add** `Sitemap: https://yaksh-patel.github.io/sql-atlas/sitemap.xml` to the personal
+  site's root `robots.txt` (crawlers only read robots.txt at the host root, so SQL Atlas's own
+  `static/robots.txt` does nothing under `/sql-atlas/`; chunk 11).
 - **Done when:** Yaksh announces it.
 
 ---

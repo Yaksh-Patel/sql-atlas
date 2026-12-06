@@ -55,8 +55,18 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
 		group: 'Format and view',
 		items: [
 			{ keys: ['Shift-Alt-f'], does: 'Format SQL (one undo puts it back)' },
-			{ keys: ['Alt-z'], does: 'Wrap long lines on or off' },
-			{ keys: ['Escape Tab'], does: 'Leave the editor with the keyboard' }
+			{ keys: ['Alt-z'], does: 'Wrap long lines on or off' }
+		]
+	},
+	{
+		// Not editor keys, but the workspace's keyboard paths (chunk 11).
+		group: 'Keyboard only',
+		items: [
+			{ keys: ['Escape Tab', 'Escape Shift-Tab'], does: 'Leave the editor (Tab alone indents)' },
+			{ keys: ['ArrowLeft', 'ArrowRight'], does: 'Previous / next tab, on a tab' },
+			{ keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], does: 'Move a focused pane divider (Shift: bigger steps)' },
+			{ keys: ['Home', 'End'], does: 'First / last tab, or a divider to its limit' },
+			{ keys: ['Enter'], does: 'Reset a focused divider' }
 		]
 	}
 ];
@@ -67,6 +77,8 @@ const KEYS: Record<string, string> = {
 	Enter: '↵',
 	ArrowUp: '↑',
 	ArrowDown: '↓',
+	ArrowLeft: '←',
+	ArrowRight: '→',
 	Escape: 'Esc',
 	Space: 'Space',
 	Tab: 'Tab',

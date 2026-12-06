@@ -202,7 +202,9 @@
 			color: 'var(--text)',
 			fontSize: 'var(--editor-font-size, 14px)'
 		},
-		'&.cm-focused': { outline: 'none' },
+		// The browser's ring on the contenteditable is replaced by a 1px accent frame drawn over
+		// the gutter and text (outlines paint above children), shown whenever the editor has focus.
+		'&.cm-focused': { outline: '1px solid var(--accent)', outlineOffset: '-1px' },
 		'.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6', overflow: 'auto' },
 		'.cm-content': { padding: '12px 0', caretColor: 'var(--accent)' },
 		'.cm-line': { padding: '0 16px 0 6px' },
@@ -284,7 +286,8 @@
 			fontFamily: 'var(--font-mono)',
 			fontSize: '0.8rem'
 		},
-		'.cm-textfield:focus': { outline: 'none', borderColor: 'var(--accent)' },
+		'.cm-textfield:focus': { borderColor: 'var(--accent)' },
+		'.cm-textfield:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '0' },
 		'.cm-button': {
 			height: '28px',
 			margin: '0',

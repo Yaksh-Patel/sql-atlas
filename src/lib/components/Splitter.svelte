@@ -167,8 +167,18 @@
 	.split--y.dragging .grip {
 		transform: scaleX(1.4);
 	}
+	/* The focus ring is the divider itself: the line turns accent and doubles in width, and the
+	   grip turns accent (a box outline around the thin hit area read as a stray rectangle). */
 	.split:focus-visible {
 		outline: none;
+	}
+	.split--x:focus-visible::before {
+		width: 2px;
+		margin-left: -0.5px;
+	}
+	.split--y:focus-visible::before {
+		height: 2px;
+		margin-top: -0.5px;
 	}
 	/* While dragging, keep the resize cursor and stop text selection everywhere. */
 	:global(body.resizing-x),

@@ -136,7 +136,15 @@
 			</ul>
 			{#if selected.length}
 				<div class="foot">
-					<button type="button" class="link" onclick={onclear}>Clear {label.toLowerCase()}</button>
+					<button
+						type="button"
+						class="link"
+						onclick={() => {
+							onclear();
+							// This button goes away with the picks; keep focus in the panel.
+							(search ?? button)?.focus();
+						}}
+						>Clear {label.toLowerCase()}</button>
 				</div>
 			{/if}
 		</div>

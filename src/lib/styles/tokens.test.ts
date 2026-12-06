@@ -113,6 +113,20 @@ describe("syntax colours stay readable on the editor's current line", () => {
 	}
 });
 
+describe('pills stay readable on a hovered row', () => {
+	// Hovered list rows and submission rows turn --bg-alt; a pill's translucent background then
+	// blends over that, not over --surface (axe caught 4.4:1 in light mode, chunk 11).
+	for (const [name, theme] of themes) {
+		for (const k of ['easy', 'medium', 'hard', 'pass', 'fail', 'warn']) {
+			it(`${name}: --${k} on --${k}-soft over --bg-alt ≥ 4.5`, () => {
+				const back = colour(theme, `--${k}-soft`, colour(theme, '--bg-alt'));
+				const ratio = contrast(colour(theme, `--${k}`, back), back);
+				expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+			});
+		}
+	}
+});
+
 describe('difficulty colours stay apart from the accent', () => {
 	for (const [name, theme] of themes) {
 		it(`${name}: easy and accent differ in hue`, () => {

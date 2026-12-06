@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The result of a Submit: Accepted with a small celebration, or the first failing test with
 	// what it checks, the reason, your output beside the expected output (differences marked),
-	// and that test's input tables.
+	// and that test's input tables. Not a live region: the workspace announces one short line
+	// ([data-announce]) instead of reading the tables out.
 	import type { SampleTable, CompiledTest } from '#lib/problems/types.js';
 	import { diffMarks, reasonHint, type SubmitVerdict } from '#lib/verdict.js';
 	import ResultTable from './ResultTable.svelte';
@@ -72,7 +73,7 @@
 
 <div class="verdict" data-verdict={verdict.kind}>
 	{#if verdict.kind === 'accepted'}
-		<div class="accepted" role="status">
+		<div class="accepted">
 			<div class="badge" aria-hidden="true">
 				{#each BITS as b, i (i)}
 					<span class="bit" style:--a="{b.a}deg" style:--d="{b.d}px" style:background={b.c}></span>
@@ -95,7 +96,7 @@
 			</div>
 		</div>
 	{:else if verdict.kind === 'wrong'}
-		<div class="head head--fail" role="alert">
+		<div class="head head--fail">
 			<h3><span aria-hidden="true">✗</span> Wrong answer</h3>
 			{@render where()}
 		</div>
@@ -148,7 +149,7 @@
 		{/if}
 		{@render inputTables()}
 	{:else if verdict.kind === 'error'}
-		<div class="head head--fail" role="alert">
+		<div class="head head--fail">
 			<h3><span aria-hidden="true">✗</span> Error</h3>
 			{@render where()}
 		</div>
@@ -164,7 +165,7 @@
 		{/if}
 		{@render inputTables()}
 	{:else if verdict.kind === 'timeout'}
-		<div class="head head--warn" role="alert">
+		<div class="head head--warn">
 			<h3>Time limit exceeded</h3>
 			{@render where()}
 		</div>
@@ -174,12 +175,12 @@
 			Check your <code>ON</code> clauses.
 		</p>
 	{:else if verdict.kind === 'engine'}
-		<div class="head head--fail" role="alert">
+		<div class="head head--fail">
 			<h3>PostgreSQL couldn't run your query</h3>
 		</div>
 		<p>{verdict.message} Submit again to retry, or reload the page.</p>
 	{:else}
-		<div class="box box--warn" role="alert">
+		<div class="box box--warn">
 			<p class="pos">{verdict.message}</p>
 		</div>
 	{/if}

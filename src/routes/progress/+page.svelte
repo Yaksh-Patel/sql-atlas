@@ -10,6 +10,7 @@
 	import { decodeTransfer, encodeTransfer, transferPayload } from '#lib/progress/transfer.js';
 	import Ring from '#lib/components/Ring.svelte';
 	import { byCategory, byDifficulty, overall, recentActivity, timeAgo } from '#lib/stats.js';
+	import PageMeta from '#lib/components/PageMeta.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -158,13 +159,12 @@
 	});
 </script>
 
-<svelte:head>
-	<title>Your progress · SQL Atlas</title>
-	<meta
-		name="description"
-		content="Your SQL Atlas progress, saved in this browser. Export it, import it, or move it to another browser."
-	/>
-</svelte:head>
+<!-- Browser-local data: nothing here for search engines. -->
+<PageMeta
+	title="Your progress · SQL Atlas"
+	description="Your SQL Atlas progress, saved in this browser. Export it, import it, or move it to another browser."
+	noindex
+/>
 
 <article class="wrap wrap--read prog">
 	<span class="kicker">Progress</span>
@@ -589,7 +589,10 @@
 	}
 	.danger input:focus {
 		border-color: var(--fail);
-		outline: none;
+	}
+	.danger input:focus-visible {
+		outline: 2px solid var(--fail);
+		outline-offset: 0;
 	}
 	.btn--danger {
 		border-color: var(--fail);

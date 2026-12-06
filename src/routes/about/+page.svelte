@@ -1,15 +1,14 @@
 <script lang="ts">
 	// About stub: the facts are final; chunk 9 may add more (FAQ, keyboard shortcuts).
+	import PageMeta from '#lib/components/PageMeta.svelte';
+
 	const repo = 'https://github.com/Yaksh-Patel/sql-atlas';
 </script>
 
-<svelte:head>
-	<title>About · SQL Atlas</title>
-	<meta
-		name="description"
-		content="What SQL Atlas is, how answers are graded, where your progress is kept, and credits."
-	/>
-</svelte:head>
+<PageMeta
+	title="About · SQL Atlas"
+	description="What SQL Atlas is, how answers are graded, where your progress is kept, and credits."
+/>
 
 <article class="wrap wrap--read about">
 	<span class="kicker">About</span>

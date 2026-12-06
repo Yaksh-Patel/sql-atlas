@@ -120,3 +120,53 @@ export function reasonHint(reason: Reason): string | null {
 			return null;
 	}
 }
+
+// ---- Screen-reader announcements ----
+// The results panel holds whole tables, so it is not a live region; one short polite line
+// says what happened instead (the workspace's `[data-announce]`).
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+
+/** One sentence for a Run's outcome. */
+export function announceRun(
+	outcome: RunOutcome,
+	match: CompareResult | null,
+	selection: boolean
+): string {
+	switch (outcome.kind) {
+		case 'ok': {
+			const n = outcome.result.rows.length;
+			const rows = `${selection ? 'The selection' : 'Your query'} returned ${plural(n, 'row')}`;
+			if (!match) return `${rows}.`;
+			return match.pass
+				? `${rows}; it matches the expected output for the example.`
+				: `${rows}; it doesn't match the example: ${match.message}`;
+		}
+		case 'error':
+			return `Error${outcome.line !== null ? ` on line ${outcome.line}` : ''}: ${outcome.message}`;
+		case 'invalid':
+			return outcome.message;
+		case 'timeout':
+			return `Stopped after ${outcome.seconds} seconds; PostgreSQL was restarted.`;
+		default:
+			return `PostgreSQL couldn't run your query. ${outcome.message}`;
+	}
+}
+
+/** One sentence for a Submit's verdict. */
+export function announceVerdict(v: SubmitVerdict): string {
+	switch (v.kind) {
+		case 'accepted':
+			return `Accepted: all ${v.total} tests passed.`;
+		case 'wrong':
+			return `Wrong answer on test ${v.test + 1} of ${v.total}. ${v.failure.message}`;
+		case 'error':
+			return `Error on test ${v.test + 1} of ${v.total}: ${v.message}`;
+		case 'timeout':
+			return `Time limit exceeded on test ${v.test + 1} of ${v.total}.`;
+		case 'engine':
+			return `PostgreSQL couldn't run your query. ${v.message}`;
+		default:
+			return v.message;
+	}
+}

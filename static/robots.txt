@@ -1,3 +1,7 @@
-# allow crawling everything by default
+# Crawlers only read robots.txt at the host root, and yaksh-patel.github.io/robots.txt belongs
+# to the personal-site repo, so this file has no effect while the site is served under
+# /sql-atlas/. That root file should list our sitemap (PLAN chunk 12):
+#   Sitemap: https://yaksh-patel.github.io/sql-atlas/sitemap.xml
+# On a domain of its own (chunk 13) this file becomes the real one: add the Sitemap line here.
 User-agent: *
 Disallow:

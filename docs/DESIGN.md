@@ -35,14 +35,14 @@ result tables, metadata). Radii 6 / 10 / 16 px. Easing `cubic-bezier(.22, .61, .
 
 The values live in `src/lib/styles/tokens.css`; `src/lib/styles/tokens.test.ts` checks every
 pair below for WCAG AA in both themes (text ≥ 7:1 on page, cards and diff rows; everything else
-≥ 4.5:1). Change a colour there and run `npm test`. Write colours as `#rrggbb` or `rgba()` so
+≥ 4.5:1; difficulty and verdict pills also on a hovered `--bg-alt` row). Change a colour there and run `npm test`. Write colours as `#rrggbb` or `rgba()` so
 the test can read them.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--easy` | `#127538` | `#5bd68a` | A true green, kept apart from the teal accent by hue (test: ≥ 20°) |
-| `--medium` | `#925a00` | `#edb54a` | Amber |
-| `--hard` | `#be3236` | `#f2777a` | Rose |
+| `--easy` | `#117036` | `#5bd68a` | A true green, kept apart from the teal accent by hue (test: ≥ 20°) |
+| `--medium` | `#8c5600` | `#edb54a` | Amber |
+| `--hard` | `#b32f33` | `#f2777a` | Rose |
 | `--*-soft` | colour at 10% | colour at 13% | Pill backgrounds (`.pill--easy` etc. in `base.css`) |
 | `--pass` / `--fail` / `--warn` | = easy / hard / medium | same | Verdicts; `.pill--pass` etc. |
 | `--diff-missing-bg` | green 13% | green 16% | Expected row you didn't return |
@@ -83,6 +83,14 @@ inner-join Venn mark in the personal site's dark tile. Final mark in chunk 11.
   chip (never an empty cell), horizontal scroll with edge fades (ML Atlas `.xs-l/.xs-r` idea).
   `ResultTable.svelte`: first 200 rows with a row-count footer; the scroller is focusable.
 - Statements and explanations: `.prose` (`src/lib/styles/prose.css`).
+- Focus (chunk 11): every focusable element shows the accent ring from `:focus-visible` in
+  `base.css`; never remove an outline without a replacement. Replacements in use: a splitter's
+  line and grip turn accent (line 2 px), the editor draws a 1 px accent frame while focused, and
+  the reset field uses a `--fail` ring. Scrollable regions (result tables, SQL blocks, tab panels)
+  are focusable so the keyboard can scroll them. Run and Submit results reach screen readers as
+  one polite line (`[data-announce]`, wording in `src/lib/verdict.ts`); the results panels are
+  not live regions. `e2e/a11y.spec.ts` runs axe (WCAG 2.1 AA) on every page and state in both
+  themes and walks each page with Tab.
 
 ## Motion
 

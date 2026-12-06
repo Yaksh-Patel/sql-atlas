@@ -34,7 +34,7 @@
 {#if waiting}
 	<p class="note" data-run="waiting">{waiting}</p>
 {:else if !outcome}
-	<!-- Nothing to show yet. -->
+	<!-- Nothing to show yet. Screen readers hear results from the workspace's one live line ([data-announce]), not from here. -->
 {:else if outcome.kind === 'ok'}
 	<div class="ok" data-run="ok">
 		{#if selection}
@@ -59,7 +59,7 @@
 		<p class="meta">{meta(outcome.result.rows.length, outcome.ms)}</p>
 	</div>
 {:else if outcome.kind === 'error'}
-	<div class="box box--fail" data-run="error" role="alert">
+	<div class="box box--fail" data-run="error">
 		<p class="head">
 			Error{#if selection}<span class="where"> in the selection</span>{/if}{#if outcome.line !== null}<span class="where"
 					>{` · line ${outcome.line}, column ${outcome.column}`}</span
@@ -68,11 +68,11 @@
 		<pre class="msg">{outcome.message}</pre>
 	</div>
 {:else if outcome.kind === 'invalid'}
-	<div class="box box--warn" data-run="invalid" role="alert">
+	<div class="box box--warn" data-run="invalid">
 		<p class="head">{outcome.message}</p>
 	</div>
 {:else if outcome.kind === 'timeout'}
-	<div class="box box--warn" data-run="timeout" role="alert">
+	<div class="box box--warn" data-run="timeout">
 		<p class="head">Stopped after {outcome.seconds} s</p>
 		<p>
 			The query ran too long, so PostgreSQL was restarted. The usual cause is a join without a
@@ -81,7 +81,7 @@
 		</p>
 	</div>
 {:else}
-	<div class="box box--fail" data-run="engine" role="alert">
+	<div class="box box--fail" data-run="engine">
 		<p class="head">PostgreSQL couldn't run your query</p>
 		<p>{outcome.message} Run again to retry, or reload the page.</p>
 	</div>

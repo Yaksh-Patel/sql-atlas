@@ -29,6 +29,7 @@
 	import type { Difficulty } from '#lib/problems/types.js';
 	import { progress } from '#lib/progress/index.js';
 	import { readPrefs, writePrefs } from '#lib/prefs.js';
+	import PageMeta from '#lib/components/PageMeta.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -80,6 +81,17 @@
 	function clearAll() {
 		searchText = '';
 		apply({ ...EMPTY_FILTERS, sort: filters.sort });
+		// The button that was pressed disappears; keep the keyboard on the page.
+		searchBox?.focus();
+	}
+	let activeRow: HTMLElement | undefined = $state();
+	/** Removes one filter chip and moves focus to its neighbour (or search), not to <body>. A chip
+	 * on its way out is inert while it fades. */
+	async function removeChip(remove: () => unknown, i: number) {
+		await remove();
+		await tick();
+		const tags = activeRow?.querySelectorAll<HTMLElement>('.tag:not([inert])') ?? [];
+		(tags[Math.min(i, tags.length - 1)] ?? searchBox)?.focus();
 	}
 
 	// Search: typed text updates the URL after a short pause.
@@ -162,16 +174,20 @@
 
 	const pct = (a: number, b: number) => (b ? (a / b) * 100 : 0);
 	const num = (id: number) => String(id).padStart(4, '0');
+	function modeKey(e: KeyboardEvent) {
+		if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+		e.preventDefault();
+		const next: FilterState['catMode'] = filters.catMode === 'any' ? 'all' : 'any';
+		update({ catMode: next });
+		(e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-mode="${next}"]`)?.focus();
+	}
 	const statusIcon: Record<Status, string> = { solved: '✓', attempted: '◐', todo: '' };
 </script>
 
-<svelte:head>
-	<title>Problems · SQL Atlas</title>
-	<meta
-		name="description"
-		content="PostgreSQL practice problems by difficulty, concept and domain. Graded in your browser."
-	/>
-</svelte:head>
+<PageMeta
+	title="Problems · SQL Atlas"
+	description="PostgreSQL practice problems by difficulty, concept and domain. Graded in your browser."
+/>
 
 <svelte:window onkeydown={onKey} />
 
@@ -257,12 +273,15 @@
 				onclear={() => update({ cats: [] })}
 			>
 				{#snippet header()}
-					<div class="mode" role="radiogroup" aria-label="Match categories">
+					<!-- ARIA radio group: one tab stop, arrow keys move the choice. -->
+					<div class="mode" role="radiogroup" aria-label="Match categories" tabindex="-1" onkeydown={modeKey}>
 						{#each [['any', 'Match any'], ['all', 'Match all']] as [value, text] (value)}
 							<button
 								type="button"
 								role="radio"
+								data-mode={value}
 								aria-checked={filters.catMode === value}
+								tabindex={filters.catMode === value ? 0 : -1}
 								class:on={filters.catMode === value}
 								onclick={() => update({ catMode: value as FilterState['catMode'] })}
 								>{text}</button
@@ -314,16 +333,17 @@
 		</div>
 	</div>
 
-	<div class="active" aria-live="polite">
-		<span class="shown"
+	<div class="active" bind:this={activeRow}>
+		<!-- Only the count is live: the filter chips beside it would be read out on every change. -->
+		<span class="shown" aria-live="polite" data-shown
 			>{visible.length}
 			{visible.length === 1 ? 'problem' : 'problems'}{filtered ? ` of ${index.problems.length}` : ''}</span
 		>
-		{#each active as a (a.key)}
+		{#each active as a, i (a.key)}
 			<button
 				type="button"
 				class="tag"
-				onclick={a.remove}
+				onclick={() => removeChip(a.remove, i)}
 				aria-label="Remove filter {a.text}"
 				transition:fly={{ y: 4, duration: ms(140) }}
 			>
@@ -338,49 +358,51 @@
 		{/if}
 	</div>
 
-	<div class="table" role="table" aria-label="Problems" aria-rowcount={visible.length + 1}>
-		<div class="row head" role="row">
-			<span role="columnheader" class="c-st"><span class="visually-hidden">Status</span></span>
-			<span role="columnheader" class="c-id">#</span>
-			<span role="columnheader">Title</span>
-			<span role="columnheader">Difficulty</span>
-			<span role="columnheader">Categories</span>
-			<span role="columnheader">Domain</span>
-		</div>
+	<div class="table">
+		<div role="table" aria-label="Problems" aria-rowcount={visible.length + 1}>
+			<div class="row head" role="row">
+				<span role="columnheader" class="c-st"><span class="visually-hidden">Status</span></span>
+				<span role="columnheader" class="c-id">#</span>
+				<span role="columnheader">Title</span>
+				<span role="columnheader">Difficulty</span>
+				<span role="columnheader">Categories</span>
+				<span role="columnheader">Domain</span>
+			</div>
 
-		<div class="body" role="rowgroup">
-			{#each visible as p, i (p.slug)}
-				{@const st = statusOf(p.slug, prog)}
-				<div
-					class="row"
-					class:stagger={!changed}
-					style="--i: {Math.min(i, 24)}"
-					role="row"
-					animate:flip={{ duration: ms(260) }}
-					in:fade={{ duration: ms(180), delay: ms(80) }}
-					out:fade={{ duration: ms(120) }}
-				>
-					<span role="cell" class="c-st st--{st}" title={statusLabel.get(st)}>
-						{statusIcon[st]}<span class="visually-hidden">{statusLabel.get(st)}</span>
-					</span>
-					<span role="cell" class="c-id">{num(p.id)}</span>
-					<span role="cell" class="c-title">
-						<a href={`${resolve('/problems/[slug]', { slug: p.slug })}/`}>{p.title}</a>
-					</span>
-					<span role="cell"><span class="pill pill--{p.difficulty}">{diffLabel.get(p.difficulty)}</span></span>
-					<span role="cell" class="c-cats" title={p.categories.map((c) => labels.get(c) ?? c).join(' · ')}>
-						{#each p.categories as c, j (c)}
-							<span class:hit={filters.cats.includes(c)}>{labels.get(c) ?? c}</span>{#if j < p.categories.length - 1}<span
-									class="sep"
-									aria-hidden="true">·</span
-								>{/if}
-						{/each}
-					</span>
-					<span role="cell" class="c-dom">{domainLabel.get(p.domain) ?? p.domain}</span>
-				</div>
-			{/each}
+			<div class="body" role="rowgroup">
+				{#each visible as p, i (p.slug)}
+					{@const st = statusOf(p.slug, prog)}
+					<div
+						class="row"
+						class:stagger={!changed}
+						style="--i: {Math.min(i, 24)}"
+						role="row"
+						animate:flip={{ duration: ms(260) }}
+						in:fade={{ duration: ms(180), delay: ms(80) }}
+						out:fade={{ duration: ms(120) }}
+					>
+						<span role="cell" class="c-st st--{st}" title={statusLabel.get(st)}>
+							<span aria-hidden="true">{statusIcon[st]}</span><span class="visually-hidden">{statusLabel.get(st)}</span>
+						</span>
+						<span role="cell" class="c-id">{num(p.id)}</span>
+						<span role="cell" class="c-title">
+							<a href={`${resolve('/problems/[slug]', { slug: p.slug })}/`}>{p.title}</a>
+						</span>
+						<span role="cell"><span class="pill pill--{p.difficulty}">{diffLabel.get(p.difficulty)}</span></span>
+						<span role="cell" class="c-cats" title={p.categories.map((c) => labels.get(c) ?? c).join(' · ')}>
+							{#each p.categories as c, j (c)}
+								<span class:hit={filters.cats.includes(c)}>{labels.get(c) ?? c}</span>{#if j < p.categories.length - 1}<span
+										class="sep"
+										aria-hidden="true">·</span
+									>{/if}
+							{/each}
+						</span>
+						<span role="cell" class="c-dom">{domainLabel.get(p.domain) ?? p.domain}</span>
+					</div>
+				{/each}
+			</div>
 		</div>
-
+		<!-- Outside role=table: a table may only hold rows. -->
 		{#if visible.length === 0}
 			<div class="empty" in:fade={{ duration: ms(200), delay: ms(120) }}>
 				<p class="t">No problems match.</p>

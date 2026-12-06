@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { RunOutcome } from './engine/client.svelte';
 import type { ResultSet } from './engine/session';
 import { compare } from './grader/compare';
-import { diffMarks, reasonHint, submitAll, type CompareFailure, type TestState } from './verdict';
+import {
+	announceRun,
+	announceVerdict,
+	diffMarks,
+	reasonHint,
+	submitAll,
+	type CompareFailure,
+	type TestState
+} from './verdict';
 
 const INT4 = 23;
 const TEXT = 25;
@@ -134,5 +142,38 @@ describe('reasonHint', () => {
 	it('points at ORDER BY for wrong order and stays quiet when the reason is enough', () => {
 		expect(reasonHint({ kind: 'wrong-order', row: 0 })).toMatch(/ORDER BY/);
 		expect(reasonHint({ kind: 'rows-differ', missing: 1, extra: 1 })).toBeNull();
+	});
+});
+
+describe('screen-reader announcements', () => {
+	const exp = rs(['a', '1'], ['b', '2']);
+
+	it('says how many rows a Run returned and whether they match the example', () => {
+		expect(announceRun(ok(exp), compare(exp, exp, OPTS), false)).toBe(
+			'Your query returned 2 rows; it matches the expected output for the example.'
+		);
+		const miss = compare(rs(['a', '1']), exp, OPTS);
+		expect(announceRun(ok(rs(['a', '1'])), miss, false)).toMatch(
+			/^Your query returned 1 row; it doesn't match the example: .+/
+		);
+		expect(announceRun(ok(exp), null, true)).toBe('The selection returned 2 rows.');
+	});
+
+	it('gives the error line and message, and the timeout', () => {
+		expect(
+			announceRun({ kind: 'error', message: 'syntax error at end of input', line: 3, column: 1, code: null }, null, false)
+		).toBe('Error on line 3: syntax error at end of input');
+		expect(announceRun({ kind: 'timeout', seconds: 5 }, null, false)).toMatch(/^Stopped after 5 seconds/);
+	});
+
+	it('names the failing test for a verdict, and says Accepted plainly', () => {
+		expect(announceVerdict({ kind: 'accepted', total: 6, ms: 3 })).toBe('Accepted: all 6 tests passed.');
+		const failure = compare(rs(['a', '1']), exp, OPTS) as CompareFailure;
+		expect(announceVerdict({ kind: 'wrong', test: 2, total: 6, result: rs(['a', '1']), failure })).toBe(
+			`Wrong answer on test 3 of 6. ${failure.message}`
+		);
+		expect(announceVerdict({ kind: 'timeout', test: 0, total: 6, seconds: 5 })).toBe(
+			'Time limit exceeded on test 1 of 6.'
+		);
 	});
 });

@@ -1,13 +1,17 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import PageMeta from '#lib/components/PageMeta.svelte';
 	import { page } from '$app/state';
 
 	const notFound = $derived(page.status === 404);
 </script>
 
-<svelte:head>
-	<title>{notFound ? 'Not found' : 'Error'} · SQL Atlas</title>
-</svelte:head>
+<PageMeta
+	title="{notFound ? 'Not found' : 'Error'} · SQL Atlas"
+	description="This page isn't part of SQL Atlas, a free PostgreSQL practice site."
+	noindex
+	canonical={false}
+/>
 
 <section class="wrap wrap--read err">
 	<pre class="query" aria-hidden="true"><span class="k">SELECT</span> * <span class="k"

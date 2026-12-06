@@ -25,6 +25,18 @@
 
 	onMount(() => theme.init());
 
+	// The skip link focuses <main>, so the next Tab starts inside it. main is focusable only for
+	// that moment: a permanent tabindex would make every click on plain text focus main (and
+	// close popovers that close when focus leaves them).
+	function skipToMain(e: MouseEvent) {
+		const main = document.getElementById('main');
+		if (!main) return;
+		e.preventDefault();
+		main.tabIndex = -1;
+		main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
+		main.focus();
+	}
+
 	// The problem workspace fills the window below the header, with no footer.
 	const workspace = $derived(page.route.id === '/problems/[slug]');
 </script>
@@ -36,7 +48,7 @@
 	{/each}
 </svelte:head>
 
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main" onclick={skipToMain}>Skip to content</a>
 <div class="shell" class:workspace>
 	<SiteHeader />
 	<main id="main">
@@ -60,6 +72,10 @@
 	}
 	.shell.workspace main {
 		min-height: 0;
+	}
+	/* Focused by the skip link only, never by Tab or a click: the page itself needs no ring. */
+	main:focus {
+		outline: none;
 	}
 	.skip {
 		position: absolute;

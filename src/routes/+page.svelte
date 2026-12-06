@@ -5,6 +5,7 @@
 	import { ms } from '#lib/motion.js';
 	import { progress, type ProblemProgress } from '#lib/progress/index.js';
 	import { byCategory, byDifficulty, featured, nextUp, overall, timeAgo } from '#lib/stats.js';
+	import PageMeta from '#lib/components/PageMeta.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -34,13 +35,10 @@
 	const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 </script>
 
-<svelte:head>
-	<title>SQL Atlas · Practise SQL in your browser</title>
-	<meta
-		name="description"
-		content="Free PostgreSQL practice problems, graded in your browser against strict hidden tests. No sign-up."
-	/>
-</svelte:head>
+<PageMeta
+	title="SQL Atlas · Practise SQL in your browser"
+	description="Free PostgreSQL practice problems, graded in your browser against strict hidden tests. No sign-up."
+/>
 
 <section class="hero">
 	<div class="wrap inner">
@@ -118,7 +116,7 @@
 		{/if}
 	</div>
 
-	<a class="stats card" href={`${resolve('/progress')}/`} aria-label="Your progress: {total.solved} of {total.total} solved">
+	<a class="stats card" href={`${resolve('/progress')}/`}>
 		<div class="stats-top">
 			<span class="kicker">Your progress</span>
 			<span class="go" aria-hidden="true">→</span>

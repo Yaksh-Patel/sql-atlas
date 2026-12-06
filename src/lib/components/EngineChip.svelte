@@ -29,6 +29,10 @@
 				return 'PostgreSQL failed to load';
 		}
 	});
+	/** What screen readers hear: the state only, so download percentages don't chatter. */
+	const said = $derived(
+		status.state === 'idle' || status.state === 'downloading' ? 'Loading PostgreSQL…' : text
+	);
 	const tone = $derived(
 		status.state === 'ready' ? 'ok' : status.state === 'failed' ? 'bad' : 'busy'
 	);
@@ -42,7 +46,7 @@
 	title={status.state === 'failed' ? status.message : undefined}
 >
 	<span class="dot" aria-hidden="true"></span>
-	{text}
+	<span aria-hidden="true">{text}</span><span class="visually-hidden">{said}</span>
 	{#if pct !== null}
 		<span class="bar" aria-hidden="true"><span style:width="{pct}%"></span></span>
 	{/if}

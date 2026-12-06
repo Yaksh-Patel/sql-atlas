@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import DesktopNotice from '#lib/components/DesktopNotice.svelte';
@@ -10,7 +10,13 @@
 	import Verdict from '#lib/components/Verdict.svelte';
 	import { progress } from '#lib/progress/index.js';
 	import type { SampleTable } from '#lib/problems/types.js';
-	import { submitAll, type SubmitVerdict, type TestState } from '#lib/verdict.js';
+	import {
+		announceRun,
+		announceVerdict,
+		submitAll,
+		type SubmitVerdict,
+		type TestState
+	} from '#lib/verdict.js';
 	import { engine, type RunOutcome } from '#lib/engine/client.svelte.js';
 	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
@@ -22,6 +28,7 @@
 	import Splitter from '#lib/components/Splitter.svelte';
 	import { ms } from '#lib/motion.js';
 	import { EDITOR_FONT, editorFontSize, readPrefs, writePrefs } from '#lib/prefs.js';
+	import PageMeta from '#lib/components/PageMeta.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -170,6 +177,18 @@
 		void progVersion;
 		return mounted ? progress.submissions(m.slug) : [];
 	});
+	// The pressed button is replaced by what it reveals, so focus moves there (not to <body>),
+	// and a screen reader reads it.
+	async function revealHint() {
+		hintsShown++;
+		await tick();
+		leftBody?.querySelectorAll<HTMLElement>('[data-hint-text]')[hintsShown - 1]?.focus();
+	}
+	async function showSolution() {
+		peeked = true;
+		await tick();
+		leftBody?.querySelector<HTMLElement>('[data-sol-head]')?.focus();
+	}
 	/** Feedback after loading code into the editor from a tab. */
 	let loadedNote = $state('');
 	let loadedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -202,7 +221,11 @@
 				? (i + 1) % TABS.length
 				: e.key === 'ArrowLeft'
 					? (i - 1 + TABS.length) % TABS.length
-					: -1;
+					: e.key === 'Home'
+						? 0
+						: e.key === 'End'
+							? TABS.length - 1
+							: -1;
 		if (next === -1) return;
 		e.preventDefault();
 		selectTab(TABS[next].id);
@@ -238,6 +261,12 @@
 	/** Counts submissions on this page; tests use it to tell a new verdict from the last one. */
 	let submissions = $state(0);
 	let confirmReset = $state(false);
+	/** One short line for screen readers after each Run and Submit (the panels aren't live). */
+	let announcement = $state('');
+	function announce(text: string) {
+		// A trailing no-break space on every other message, so the same result twice is read twice.
+		announcement = announcement.endsWith('\u00a0') ? text : `${text}\u00a0`;
+	}
 	let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
 	let desktop = $state(false);
@@ -277,6 +306,7 @@
 			testStates = [];
 			resultsTab = 'output';
 			confirmReset = false;
+			announcement = '';
 		}
 	});
 
@@ -317,6 +347,7 @@
 						})
 					: null;
 			if (r.kind === 'error') editor.markError(r.line);
+			announce(announceRun(r, match, !!sel));
 			if (r.kind === 'ok' || r.kind === 'error') progress.recordRun(slug, sql);
 		} finally {
 			running = false;
@@ -354,6 +385,7 @@
 			});
 			if (slug !== m.slug) return;
 			verdict = v;
+			announce(announceVerdict(v));
 			if (v.kind === 'error') editor.markError(v.line);
 			if (v.kind === 'accepted') {
 				progress.recordSubmit(slug, sql, v.kind, { passed: v.total, total: v.total, ms: v.ms });
@@ -382,9 +414,10 @@
 		resultsTab = id;
 	}
 	function resultsKey(e: KeyboardEvent) {
-		if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+		if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
 		e.preventDefault();
-		const next = resultsTab === 'output' ? 'tests' : 'output';
+		const next =
+			e.key === 'Home' ? 'output' : e.key === 'End' ? 'tests' : resultsTab === 'output' ? 'tests' : 'output';
 		resultsTab = next;
 		document.getElementById(`rtab-${next}`)?.focus();
 	}
@@ -436,15 +469,15 @@
 	const submitKeys = $derived(mac ? '⌘⇧↵' : 'Ctrl+Shift+↵');
 </script>
 
-<svelte:head>
-	<title>{num(m.id)} · {m.title} · SQL Atlas</title>
-	<meta
-		name="description"
-		content="{m.title}: a {m.difficulty} PostgreSQL practice problem ({m.categories
-			.map((c) => catLabel.get(c) ?? c)
-			.join(', ')}). Graded in your browser."
-	/>
-</svelte:head>
+<PageMeta
+	title="{num(m.id)} · {m.title} · SQL Atlas"
+	description="{m.title}: a {m.difficulty} PostgreSQL practice problem ({m.categories
+		.map((c) => catLabel.get(c) ?? c)
+		.join(', ')}). Graded in your browser."
+	image={m.slug}
+	imageAlt="SQL Atlas problem {num(m.id)}: {m.title} ({m.difficulty})"
+	type="article"
+/>
 
 <div class="narrow">
 	<DesktopNotice />
@@ -522,7 +555,7 @@
 
 				<div class="body" bind:this={leftBody}>
 					{#if tab === 'description'}
-						<div role="tabpanel" id="panel-description" aria-labelledby="tab-description" class="panel">
+						<div role="tabpanel" id="panel-description" aria-labelledby="tab-description" class="panel" tabindex="0">
 							<div class="tags">
 								{#each m.categories as c (c)}
 									<a class="tag" href={listHref(`cat=${c}`)}>{catLabel.get(c) ?? c}</a>
@@ -572,7 +605,7 @@
 							<p class="added">Added {m.added}</p>
 						</div>
 					{:else if tab === 'tables'}
-						<div role="tabpanel" id="panel-tables" aria-labelledby="tab-tables" class="panel">
+						<div role="tabpanel" id="panel-tables" aria-labelledby="tab-tables" class="panel" tabindex="0">
 							<p class="lead">
 								Every table with the example's rows. Hidden tests use the same tables with different
 								data.
@@ -590,11 +623,15 @@
 							{/each}
 							<details class="ddl">
 								<summary>CREATE TABLE statements</summary>
-								<pre><code>{p.schemaSql}</code></pre>
+								<!-- Focusable so the keyboard can scroll long lines sideways. -->
+								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+								<pre tabindex="0" role="region" aria-label="CREATE TABLE statements"><code
+										>{p.schemaSql}</code
+									></pre>
 							</details>
 						</div>
 					{:else if tab === 'hints'}
-						<div role="tabpanel" id="panel-hints" aria-labelledby="tab-hints" class="panel">
+						<div role="tabpanel" id="panel-hints" aria-labelledby="tab-hints" class="panel" tabindex="0">
 							{#if m.hints.length === 0}
 								<p class="lead">This problem has no hints. The Solution tab explains it in full.</p>
 							{:else}
@@ -606,9 +643,9 @@
 										<li class="hint" class:shown={i < hintsShown} data-hint={i + 1}>
 											<span class="hint-n" aria-hidden="true">{i + 1}</span>
 											{#if i < hintsShown}
-												<p in:fade={{ duration: ms(200) }}>{h}</p>
+												<p in:fade={{ duration: ms(200) }} tabindex="-1" data-hint-text>{h}</p>
 											{:else if i === hintsShown}
-												<button type="button" class="btn btn--sm" onclick={() => hintsShown++}
+												<button type="button" class="btn btn--sm" onclick={revealHint}
 													>Show hint {i + 1}</button
 												>
 											{:else}
@@ -629,7 +666,7 @@
 							{/if}
 						</div>
 					{:else if tab === 'solution'}
-						<div role="tabpanel" id="panel-solution" aria-labelledby="tab-solution" class="panel">
+						<div role="tabpanel" id="panel-solution" aria-labelledby="tab-solution" class="panel" tabindex="0">
 							{#if !solutionOpen}
 								<div class="gate" data-gate>
 									<h2>Try it yourself first?</h2>
@@ -642,13 +679,11 @@
 											give it away a step at a time.{/if}
 										Once you solve the problem, this tab opens by itself.
 									</p>
-									<button type="button" class="btn btn--sm" onclick={() => (peeked = true)}
-										>Show solution</button
-									>
+									<button type="button" class="btn btn--sm" onclick={showSolution}>Show solution</button>
 								</div>
 							{:else}
 								<div class="sol-head">
-									<h2>Reference solution</h2>
+									<h2 tabindex="-1" data-sol-head>Reference solution</h2>
 									<button
 										type="button"
 										class="btn btn--sm"
@@ -674,7 +709,7 @@
 							{/if}
 						</div>
 					{:else}
-						<div role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" class="panel">
+						<div role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" class="panel" tabindex="0">
 							{#if subs.length === 0}
 								<p class="lead">
 									Your submissions to this problem show up here, newest first: the last 20, kept in
@@ -883,7 +918,6 @@
 						id="rpanel-output"
 						role="tabpanel"
 						aria-labelledby="rtab-output"
-						aria-live="polite"
 						aria-busy={running}
 					>
 						{#if outcome || (running && waiting)}
@@ -901,7 +935,6 @@
 						id="rpanel-tests"
 						role="tabpanel"
 						aria-labelledby="rtab-tests"
-						aria-live="polite"
 						aria-busy={submitting}
 					>
 						{#if testStates.length}
@@ -927,6 +960,7 @@
 						{/if}
 					</div>
 				{/if}
+				<p class="visually-hidden" aria-live="polite" data-announce>{announcement}</p>
 				<div class="actions">
 					<button
 						type="button"
@@ -1154,6 +1188,11 @@
 	}
 	.panel {
 		padding: 20px 24px 40px;
+	}
+	/* Tab stop after the tab strip (ARIA tabs pattern): from here the arrow keys scroll the pane. */
+	.panel:focus-visible {
+		outline-offset: -3px;
+		border-radius: 0;
 	}
 	.tags {
 		display: flex;
