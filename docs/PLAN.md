@@ -312,7 +312,15 @@ working days between dates excluding weekends and holidays (dates) · spend quar
 days (funnels, percentiles; hard) · lapsed and returning players after 14+ days away (lag-lead;
 gaming) · reshare chain depth (recursive-ctes; social) · bundle price from nested sub-bundles
 (recursive bill of materials).
-- **Ask Yaksh first:** add a `json` (jsonb) category to the taxonomy?
+- **JSON, decided 2026-12-06 (Yaksh): yes, small.** Steps: (1) `json` ("JSON") in
+  `_taxonomy.yaml`; a CONTENT rule: answers return plain columns, never jsonb, and JSON in test
+  data stays short enough to read; (2) editor catalogue (`src/lib/editor/functions.ts`): `->`,
+  `->>`, `jsonb_array_elements`, `jsonb_typeof`, `jsonb_extract_path_text` for hover and
+  completion; (3) check how jsonb values look in schema cards and sample tables (long values may
+  need trimming); (4) custom tests: add `json`/`jsonb` to `TYPE_WORDS` in `custom-test.ts` so
+  `jsonb '…'` is accepted (`'…'::jsonb` already is); (5) two problems: Easy, event-property
+  fields + filter (product-analytics); Medium, unnest an order's items array and aggregate
+  (e-commerce or marketing). The other ~9 come from the ideas above.
 - **Then 10e, 10f, …:** plan each batch's coverage goal from the coverage table at the end of
   the previous one.
 - **Done when:** the batch is live and Yaksh has reviewed it.

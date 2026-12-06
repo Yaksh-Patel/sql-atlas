@@ -5,18 +5,25 @@
 **v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 40 problems (14 Easy, 16 Medium,
 10 Hard). Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
-**Pushed**: chunk 12b (custom tests, `d6f30fb`, live) and the follow-up *Copy to custom test*
-(see the Done list; check that push's CI run first thing if this line wasn't updated). Habit for every push: check the run's result before calling it live (a red CI never
+**Everything is pushed and live**: chunk 12b (custom tests, `d6f30fb`) and *Copy to custom
+test* (`45656ed`), both CI green and checked on the live site 2026-12-06. The commit that wrote
+this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
-**Current chunk: 12c, content review of the 40 with Yaksh** (PLAN → Post-launch). Then, in
-order: **10d** next content batch (ask about a `json` category first) → **12d**
+**Current chunk: 12c, content review of the 40 with Yaksh** (PLAN → Post-launch; Yaksh chose
+12c before 10d on 2026-12-06). Then, in order: **10d** next content batch (JSON decided: yes,
+small; see PLAN 10d) → **12d**
 slow-but-correct answers → Phase 2 (13 domain, 14–15 sign-in). Unordered extras stay in PLAN →
 Backlog.
 
 **Waiting on Yaksh:** his look at the custom-test UX (12b; the choices to confirm are in the Done
 entry below); the announcement; his detailed content review (that is chunk 12c; the judgment
-calls are under *Batch 10a/10b/10c* below); a yes/no on a `json` category before 10d.
+calls are under *Batch 10a/10b/10c* below).
+
+**Decided 2026-12-06 (Yaksh): a `json` category, small.** Add it to the taxonomy; 1–2 problems
+in 10d (Easy: pull fields out of event properties and filter; Medium: unnest an order's items
+array and aggregate); answers return plain columns, never jsonb; the rest of 10d stays on the
+thin spots. Step list in PLAN 10d.
 
 **Machine move:** Yaksh is giving up this Mac. Everything needed is in the repo; the README has
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
