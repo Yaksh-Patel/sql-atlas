@@ -270,4 +270,9 @@ contribution guide and PR template · content batches of 10–15 ·
 **Editor extras from chunk 9b tier 3**: Vim key bindings toggle (`@replit/codemirror-vim`,
 saved in prefs), coloured nested brackets, indentation guides, live syntax check as you type
 (needs a parse-only path in the worker that never blocks Run and costs nothing while the engine
-is busy; investigate first).
+is busy; investigate first). ·
+**Longer time limit for slow but correct answers** (Yaksh, 2026-12-06): the browser stops a
+query at 3 s (`DEADLINE_MS`), so a correct but quadratic approach can time out. Seen in 0040,
+whose `NOT EXISTS` alt took 15 s on the generated test and was removed (build gate 10 now keeps
+every reference and alt under 1 s). Check whether to raise the limit, scale it per problem or
+per test size, or say "correct but too slow" instead of a plain timeout.
