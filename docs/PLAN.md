@@ -259,6 +259,21 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
   solves), first-sign-in merge, sign-out, delete account.
 
 ### Backlog (unordered)
+**Many more problems, planned as proper chunks** (Yaksh, 2026-12-06). After his review of the
+40-problem launch set, plan content chunks (10d, 10e, …) of ~10 problems each, every one with a
+coverage goal, written by parallel agents and reviewed like 10a–c. Start with **10d** from these
+non-overlapping ideas, aimed at the thin spots (strings, set-ops, having, cohorts, funnels: one
+problem each; marketing 3, gaming and social 2):
+customers who bought from every category (relational division; having) · reconcile two stock
+snapshots: added, removed, changed (set-ops, data-cleaning) · campaign tags out of landing-page
+URLs with `split_part`/regex (strings) · messy phone numbers with `regexp_replace` (strings) ·
+working days between dates excluding weekends and holidays (dates) · spend quartiles with
+`NTILE` and who moved between them (window-functions) · monthly revenue-retention matrix, months
+0–3 as columns (cohorts, pivoting; hard) · median time between funnel steps, in order, within 7
+days (funnels, percentiles; hard) · lapsed and returning players after 14+ days away (lag-lead;
+gaming) · reshare chain depth (recursive-ctes; social) · bundle price from nested sub-bundles
+(recursive bill of materials). Open question for Yaksh: add a `json` (jsonb) category to the
+taxonomy? ·
 **Mobile and tablet support** (layouts, touch editor, and a real-phone check of engine memory:
 see `docs/spikes/engine.md` → Memory) ·
 Study plans / curated lists · bookmarks and notes · playground per domain · DML problems
@@ -266,7 +281,7 @@ graded on table state · "explain this error" helper · streak calendar ·
 GitHub Discussions link per problem · **MySQL** (no in-browser engine: needs a hosted database,
 which could cost money; or start with per-problem "In MySQL" notes; see
 `docs/brainstorming/decisions.md`) · second dialect (DuckDB or SQLite) toggle · problem
-contribution guide and PR template · content batches of 10–15 ·
+contribution guide and PR template ·
 **Editor extras from chunk 9b tier 3**: Vim key bindings toggle (`@replit/codemirror-vim`,
 saved in prefs), coloured nested brackets, indentation guides, live syntax check as you type
 (needs a parse-only path in the worker that never blocks Run and costs nothing while the engine
