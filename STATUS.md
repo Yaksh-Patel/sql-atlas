@@ -1,19 +1,58 @@
 # Status
 
-**Current chunk:** 12, launch. Done 2026-12-06: README rewritten for launch (what, how grading
-works, why the tests can be trusted, how to contribute a problem); GitHub issue forms ("Report a
-problem with a question", "Suggest a problem"); About final (feedback links to the forms); the
-personal site's SQL Atlas band says it's open (40 problems, primary "Start practising" button),
-its About mentions SQL Atlas, and its root `robots.txt` lists SQL Atlas's sitemap
-(`Yaksh-Patel.github.io` commit `65eb99e`). Page-view counter deferred to the backlog. **Left:**
-Yaksh announces it (chunk 12's "done when"). Next after that: content review, then 10d (PLAN →
-Backlog), or Phase 2.
+## Start here (handoff written 2026-12-06, end of a long session)
+
+**v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 40 problems (14 Easy, 16 Medium,
+10 Hard). Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
+
+**Everything is pushed and live** (last deploy `b594f01`, CI green, checked 2026-12-06 21:00 IST).
+Habit for every push: check the run's result before calling it live (a red CI never deploys;
+CI lessons below).
+
+**Current chunk: 12b, your own test cases** (TOP PRIORITY; full spec in PLAN → Post-launch).
+Then, in order: **12c** content review of the 40 with Yaksh → **10d** next content batch (ask
+about a `json` category first) → **12d** slow-but-correct answers → Phase 2 (13 domain, 14–15
+sign-in). Unordered extras stay in PLAN → Backlog.
+
+**Waiting on Yaksh:** the announcement; his detailed content review (that is chunk 12c; the
+judgment calls are under *Batch 10a/10b/10c* below); a yes/no on a `json` category before 10d.
+
+**Machine move:** Yaksh is giving up this Mac. Everything needed is in the repo; the README has
+"Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
+
+### Done on 2026-12-06 (this session), newest first
+- **Wrong-answer view** (`b594f01`, Yaksh's asks): your output and the expected output sit in
+  their own labelled frames (✗ red "Your output", ✓ green "Expected"; `SideBySide.svelte`,
+  shared by Submit and Run). A failure past the example offers **Run on this test**: Run then
+  uses that test's data (banner "Run uses test N · Back to the example"; page state `runOn`,
+  `outcomeOn`) and shows the expected output beside yours with differences marked. e2e in
+  `submit.spec.ts` ("a failed test can be run with Run…").
+- **Editor selection** (`28d2137`): one-word/one-line selections were barely visible because the
+  current-line tint (text layer) sat above the selection layer. The tint now shows only on lines
+  with a bare cursor (as in VS Code; `cursorLine` plugin in `SqlEditor.svelte`), `--selection` is
+  a bit stronger (light 0.22, dark 0.24), capped by a 3:1 syntax-on-selection test.
+- **Personal site** (`Yaksh-Patel.github.io`): SQL Atlas band opened (`65eb99e`), then both
+  open-resource bands moved to a new **Resources** nav tab and page (`/resources/`, `a534ac2`,
+  live); the home page no longer has an Open resources section. Root `robots.txt` lists SQL
+  Atlas's sitemap (it must keep the site's own `Sitemap:` line, since a hand-written file stops
+  jekyll-sitemap generating one).
+- **Chunk 12** (`d1e0524`, live): launch README (how grading works, why the tests can be
+  trusted, how to contribute), issue forms, About final, CONTENT rule 2 fixed (numbers compare
+  by value). Page-view counter deferred.
+- **CI fixes** (`edbec6b`): Submit shortcut-label contrast (Linux only), gate 10 out of test
+  rebuilds. See CI lesson 2.
+- **Chunk 11** closed: Yaksh checked the live site, "looks good"; Firefox/Safari pass (below).
+
+**Numbers now:** `npm test` = 346 green; `npm run check` clean; Chrome e2e ~195 (CI runs them);
+`npm run test:e2e:browsers` (Firefox + WebKit, local only) 369 green, 17 skipped by design.
+
+## History
 
 **Wrong-answer view (2026-12-06, Yaksh's asks):** your output and expected now sit in their own
 labelled frames (✗ red "Your output", ✓ green "Expected"; `SideBySide.svelte`, shared by Submit
 and Run). A failure past the example offers **Run on this test**: Run then uses that test's data
 (banner "Run uses test N · Back to the example") and shows the expected output beside yours.
-Custom test cases are PLAN → Backlog, top priority.
+Custom test cases are chunk 12b (PLAN → Post-launch).
 
 **Editor selection fix (2026-12-06, after launch prep):** Yaksh found one-word and one-line
 selections barely visible. Cause: the current-line tint (text layer) sat above the selection
@@ -22,7 +61,7 @@ layer and washed it out. The tint now shows only on lines with a bare cursor (as
 test in `tokens.test.ts`; e2e in `editor.spec.ts`.
 
 **Chunk 11 (polish) closed 2026-12-06:** Yaksh checked the live site, "looks good". His detailed
-review of the 40 problems is in PLAN → Backlog (he'll do it later). Lighthouse (desktop) 97–100
+review of the 40 problems is chunk 12c (PLAN → Post-launch). Lighthouse (desktop) 97–100
 in every category on every page, list LCP 1.1 s on throttled 4G, CLS 0; contrast fixes;
 axe-clean in every state in both themes; keyboard pass; screen-reader announcements; SEO
 (canonical, Open Graph, Twitter card, per-problem OG images, sitemap); reduced motion verified;
@@ -48,9 +87,6 @@ preload to the `@font-face` request); kept because the preload is what keeps CLS
 Chromium); Yaksh can glance at Activity Monitor / `about:processes` on a real visit (~400 MB in
 Chrome).
 
-**Next step with Yaksh:** announce the launch. Content review and expansion (10d onwards) are in
-PLAN → Backlog.
-
 **Where things stand (2026-12-06):** chunks 0–10c done and live (40 problems); chunk 11 done; chunk 12 done bar the announcement; every v1 page exists. **Live at
 https://yaksh-patel.github.io/sql-atlas/**; every push to `main` redeploys. PGlite is the engine
 (spike: `docs/spikes/engine.md`). Built so far: theme tokens (contrast-tested), self-hosted
@@ -63,7 +99,7 @@ transfer link) and (chunk 9) the **Hints / Solution / Submissions** tabs, the **
 page (rings, topic bars, recent submissions, back-up tools, typed reset), and (chunk 9b) the
 VS Code-style editor: find/replace, ⌘D, multiple cursors, box selection, format, Run selection,
 hover help, function snippets, click to insert, wrap, shortcuts sheet. `npm run build` =
-problems + site; CI builds, tests and deploys on `main`. `npm test` = 332 tests green;
+problems + site; CI builds, tests and deploys on `main`. `npm test` = 346 tests green;
 `npm run check` clean; `npm run test:e2e` = 193 Playwright tests green (system Chrome; `npm run test:e2e:browsers` adds Firefox + WebKit locally; CI runs
 them too; inside Claude's sandbox pass `--trace off`, it can't write trace files). Spike code
 in `spikes/engine/` stays for the chunk 11 memory checks (its `node_modules` has `playwright-core`).
@@ -82,9 +118,6 @@ progress chip; the data dir is cached, the engine files rely on the HTTP cache, 
 - PostgreSQL only for v1.
 - No domain for now; launch on github.io and migrate progress later (chunk 13).
 - Engine files served from GitHub Pages, not jsDelivr (Pages gzips them; ARCHITECTURE §8).
-
-**Waiting on Yaksh:** the announcement, and (later, backlog) the content review of all three
-batches (judgment calls under *Batch 10a*, *10b* and *10c* below).
 
 **CI lesson (2026-12-06):** CI runs on Linux, so e2e tests must not assume ⌘ labels or Mac key
 behaviour; check `navigator.platform` in the test as `pages.spec.ts` does. Read a failed run

@@ -34,11 +34,12 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 8 | Local progress store, export/import ✅ | sonnet | |
 | 9 | Hints, solution, submissions, home, progress page ✅ | sonnet | |
 | 9b | Editor upgrades (find/replace, multi-cursor, format, run selection, …) ✅ | | |
-| 10a–c | Content: ~40 problems in three batches | sonnet write, opus review | ✅ review each batch |
-| 11 | Polish: browsers, a11y, performance, SEO, motion | sonnet + opus design pass | ✅ final look |
-| 12 | Launch v1 | haiku/sonnet | ✅ go-live |
+| 10a–c | Content: ~40 problems in three batches ✅ | sonnet write, opus review | ✅ review each batch |
+| 11 | Polish: browsers, a11y, performance, SEO, motion ✅ | sonnet + opus design pass | ✅ final look |
+| 12 | Launch v1 ✅ (bar Yaksh's announcement) | haiku/sonnet | ✅ go-live |
 
-Roughly 16 sessions for v1. Phase 2 (domain, sign-in) follows; see the end.
+Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
+chunks (12b → 12c → 10d → 12d), then Phase 2 (domain, sign-in); see the end.
 
 ---
 
@@ -208,14 +209,14 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
 - **Done when:** Playwright covers find/replace, `⌘D`, multi-cursor, format (one undo step), run
   selection vs Submit, and the shortcuts sheet; the existing editor tests stay green.
 
-### Chunks 10a / 10b / 10c: Content · `sonnet` to write, `opus` to review · Needs Yaksh
+### Chunks 10a / 10b / 10c: Content · `sonnet` to write, `opus` to review · Needs Yaksh · ✅ DONE 2026-12-06 (40 live; Yaksh's detailed review is chunk 12c)
 - 10a: 14 Easy. 10b: 16 Medium. 10c: 10 Hard (see CONTENT §5 for coverage targets).
 - Each batch: write → build gates green → an Opus review pass (ambiguity, originality, trap
   realism, explanation quality) → Yaksh reviews in the live preview → fix → ship.
 - Keep a coverage table in STATUS (categories × difficulty) so gaps are visible.
 - **Done when:** batch merged to `main` and live; coverage table updated.
 
-### Chunk 11: Polish · `sonnet`, one `opus` design pass · Needs Yaksh (final look)
+### Chunk 11: Polish · `sonnet`, one `opus` design pass · Needs Yaksh (final look) · ✅ DONE 2026-12-06 (Yaksh: "looks good")
 - **Desktop browsers**: run the end-to-end suite and the engine (Run, Submit, timeout + restart,
   memory) in desktop Safari and Firefox as well as Chrome/Edge (~400 MB per tab measured on
   Chrome only). Phones are out of scope (desktop only for now).
@@ -228,7 +229,7 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
 - Motion review against DESIGN.md; reduced-motion check.
 - **Done when:** Lighthouse ≥ 90 on list and workspace (performance, a11y, best practices, SEO).
 
-### Chunk 12: Launch v1 · `haiku`/`sonnet` · Needs Yaksh
+### Chunk 12: Launch v1 · `haiku`/`sonnet` · Needs Yaksh · ✅ DONE 2026-12-06, bar the announcement
 - README (what, how grading works, how to contribute a problem), About page final, GitHub issue
   templates ("report a problem with a question", "suggest a problem"), licence files (already added in chunk 0; check the README links).
 - Optional privacy-friendly page-view counter (e.g. GoatCounter); decide with Yaksh.
@@ -241,6 +242,86 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
   site's root `robots.txt` (crawlers only read robots.txt at the host root, so SQL Atlas's own
   `static/robots.txt` does nothing under `/sql-atlas/`; chunk 11).
 - **Done when:** Yaksh announces it.
+- **Outcome (2026-12-06):** README, issue forms, About, CONTENT fix done (`d1e0524`). Page-view
+  counter deferred (Backlog). Personal site: the band says it's open, About mentions SQL Atlas,
+  root `robots.txt` lists the sitemap (`65eb99e`); then, at Yaksh's ask, the two open-resource
+  bands moved off the home page to a new **Resources** tab/page (`/resources/`, `a534ac2`):
+  future open resources go there. Also shipped after launch prep, from Yaksh's use of the site:
+  clearly visible one-line selections (`28d2137`), framed "Your output"/"Expected" sides and
+  **Run on this test** (`b594f01`). Only the announcement is left (Yaksh).
+
+---
+
+## Post-launch (v1.x), in this order
+
+Decided 2026-12-06 (Yaksh asked for everything said so far to be planned before clearing the
+chat). One chunk per session, as before.
+
+### Chunk 12b: Your own test cases · Needs Yaksh (look at the UX) · **TOP PRIORITY**
+Yaksh, 2026-12-06: "self adding a test … similar to LeetCode, where I can check whatever test
+case I want to introduce." Builds on **Run on this test** (shipped `b594f01`): the page has a
+`runOn` state, Run calls `engine.run(sql, test)` and compares with that test's expected output,
+and `SideBySide.svelte` shows both outputs with differences marked.
+- **UX:** a "Custom test" choice next to "the example" for Run (e.g. a small selector above the
+  output, or a "+ Custom test" action). It opens an editor for the input: one block per problem
+  table, prefilled from the example's rows (`p.sampleTables`), editable either as a small grid or
+  as `INSERT` text (decide in the chunk; INSERT text is simpler and handles NULLs and types).
+  Run on it shows your output beside the **reference solution's** output on that data, with a
+  note that a custom test checks nothing hidden and never affects Submit or the solved status.
+- **Engine:** a worker message that creates one more schema from the problem's `schema.sql`
+  plus the user's rows, then runs both queries there. Treat the user's input like any query:
+  only `INSERT … VALUES` into the problem's own tables (reject anything else before running),
+  the same 3 s deadline and worker restart, and reload the custom schema after a restart.
+  Postgres types do the validation (a bad date is a normal error shown to the user).
+- **Reference output:** the reference solution is already in the page data (Solution tab), so
+  run it on the custom schema in the same worker. The custom input can make the reference
+  error; show that plainly ("the reference solution doesn't handle this input").
+- **Storage:** keep custom tests per problem in the progress store (like drafts: namespaced
+  key, through the `ProgressStore` interface, included in export/import). Several named custom
+  tests per problem would be nice; one is enough for v1 of the feature.
+- **Tests:** unit tests for the INSERT-only check and the store; e2e: add a custom test, Run,
+  see both outputs, edit, survive a reload, a restart after a runaway query, and Submit unaffected.
+- **Done when:** a solver can add, edit, run and delete their own test on any problem, and the
+  full e2e suite is green.
+
+### Chunk 12c: Content review of the launch set · Needs Yaksh (he reviews)
+Yaksh, 2026-12-06: "keep in backlog, will check later in detail." He looked over the live site;
+the detailed pass over all 40 problems is still to do, **before 10d** so its lessons shape the
+next batch. The judgment calls to check are listed in STATUS under *Batch 10a*, *10b*, *10c*
+(the main one: 0013 counts each record with no email as its own patient). Session shape: he
+goes through problems (live site or the files), lists changes; apply them, rebuild, keep every
+gate and the e2e matrix green.
+- **Done when:** his list is applied and live.
+
+### Chunk 10d: Content batch (~10 problems) · Needs Yaksh (review)
+Yaksh, 2026-12-06: "add many more problems … plan it in proper chunks." Batches of ~10, each
+with a coverage goal, written by parallel agents (he asks for speed) and reviewed like 10a–c,
+then he reviews on the live site. Same rules: CONTENT.md (original, no real companies, rule 8,
+3–6 traps each caught by a hidden test, gate 10 speed).
+10d aims at the thin spots (strings, set-ops, having, cohorts, funnels: one problem each;
+marketing 3, gaming and social 2), from these non-overlapping ideas:
+customers who bought from every category (relational division; having) · reconcile two stock
+snapshots: added, removed, changed (set-ops, data-cleaning) · campaign tags out of landing-page
+URLs with `split_part`/regex (strings) · messy phone numbers with `regexp_replace` (strings) ·
+working days between dates excluding weekends and holidays (dates) · spend quartiles with
+`NTILE` and who moved between them (window-functions) · monthly revenue-retention matrix, months
+0–3 as columns (cohorts, pivoting; hard) · median time between funnel steps, in order, within 7
+days (funnels, percentiles; hard) · lapsed and returning players after 14+ days away (lag-lead;
+gaming) · reshare chain depth (recursive-ctes; social) · bundle price from nested sub-bundles
+(recursive bill of materials).
+- **Ask Yaksh first:** add a `json` (jsonb) category to the taxonomy?
+- **Then 10e, 10f, …:** plan each batch's coverage goal from the coverage table at the end of
+  the previous one.
+- **Done when:** the batch is live and Yaksh has reviewed it.
+
+### Chunk 12d: Slow but correct answers
+Yaksh, 2026-12-06: "for the alternative but correct solution keep in backlog to check for
+extending time limit." The browser stops a query at 3 s (`DEADLINE_MS`), so a correct but
+quadratic approach can time out. Seen in 0040, whose `NOT EXISTS` alt took 15 s on the
+generated test and was removed (build gate 10 keeps every reference and alt under 1 s).
+Decide between: raising the limit, scaling it per problem or per test size, or reporting
+"correct but too slow" (run the slow query once more with a longer limit and compare) instead
+of a plain timeout. Small chunk; can share a session with another.
 
 ---
 
@@ -262,54 +343,21 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
   solves), first-sign-in merge, sign-out, delete account.
 
 ### Backlog (unordered)
-**TOP PRIORITY: your own test cases** (Yaksh, 2026-12-06, "similar to LeetCode"). A "Custom
-test" beside the example: the solver edits the input rows of the problem's tables (a small
-grid per table, or INSERT text prefilled from the example), Run then runs their query and the
-reference solution on that data and shows both outputs side by side (`SideBySide.svelte`).
-Builds on "Run on this test" (chunk 12 follow-up: Run can already target any loaded test via
-`engine.run(sql, test)`). Needs: a worker message to load one extra schema from user SQL
-(sandboxed like any query: statement limits, the 3 s deadline, only INSERTs into the problem's
-tables), a reference run on it, saving custom tests per problem in the progress store (drafts
-already work this way), and a note that a custom test checks nothing hidden. Plan it as its own
-chunk before 10d. ·
-**Content review of the launch set** (Yaksh, 2026-12-06: "keep in backlog, will check later in
-detail"). He has looked over the live site; the detailed pass over the 40 problems is still to
-do. The judgment calls to check are listed in STATUS under *Batch 10a*, *10b* and *10c* (the main
-one: 0013 counts each record with no email as its own patient). Do it before 10d, so its lessons
-shape the next batch. ·
+Moved out on 2026-12-06 into the ordered Post-launch chunks: custom test cases (12b), the
+content review (12c), more problems (10d+), slow but correct answers (12d).
 **Page-view counter** (chunk 12, deferred): GoatCounter or similar needs an account in Yaksh's
 name, and the site says nothing leaves the browser; decide with him if he wants numbers. ·
 **ML Atlas sitemap**: `ml-guide` has no `sitemap.xml`; if it gets one, add its line to the
 personal site's root `robots.txt` next to SQL Atlas's. ·
-**Many more problems, planned as proper chunks** (Yaksh, 2026-12-06). After his review of the
-40-problem launch set, plan content chunks (10d, 10e, …) of ~10 problems each, every one with a
-coverage goal, written by parallel agents and reviewed like 10a–c. Start with **10d** from these
-non-overlapping ideas, aimed at the thin spots (strings, set-ops, having, cohorts, funnels: one
-problem each; marketing 3, gaming and social 2):
-customers who bought from every category (relational division; having) · reconcile two stock
-snapshots: added, removed, changed (set-ops, data-cleaning) · campaign tags out of landing-page
-URLs with `split_part`/regex (strings) · messy phone numbers with `regexp_replace` (strings) ·
-working days between dates excluding weekends and holidays (dates) · spend quartiles with
-`NTILE` and who moved between them (window-functions) · monthly revenue-retention matrix, months
-0–3 as columns (cohorts, pivoting; hard) · median time between funnel steps, in order, within 7
-days (funnels, percentiles; hard) · lapsed and returning players after 14+ days away (lag-lead;
-gaming) · reshare chain depth (recursive-ctes; social) · bundle price from nested sub-bundles
-(recursive bill of materials). Open question for Yaksh: add a `json` (jsonb) category to the
-taxonomy? ·
 **Mobile and tablet support** (layouts, touch editor, and a real-phone check of engine memory:
 see `docs/spikes/engine.md` → Memory) ·
 Study plans / curated lists · bookmarks and notes · playground per domain · DML problems
 graded on table state · "explain this error" helper · streak calendar ·
 GitHub Discussions link per problem · **MySQL** (no in-browser engine: needs a hosted database,
 which could cost money; or start with per-problem "In MySQL" notes; see
-`docs/brainstorming/decisions.md`) · second dialect (DuckDB or SQLite) toggle · problem
-contribution guide and PR template ·
+`docs/brainstorming/decisions.md`) · second dialect (DuckDB or SQLite) toggle · a pull
+request template for new problems (the README already has the contribution guide) ·
 **Editor extras from chunk 9b tier 3**: Vim key bindings toggle (`@replit/codemirror-vim`,
 saved in prefs), coloured nested brackets, indentation guides, live syntax check as you type
 (needs a parse-only path in the worker that never blocks Run and costs nothing while the engine
-is busy; investigate first). ·
-**Longer time limit for slow but correct answers** (Yaksh, 2026-12-06): the browser stops a
-query at 3 s (`DEADLINE_MS`), so a correct but quadratic approach can time out. Seen in 0040,
-whose `NOT EXISTS` alt took 15 s on the generated test and was removed (build gate 10 now keeps
-every reference and alt under 1 s). Check whether to raise the limit, scale it per problem or
-per test size, or say "correct but too slow" instead of a plain timeout.
+is busy; investigate first).
