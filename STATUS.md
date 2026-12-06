@@ -3,7 +3,7 @@
 ## Start here (handoff written 2026-12-06, end of a long session)
 
 **v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 53 problems (17 Easy, 22 Medium,
-14 Hard) once batch 10d's push is green (it was 40 before). Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
+14 Hard). Batch 10d (`5d25347`) is CI green and checked live, 2026-12-07. Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
 **Everything is pushed and live**: chunk 12b (custom tests, `d6f30fb`) and *Copy to custom
 test* (`45656ed`), both CI green and checked on the live site 2026-12-06. The commit that wrote
