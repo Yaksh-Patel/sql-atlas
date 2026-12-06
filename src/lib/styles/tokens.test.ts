@@ -113,6 +113,22 @@ describe("syntax colours stay readable on the editor's current line", () => {
 	}
 });
 
+describe('syntax colours stay legible on a selection', () => {
+	// --selection is translucent and drawn over --code-bg. Selected text is a passing state that
+	// WCAG 1.4.3 doesn't cover (editors trade some contrast for a visible selection), so the bar
+	// is 3:1, the large-text minimum. It caps how strong the selection can get: it was raised to
+	// this after Yaksh found one-word selections hard to see (2026-12-06).
+	for (const [name, theme] of themes) {
+		for (const k of ['keyword', 'string', 'number', 'function', 'operator', 'punct', 'comment']) {
+			it(`${name}: --syn-${k} on --selection ≥ 3`, () => {
+				const sel = colour(theme, '--selection', colour(theme, '--code-bg'));
+				const ratio = contrast(colour(theme, `--syn-${k}`, sel), sel);
+				expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+			});
+		}
+	}
+});
+
 describe('pills stay readable on a hovered row', () => {
 	// Hovered list rows and submission rows turn --bg-alt; a pill's translucent background then
 	// blends over that, not over --surface (axe caught 4.4:1 in light mode, chunk 11).

@@ -9,6 +9,12 @@ its About mentions SQL Atlas, and its root `robots.txt` lists SQL Atlas's sitema
 Yaksh announces it (chunk 12's "done when"). Next after that: content review, then 10d (PLAN →
 Backlog), or Phase 2.
 
+**Editor selection fix (2026-12-06, after launch prep):** Yaksh found one-word and one-line
+selections barely visible. Cause: the current-line tint (text layer) sat above the selection
+layer and washed it out. The tint now shows only on lines with a bare cursor (as in VS Code), and
+`--selection` is a little stronger (light 0.22, dark 0.24), capped by a 3:1 syntax-on-selection
+test in `tokens.test.ts`; e2e in `editor.spec.ts`.
+
 **Chunk 11 (polish) closed 2026-12-06:** Yaksh checked the live site, "looks good". His detailed
 review of the 40 problems is in PLAN → Backlog (he'll do it later). Lighthouse (desktop) 97–100
 in every category on every page, list LCP 1.1 s on throttled 4G, CLS 0; contrast fixes;

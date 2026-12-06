@@ -35,7 +35,7 @@
 	--mark-hov-bg: #00786a;
 	--mark-hov-fg: #ffffff;
 	--code-bg: #f1f4f6;
-	--selection: rgba(0, 120, 106, 0.16);
+	--selection: rgba(0, 120, 106, 0.22);
 	/* The editor's current line: lighter than --code-bg, so syntax colours keep 4.5:1 on it. */
 	--active-line: rgba(255, 255, 255, 0.7);
 
@@ -118,7 +118,7 @@
 	--mark-hov-bg: #33d6bb;
 	--mark-hov-fg: #06120f;
 	--code-bg: #131a1f;
-	--selection: rgba(51, 214, 187, 0.22);
+	--selection: rgba(51, 214, 187, 0.24);
 	--active-line: rgba(0, 0, 0, 0.3); /* darker than --code-bg in dark mode, for the same reason */
 
 	/* ---- SQL Atlas ---- */

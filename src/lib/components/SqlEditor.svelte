@@ -34,13 +34,15 @@
 		EditorView,
 		drawSelection,
 		dropCursor,
-		highlightActiveLine,
 		highlightActiveLineGutter,
 		highlightSpecialChars,
 		keymap,
 		lineNumbers,
 		placeholder,
-		rectangularSelection
+		rectangularSelection,
+		ViewPlugin,
+		type DecorationSet,
+		type ViewUpdate
 	} from '@codemirror/view';
 	import { tags as t } from '@lezer/highlight';
 	import type { TableInfo } from '#lib/problems/types.js';
@@ -164,6 +166,41 @@
 
 	// ---- Error line ----
 	const setErrorLine = StateEffect.define<number | null>();
+	// The current-line tint sits on the text layer, above drawSelection's layer, so on the line
+	// being selected it washed the selection out (a word or a one-line selection looked barely
+	// selected). Like VS Code, tint only lines holding a bare cursor, never a selection.
+	const activeLineDeco = Decoration.line({ class: 'cm-activeLine' });
+	const cursorLine = ViewPlugin.fromClass(
+		class {
+			decorations: DecorationSet;
+			constructor(view: EditorView) {
+				this.decorations = this.build(view);
+			}
+			update(u: ViewUpdate) {
+				if (u.docChanged || u.selectionSet || u.viewportChanged) this.decorations = this.build(u.view);
+			}
+			build(view: EditorView): DecorationSet {
+				const { ranges } = view.state.selection;
+				const selected = new Set(
+					ranges.filter((r) => !r.empty).flatMap((r) => {
+						const doc = view.state.doc;
+						const out: number[] = [];
+						for (let n = doc.lineAt(r.from).number; n <= doc.lineAt(r.to).number; n++) out.push(doc.line(n).from);
+						return out;
+					})
+				);
+				const starts = new Set<number>();
+				for (const r of ranges) {
+					if (!r.empty) continue;
+					const from = view.state.doc.lineAt(r.head).from;
+					if (!selected.has(from)) starts.add(from);
+				}
+				return Decoration.set([...starts].sort((a, b) => a - b).map((f) => activeLineDeco.range(f)));
+			}
+		},
+		{ decorations: (v) => v.decorations }
+	);
+
 	const errorLineDeco = Decoration.line({ class: 'cm-errorLine' });
 	const errorLine = StateField.define({
 		create: () => Decoration.none,
@@ -453,7 +490,7 @@
 					bracketMatching(),
 					closeBrackets(),
 					autocompletion({ icons: false }),
-					highlightActiveLine(),
+					cursorLine,
 					placeholder('Write a SELECT query…'),
 					lang,
 					syntaxHighlighting(highlight),

@@ -243,3 +243,20 @@ test('brackets and quotes auto-close and wrap any selection, Select All included
 
 	await expect(page.locator('.cm-content')).toHaveAttribute('data-gramm', 'false');
 });
+
+test('the current-line tint never covers a selection', async ({ page }) => {
+	// The tint sits above the selection layer, so on a selected line it washed the selection
+	// out (Yaksh, 2026-12-06). A bare cursor's line is tinted; a line with a selection is not.
+	await open(page);
+	await type(page, 'SELECT order_id\nFROM orders');
+	const tinted = page.locator('.cm-activeLine');
+	await expect(tinted).toHaveCount(1);
+	await expect(tinted).toHaveText('FROM orders');
+
+	await page.keyboard.press('Shift+ArrowLeft'); // one character selected on the line
+	await expect(tinted).toHaveCount(0);
+	await expect(page.locator('.cm-selectionBackground').first()).toBeVisible();
+
+	await page.keyboard.press('ArrowRight'); // collapsed again: the tint comes back
+	await expect(tinted).toHaveCount(1);
+});
