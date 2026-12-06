@@ -131,7 +131,9 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
 export function announceRun(
 	outcome: RunOutcome,
 	match: CompareResult | null,
-	selection: boolean
+	selection: boolean,
+	/** What Run checked against: 'the example', or 'test 4' when pointed at a test. */
+	where = 'the example'
 ): string {
 	switch (outcome.kind) {
 		case 'ok': {
@@ -139,8 +141,8 @@ export function announceRun(
 			const rows = `${selection ? 'The selection' : 'Your query'} returned ${plural(n, 'row')}`;
 			if (!match) return `${rows}.`;
 			return match.pass
-				? `${rows}; it matches the expected output for the example.`
-				: `${rows}; it doesn't match the example: ${match.message}`;
+				? `${rows}; it matches the expected output for ${where}.`
+				: `${rows}; it doesn't match ${where}: ${match.message}`;
 		}
 		case 'error':
 			return `Error${outcome.line !== null ? ` on line ${outcome.line}` : ''}: ${outcome.message}`;

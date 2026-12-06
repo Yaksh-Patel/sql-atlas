@@ -262,6 +262,16 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
   solves), first-sign-in merge, sign-out, delete account.
 
 ### Backlog (unordered)
+**TOP PRIORITY: your own test cases** (Yaksh, 2026-12-06, "similar to LeetCode"). A "Custom
+test" beside the example: the solver edits the input rows of the problem's tables (a small
+grid per table, or INSERT text prefilled from the example), Run then runs their query and the
+reference solution on that data and shows both outputs side by side (`SideBySide.svelte`).
+Builds on "Run on this test" (chunk 12 follow-up: Run can already target any loaded test via
+`engine.run(sql, test)`). Needs: a worker message to load one extra schema from user SQL
+(sandboxed like any query: statement limits, the 3 s deadline, only INSERTs into the problem's
+tables), a reference run on it, saving custom tests per problem in the progress store (drafts
+already work this way), and a note that a custom test checks nothing hidden. Plan it as its own
+chunk before 10d. ·
 **Content review of the launch set** (Yaksh, 2026-12-06: "keep in backlog, will check later in
 detail"). He has looked over the live site; the detailed pass over the 40 problems is still to
 do. The judgment calls to check are listed in STATUS under *Batch 10a*, *10b* and *10c* (the main

@@ -9,6 +9,12 @@ its About mentions SQL Atlas, and its root `robots.txt` lists SQL Atlas's sitema
 Yaksh announces it (chunk 12's "done when"). Next after that: content review, then 10d (PLAN →
 Backlog), or Phase 2.
 
+**Wrong-answer view (2026-12-06, Yaksh's asks):** your output and expected now sit in their own
+labelled frames (✗ red "Your output", ✓ green "Expected"; `SideBySide.svelte`, shared by Submit
+and Run). A failure past the example offers **Run on this test**: Run then uses that test's data
+(banner "Run uses test N · Back to the example") and shows the expected output beside yours.
+Custom test cases are PLAN → Backlog, top priority.
+
 **Editor selection fix (2026-12-06, after launch prep):** Yaksh found one-word and one-line
 selections barely visible. Cause: the current-line tint (text layer) sat above the selection
 layer and washed it out. The tint now shows only on lines with a bare cursor (as in VS Code), and

@@ -4,8 +4,9 @@
 	// and that test's input tables. Not a live region: the workspace announces one short line
 	// ([data-announce]) instead of reading the tables out.
 	import type { SampleTable, CompiledTest } from '#lib/problems/types.js';
-	import { diffMarks, reasonHint, type SubmitVerdict } from '#lib/verdict.js';
+	import { reasonHint, type SubmitVerdict } from '#lib/verdict.js';
 	import ResultTable from './ResultTable.svelte';
+	import SideBySide from './SideBySide.svelte';
 
 	let {
 		verdict,
@@ -13,7 +14,8 @@
 		inputs,
 		tableTypes,
 		nextHref,
-		listHref
+		listHref,
+		onruntest
 	}: {
 		verdict: SubmitVerdict;
 		tests: CompiledTest[];
@@ -23,14 +25,13 @@
 		/** The next problem, if there is one. */
 		nextHref: string | null;
 		listHref: string;
+		/** Points Run at a test's data (shown for a failure past the example). */
+		onruntest?: (test: number) => void;
 	} = $props();
 
 	const fmtMs = (ms: number) => (ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en'));
 	const failed = $derived('test' in verdict ? tests[verdict.test] : null);
-	const marks = $derived(verdict.kind === 'wrong' ? diffMarks(verdict.failure) : null);
-	const hasMarks = $derived(!!marks && marks.user.size + marks.expected.size > 0);
 	const hint = $derived(verdict.kind === 'wrong' ? reasonHint(verdict.failure.reason) : null);
-	let onlyDiff = $state(false);
 
 	// Confetti: fixed angles and distances so the burst looks the same every time.
 	const BITS = Array.from({ length: 14 }, (_, i) => ({
@@ -47,6 +48,14 @@
 			· <span class="name">{failed.name}</span>
 		</p>
 		<p class="checks"><b>What it checks:</b> {failed.checks}</p>
+		{#if onruntest && verdict.test > 0}
+			<p class="try">
+				<button type="button" class="btn btn--sm" data-run-test onclick={() => onruntest(verdict.test)}
+					>Run on this test</button
+				>
+				<span>Run then uses test {verdict.test + 1}'s data, so you can change your query and see what moves.</span>
+			</p>
+		{/if}
 	{/if}
 {/snippet}
 
@@ -103,50 +112,12 @@
 		<p class="reason" data-reason={verdict.failure.reason.kind}>{verdict.failure.message}</p>
 		{#if hint}<p class="hint">{hint}</p>{/if}
 
-		{#if hasMarks}
-			<label class="only">
-				<input type="checkbox" bind:checked={onlyDiff} />
-				Show only differing rows
-			</label>
-		{/if}
-		<div class="sbs">
-			<div>
-				<h4>Your output</h4>
-				<ResultTable
-					data={verdict.result}
-					maxHeight="320px"
-					numbered
-					marks={marks?.user}
-					markCell={marks?.cell}
-					onlyMarked={onlyDiff}
-					label="Your output on test {verdict.test + 1}"
-				/>
-			</div>
-			<div>
-				<h4>Expected</h4>
-				<ResultTable
-					data={tests[verdict.test].expected}
-					maxHeight="320px"
-					numbered
-					marks={marks?.expected}
-					markCell={marks?.cell}
-					onlyMarked={onlyDiff}
-					label="Expected output on test {verdict.test + 1}"
-				/>
-			</div>
-		</div>
-		{#if hasMarks}
-			<p class="legend">
-				<span><b>+</b> in your output, not expected</span>
-				<span><b>−</b> expected, missing from yours</span>
-				{#if marks?.user && [...marks.user.values()].includes('changed')}<span
-						><b>~</b> out of order</span
-					>{/if}
-			</p>
-		{/if}
-		{#if verdict.failure.diff?.truncated}
-			<p class="muted">Only the first 50 differences on each side are marked.</p>
-		{/if}
+		<SideBySide
+			user={verdict.result}
+			expected={tests[verdict.test].expected}
+			failure={verdict.failure}
+			test={verdict.test + 1}
+		/>
 		{@render inputTables()}
 	{:else if verdict.kind === 'error'}
 		<div class="head head--fail">
@@ -327,6 +298,15 @@
 		color: var(--text);
 		font-weight: 500;
 	}
+	.try {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 10px;
+		margin-top: 4px;
+		font-size: 0.82rem;
+		color: var(--text-muted);
+	}
 	.reason {
 		padding: 8px 12px;
 		border-radius: var(--radius-sm);
@@ -337,37 +317,6 @@
 	.hint {
 		font-size: 0.84rem;
 		color: var(--text-muted);
-	}
-	.only {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		font-size: 0.82rem;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-	.only input {
-		accent-color: var(--accent);
-	}
-	.sbs {
-		display: grid;
-		gap: 12px;
-	}
-	@container (min-width: 620px) {
-		.sbs {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
-	}
-	.legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 16px;
-		font-size: 0.76rem;
-		color: var(--text-muted);
-	}
-	.legend b {
-		font-family: var(--font-mono);
-		color: var(--text);
 	}
 	.inputs summary {
 		cursor: pointer;

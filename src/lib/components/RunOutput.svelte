@@ -1,15 +1,18 @@
 <script lang="ts">
-	// What a Run produced: the user's output on the sample with a "matches the example" line,
-	// or the error, timeout or engine problem in plain words.
+	// What a Run produced: the user's output with a "matches the example" line (or, when Run was
+	// pointed at a test from a failed Submit, that test's expected output beside it), or the
+	// error, timeout or engine problem in plain words.
 	import type { RunOutcome } from '#lib/engine/client.svelte.js';
-	import { MAX_RESULT_ROWS } from '#lib/engine/session.js';
+	import { MAX_RESULT_ROWS, type ResultSet } from '#lib/engine/session.js';
 	import type { CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from './ResultTable.svelte';
+	import SideBySide from './SideBySide.svelte';
 
 	let {
 		outcome,
 		match,
 		selection = null,
+		test = null,
 		waiting
 	}: {
 		outcome: RunOutcome | null;
@@ -17,14 +20,17 @@
 		match: CompareResult | null;
 		/** The editor lines that ran, when Run executed a selection (no example check then). */
 		selection?: { from: number; to: number } | null;
+		/** The test this Run used, when not the example: its 1-based number and expected output. */
+		test?: { n: number; expected: ResultSet } | null;
 		/** Shown while a Run waits for the engine. */
 		waiting?: string | null;
 	} = $props();
 
 	const fmtMs = (ms: number) => (ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en'));
+	const where = $derived(test ? `test ${test.n}` : 'the example');
 	function meta(rows: number, ms: number): string {
 		// The table's footer already counts the rows.
-		const time = `Ran in ${fmtMs(ms)} ms on the example's data`;
+		const time = `Ran in ${fmtMs(ms)} ms on ${test ? `test ${test.n}'s` : "the example's"} data`;
 		return rows > MAX_RESULT_ROWS
 			? `More than ${MAX_RESULT_ROWS.toLocaleString('en')} rows (answers never need that many) · ${time}`
 			: time;
@@ -42,20 +48,29 @@
 				Ran the selection ({selection.from === selection.to
 					? `line ${selection.from}`
 					: `lines ${selection.from}–${selection.to}`}). Run with nothing selected to check the whole
-				query against the example.
+				query against {where}.
 			</p>
 		{/if}
 		{#if match}
 			<p class="verdict" class:pass={match.pass} class:fail={!match.pass} data-match={match.pass}>
 				<span class="mark" aria-hidden="true">{match.pass ? '✓' : '✗'}</span>
 				{#if match.pass}
-					Matches the expected output for the example.
+					Matches the expected output for {where}.
 				{:else}
-					Doesn't match the example: {match.message}
+					Doesn't match {where}: {match.message}
 				{/if}
 			</p>
 		{/if}
-		<ResultTable data={outcome.result} label="Your output" />
+		{#if test && match}
+			<SideBySide
+				user={outcome.result}
+				expected={test.expected}
+				failure={match.pass ? null : match}
+				test={test.n}
+			/>
+		{:else}
+			<ResultTable data={outcome.result} label="Your output" />
+		{/if}
 		<p class="meta">{meta(outcome.result.rows.length, outcome.ms)}</p>
 	</div>
 {:else if outcome.kind === 'error'}

@@ -276,6 +276,10 @@
 	let hasSelection = $state(false);
 	/** The lines the last Run executed, when it ran a selection. */
 	let ranSelection: { from: number; to: number } | null = $state(null);
+	/** Which test's data Run uses: 0 is the example; a failed Submit can point it at its test. */
+	let runOn = $state(0);
+	/** The test the shown Run output came from (Run may have been pointed elsewhere since). */
+	let outcomeOn = $state(0);
 	let wrap = $state(false);
 	let formatting = $state(false);
 	let editorNote = $state('');
@@ -299,6 +303,8 @@
 			outcome = null;
 			match = null;
 			ranSelection = null;
+			runOn = 0;
+			outcomeOn = 0;
 			hasSelection = false;
 			editorNote = '';
 			verdict = null;
@@ -326,32 +332,40 @@
 		// With text selected, Run executes only the selection (as DataGrip and pgAdmin do).
 		const sel = editor.getSelection();
 		const sql = sel?.text ?? editor.getDoc();
+		const on = runOn;
 		running = true;
 		resultsTab = 'output';
 		editor.markError(null);
 		try {
-			let r = await engine.run(sql, 0);
+			let r = await engine.run(sql, on);
 			if (slug !== m.slug) return; // moved to another problem meanwhile
 			// Errors point at lines of what ran; map them back to the editor's lines.
 			if (sel && r.kind === 'error' && r.line !== null) r = { ...r, line: r.line + sel.line - 1 };
 			outcome = r;
+			outcomeOn = on;
 			ranSelection = sel
 				? { from: sel.line, to: sel.line + sel.text.replace(/\n+$/, '').split('\n').length - 1 }
 				: null;
 			match =
 				!sel && r.kind === 'ok'
-					? compare(r.result, p.tests[0].expected, {
+					? compare(r.result, p.tests[on].expected, {
 							ordered: m.ordered,
 							compareColumnNames: m.compareColumnNames,
 							floatTolerance: m.floatTolerance
 						})
 					: null;
 			if (r.kind === 'error') editor.markError(r.line);
-			announce(announceRun(r, match, !!sel));
+			announce(announceRun(r, match, !!sel, on ? `test ${on + 1}` : 'the example'));
 			if (r.kind === 'ok' || r.kind === 'error') progress.recordRun(slug, sql);
 		} finally {
 			running = false;
 		}
+	}
+
+	/** From a failed Submit: point Run at that test's data and run on it now. */
+	function runOnTest(test: number) {
+		runOn = test;
+		void run();
 	}
 
 	const compareOpts = $derived({
@@ -920,8 +934,29 @@
 						aria-labelledby="rtab-output"
 						aria-busy={running}
 					>
+						{#if runOn > 0}
+							<p class="runon" data-run-on={runOn + 1}>
+								<span
+									>Run uses <b>test {runOn + 1}</b> · {p.tests[runOn].name}</span
+								>
+								<button
+									type="button"
+									class="link"
+									onclick={() => {
+										runOn = 0;
+										void run();
+									}}>Back to the example</button
+								>
+							</p>
+						{/if}
 						{#if outcome || (running && waiting)}
-							<RunOutput {outcome} {match} selection={ranSelection} waiting={running ? waiting : null} />
+							<RunOutput
+								{outcome}
+								{match}
+								selection={ranSelection}
+								test={outcomeOn > 0 ? { n: outcomeOn + 1, expected: p.tests[outcomeOn].expected } : null}
+								waiting={running ? waiting : null}
+							/>
 						{:else}
 							<p class="empty">
 								Run your query to see its output here. Run uses the example's data; Submit checks
@@ -950,6 +985,7 @@
 										{tableTypes}
 										nextHref={data.next ? problemHref(data.next.slug) : null}
 										listHref={`${resolve('/problems')}/`}
+										onruntest={runOnTest}
 									/>
 								{/if}
 							</div>
@@ -969,8 +1005,8 @@
 						aria-keyshortcuts={mac ? 'Meta+Enter' : 'Control+Enter'}
 						aria-disabled={busy}
 						title={hasSelection
-							? `Run only the selected SQL on the example (${runKeys})`
-							: `Run on the example (${runKeys})`}
+							? `Run only the selected SQL on ${runOn ? `test ${runOn + 1}` : 'the example'} (${runKeys})`
+							: `Run on ${runOn ? `test ${runOn + 1}` : 'the example'} (${runKeys})`}
 						onclick={run}
 						data-run-selection={hasSelection}
 					>
@@ -1646,6 +1682,36 @@
 	.empty {
 		color: var(--text-faint);
 		font-size: 0.88rem;
+	}
+	.runon {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px 12px;
+		margin-bottom: 12px;
+		padding: 8px 12px;
+		border: 1px solid var(--accent-line);
+		border-radius: var(--radius-sm);
+		background: var(--accent-soft);
+		font-size: 0.84rem;
+	}
+	.runon b {
+		font-weight: 600;
+	}
+	.runon .link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		font-weight: 500;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+		cursor: pointer;
+	}
+	.runon .link:hover {
+		color: var(--accent-hover);
 	}
 	.actions {
 		display: flex;

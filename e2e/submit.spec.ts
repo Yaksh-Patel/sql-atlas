@@ -134,6 +134,49 @@ FROM (${p.solution.replace(/;\s*$/, '')}) s`;
 	await expect(expected.locator('tbody tr')).toHaveCount(1);
 });
 
+test('a failed test can be run with Run, beside its expected output, until going back', async ({ page }) => {
+	// Yaksh (2026-12-06): after a wrong answer, try changes against the failing test's data.
+	const meta = pilots[0];
+	const p = compiled(meta.slug);
+	const folder = folderOf(meta.id);
+	const trap = readFileSync(`problems/${folder}/traps/count-customers.sql`, 'utf8');
+	const at = p.tests.findIndex((t) => t.id === '05-repeat-customers');
+	expect(at).toBeGreaterThan(0);
+	await open(page, meta.slug);
+	const v = await submit(page, trap);
+	await expect(v).toHaveAttribute('data-verdict', 'wrong');
+	await expect(v).toContainText(`Test ${at + 1} of`);
+
+	// The two sides are labelled frames, told apart by text as well as colour.
+	await expect(v.locator('.side--user h4')).toHaveText(/✗\s*Your output/);
+	await expect(v.locator('.side--expected h4')).toHaveText(/✓\s*Expected/);
+
+	await v.getByRole('button', { name: 'Run on this test' }).click();
+	const banner = page.locator('[data-run-on]');
+	await expect(banner).toContainText(`Run uses test ${at + 1}`);
+	await expect(banner).toContainText(p.tests[at].name);
+	const run = page.locator('[data-run="ok"]');
+	await expect(run.locator('[data-match]')).toHaveAttribute('data-match', 'false');
+	await expect(run.locator('[data-match]')).toContainText(`Doesn't match test ${at + 1}`);
+	await expect(run.getByRole('region', { name: `Expected output on test ${at + 1}` })).toBeVisible();
+	await expect(run).toContainText(`on test ${at + 1}'s data`);
+
+	// Fixing the query and running again checks the same test.
+	await page.locator('.cm-content').focus();
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.insertText(p.solution);
+	await page.keyboard.press('ControlOrMeta+Enter');
+	await expect(run.locator('[data-match]')).toHaveAttribute('data-match', 'true');
+	await expect(run.locator('[data-match]')).toContainText(`expected output for test ${at + 1}`);
+	await expect(run.locator('.side--user h4')).toHaveText(/✓\s*Your output/);
+
+	// Back to the example: the banner goes and Run checks the example again.
+	await banner.getByRole('button', { name: 'Back to the example' }).click();
+	await expect(banner).toHaveCount(0);
+	await expect(run.locator('[data-match]')).toContainText('expected output for the example');
+	await expect(run.locator('[data-sides]')).toHaveCount(0);
+});
+
 test('a wide failure screen scrolls inside the results pane, never the page', async ({ page }) => {
 	// The narrowest supported window, with the problem pane open: the tightest results pane.
 	await page.setViewportSize({ width: 1024, height: 760 });
