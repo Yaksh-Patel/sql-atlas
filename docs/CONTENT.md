@@ -42,6 +42,7 @@ of the test cases is the product: a problem that accepts a wrong answer is worse
 | `funnels` | Funnels & conversion |
 | `percentiles` | Medians & percentiles |
 | `data-cleaning` | Data cleaning |
+| `json` | JSON (`jsonb` columns: `->>`, casts, `jsonb_array_elements`; added 2026-12-06) |
 
 Kept in one file (`problems/_taxonomy.yaml`, chunk 2); the build fails on an unknown slug.
 
@@ -89,6 +90,11 @@ still declares its own tables; nothing is shared at run time.
    or two that carry the idea (the `DENSE_RANK() OVER (…)`, the `COALESCE`, the anti-join
    condition) in a ```` ```sql ```` block. Decided by Yaksh, 2026-12-06. Sections: `## Approach`,
    `## Common mistakes`, `## In an interview` (optional).
+9. **JSON problems** (`json` category): the data has a `jsonb` column, but the **answer returns
+   plain columns** (text, numbers, dates), never jsonb, so grading stays exact Postgres text
+   on ordinary types. Keep each JSON value short enough to read in a table cell (a handful of
+   keys, small arrays). Say in the statement what to do when a key is missing or JSON `null`,
+   and which type to cast to (`->>` gives text; `'10' > '9'` is false as text).
 
 ## 3. Test-case checklist
 

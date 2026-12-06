@@ -33,3 +33,16 @@ declares only the tables and columns it needs.
   as the 09:30 slot begins. Clinics open 07:00 to 21:00, so no slot runs past midnight. A
   problem includes the column only when it needs slot lengths.
 - Names are invented and varied; no real people, clinics or health providers.
+
+## Supply room stock takes (added 2026-12-06)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `previous_count`, `latest_count` (or any `<when>_count`) | one row per line of a supply-room stock-take sheet | `line_id int PK`, `shelf text`, `item_code text`, `quantity int` |
+
+- Consumables only (gloves, masks, swabs, dressings, ice packs, resistance bands), no medicines.
+- `item_code` is three capital letters, a hyphen and two digits (`GLV-02`, `ICE-70`). Codes are
+  typed by hand, so they can arrive in lower case or with stray spaces at either end.
+- `shelf` is a letter and a digit (`A1` to `F6`). An item can have several lines in one stock
+  take (several shelves or boxes); its quantity is the total of its lines.
+- `quantity` is a whole number of units; NULL (left blank on the sheet) means none were found.

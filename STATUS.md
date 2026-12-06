@@ -2,23 +2,24 @@
 
 ## Start here (handoff written 2026-12-06, end of a long session)
 
-**v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 40 problems (14 Easy, 16 Medium,
-10 Hard). Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
+**v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 53 problems (17 Easy, 22 Medium,
+14 Hard) once batch 10d's push is green (it was 40 before). Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
 **Everything is pushed and live**: chunk 12b (custom tests, `d6f30fb`) and *Copy to custom
 test* (`45656ed`), both CI green and checked on the live site 2026-12-06. The commit that wrote
 this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
-**Current chunk: 12c, content review of the 40 with Yaksh** (PLAN → Post-launch; Yaksh chose
-12c before 10d on 2026-12-06). Then, in order: **10d** next content batch (JSON decided: yes,
-small; see PLAN 10d) → **12d**
-slow-but-correct answers → Phase 2 (13 domain, 14–15 sign-in). Unordered extras stay in PLAN →
-Backlog.
+**Chunk 10d is built** (13 problems, 0041–0053, two of them JSON) and waits on Yaksh's review on
+the live site; the calls to check are under *Batch 10d* below. **Next chunk: 12d**
+(slow-but-correct answers), then Phase 2 (13 domain, 14–15 sign-in). 12c (his content review of
+the launch set) is **deferred**: Yaksh, 2026-12-06, "nothing to review for now"; it runs whenever
+he has a list. Unordered extras stay in PLAN → Backlog.
 
-**Waiting on Yaksh:** his look at the custom-test UX (12b; the choices to confirm are in the Done
-entry below); the announcement; his detailed content review (that is chunk 12c; the judgment
-calls are under *Batch 10a/10b/10c* below).
+**Waiting on Yaksh:** his review of batch 10d (judgment calls under *Batch 10d*); his look at the
+custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
+detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
+below).
 
 **Decided 2026-12-06 (Yaksh): a `json` category, small.** Add it to the taxonomy; 1–2 problems
 in 10d (Easy: pull fields out of event properties and filter; Medium: unnest an order's items
@@ -29,6 +30,24 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-06 (this session), newest first
+- **Chunk 10d, content batch** (13 problems, 0041–0053; written by parallel agents, reviewed
+  here). JSON groundwork first: `json` in the taxonomy, CONTENT rule 9 (answers return plain
+  columns, never jsonb), JSONB functions in the editor catalogue, `json`/`jsonb` typed literals
+  accepted in custom tests. Problems: 0041 slow searches by entry point (E, json) · 0042 parcels
+  and weight per depot (M, json, unnest) · 0043 every map in rotation (M, having/division) · 0044
+  back after two weeks (M, lag) · 0045 stock-take changes (M, set-ops/full join) · 0046 clicks per
+  campaign tag (E, regex) · 0047 median time between funnel steps (H) · 0048 shared phone numbers
+  (E, regexp_replace) · 0049 reshare chains (H, recursive) · 0050 working days per absence (M) ·
+  0051 card-spend quartile movers (M, NTILE) · 0052 revenue retention by cohort (H, pivot) · 0053
+  nested gift bundle prices (H, recursive bill of materials). Every explanation meets rule 8
+  (largest quoted block: 3 lines). Gate 10: slowest reference/alt is 0049 alt1 at 351 ms.
+  - Found on the way: a type error in 0043's generator (`as const` narrowing; `npm run check`
+    caught it, the build didn't), and a flaky e2e (`pages.spec` submissions test read the
+    editor once right after a click; now `expect.poll`, 21/21 on repeat).
+  - Looked at: jsonb values in output and sample tables, both themes. They read fine; long
+    values are cut at the column edge like any long text, and in the Tables tab the jsonb column
+    sits behind a horizontal scroll at the default pane width (left as is; the statement shows
+    an example of the JSON).
 - **Copy to custom test** (Yaksh's ask after 12b). He couldn't find *Run on this test*: it was
   hidden whenever the failure was on test 1, the example, which is the usual case. Now every
   failure gets the action row: *Run on this test* (hidden tests) and *Copy to custom test*
@@ -85,8 +104,9 @@ thin spots. Step list in PLAN 10d.
   rebuilds. See CI lesson 2.
 - **Chunk 11** closed: Yaksh checked the live site, "looks good"; Firefox/Safari pass (below).
 
-**Numbers now:** `npm test` = 370 green; `npm run check` clean; Chrome e2e 203 (CI runs them);
-`npm run test:e2e:browsers` (Firefox + WebKit, local only) 369 green, 17 skipped by design.
+**Numbers now:** 53 problems; `npm test` = 370 green; `npm run check` clean; Chrome e2e 242 (CI
+runs them); `npm run test:e2e:browsers` (Firefox + WebKit, local only) last run before 10d: 369
+green, 17 skipped by design (not re-run for 10d, which changed content only).
 
 ## History
 
@@ -238,6 +258,47 @@ in the build, since the browser stops a query at 3 s. It caught a correct-but-qu
 - 0039: quickest by hours, then legs, then depot ids as numbers; hints are generous (they name
   the `hours::numeric` cast the recursive CTE needs).
 - 0040: touching slots merge into one block; cancelled slots ignored.
+
+**Batch 10d judgment calls** (for Yaksh's review):
+- 0041: JSON keys are camelCase (`latencyMs`); a latency sent as a JSON string counts as the
+  number; JSON `null` and a missing key both mean untimed.
+- 0042: depots with no shipments appear (zeros, NULL heaviest); an unweighed parcel counts but
+  adds no weight; only `fragile: true` is fragile; the "compares jsonb as text" trap is caught
+  through MAX.
+- 0043: one test expects an empty result; a custom-mode match on a rotation map counts; the
+  rotation is never empty.
+- 0044: report year 2024; a gap of exactly 14 days counts; gaps in calendar days; one row per
+  play day. Its `correlated-max` alt is quadratic (184 ms on the big test; drop it if gate 10
+  ever trips).
+- 0045: a blank quantity counts as 0 but still puts the item on that stock take; codes are not
+  unique per sheet (lines summed); cleaning is `upper(trim(…))` only; one test expects an empty
+  result.
+- 0046: the `(untagged)` label; tags lower-cased; `orig_utm_campaign` and `utm_campaign_id` are
+  the decoys.
+- 0047: first event of each step only; the 7-day window runs from the first click, inclusive;
+  always 2 rows; whole-minute timestamps. A `percentile_disc` answer fails only the smaller tests.
+- 0048: UK numbers from the drama ranges only (none real); no `+44 (0)` form; one alt relies on
+  the statement's guarantee of exactly 10 digits.
+- 0049: deleting a post hides its whole subtree; an unshared original reports 0 and 0.
+- 0050: real UK bank holidays 2021–2025 (England and Wales plus Scotland; confirm that's fine);
+  every absence kind counts the same.
+- 0051: refunds don't reduce spend; one-half customers excluded before the quartiles; only
+  movers returned. Its `no-tie-breaker` trap is caught by sort order luck (as in 0008): if that
+  ever changes, the build fails loudly rather than letting the trap pass silently.
+- 0052: refunds left out; NULL for a month after the last data month, 0.0 for one inside it;
+  money is integer pence; `month_0` is always 100.0.
+- 0053: one unpriced item anywhere makes the bundle NULL; an empty bundle costs 0; a few item
+  prices sit below the domain file's range.
+
+**Coverage after 10d** (53 problems, E/M/H): filtering 4/0/0 · aggregation 8/6/4 · having 1/1/0 ·
+joins 3/7/0 · self-joins 1/2/3 · anti-joins 1/1/1 · subqueries 1/2/0 · ctes 0/4/7 ·
+recursive-ctes 0/0/4 · window-functions 0/9/6 · ranking 0/4/2 · running-totals 0/2/2 · lag-lead
+0/3/1 · case-when 2/2/0 · nulls 6/1/1 · dates 2/9/4 · strings 3/0/0 · set-ops 1/1/0 · pivoting
+1/1/1 · dedup 4/2/0 · gaps-islands 0/0/3 · cohorts 0/1/1 · funnels 0/1/1 · percentiles 0/1/2 ·
+data-cleaning 2/1/0 · json 1/1/0. Domains: e-commerce, product-analytics, hr, finance, streaming
+6 each; logistics, healthcare, marketing 5; gaming, social 4. Thinnest now (for 10e): having,
+set-ops, json (2 each, none Hard); no Easy in ctes, window functions or ranking; no Medium/Hard
+filtering or strings.
 
 **Coverage, final launch set** (problems per category, E/M/H): filtering 4/0/0 · aggregation
 6/3/2 · having 1/0/0 · joins 3/5/0 · self-joins 1/2/3 · anti-joins 1/0/1 · subqueries 1/1/0 ·

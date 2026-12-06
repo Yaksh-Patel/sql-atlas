@@ -109,7 +109,14 @@ export const FUNCTIONS: PgFunction[] = [
 	f('cast', 'CAST', '(value AS type)', 'type', 'Converts a value to another type (also written value::type).', { snippet: ['value AS numeric'] }),
 	f('array', 'UNNEST', '(array)', 'set of rows', 'One row per array element.'),
 	f('array', 'ARRAY_LENGTH', '(array, dimension)', 'integer', 'Number of elements in the given dimension (1 for a plain list).', { snippet: ['array', '1'] }),
-	f('json', 'JSONB_EXTRACT_PATH_TEXT', '(json, key, …)', 'text', "The value at a path, as text (also json ->> 'key')."),
+	f('json', 'JSONB_EXTRACT_PATH_TEXT', '(json, key, …)', 'text', "The value at a path, as text. The same as json #>> '{key, …}'; for one key, json ->> 'key'.", { snippet: ['json', "'key'"] }),
+	f('json', 'JSONB_ARRAY_ELEMENTS', '(json_array)', 'set of jsonb', "One row per element of a JSON array, each still jsonb (read fields with ->> 'key'). Use in FROM, often as CROSS JOIN LATERAL."),
+	f('json', 'JSONB_ARRAY_ELEMENTS_TEXT', '(json_array)', 'set of text', 'One row per element of a JSON array of scalars, as text.'),
+	f('json', 'JSONB_ARRAY_LENGTH', '(json_array)', 'integer', 'Number of elements in a JSON array.'),
+	f('json', 'JSONB_TYPEOF', '(json)', 'text', "The JSON type of a value: 'object', 'array', 'string', 'number', 'boolean' or 'null' (a JSON null, not SQL NULL)."),
+	f('json', 'JSONB_OBJECT_KEYS', '(json_object)', 'set of text', 'One row per top-level key of a JSON object.'),
+	f('json', 'JSONB_EACH_TEXT', '(json_object)', 'set of (key, value)', 'One row per top-level key with its value as text.'),
+	f('json', 'JSONB_AGG', '(expression)', 'jsonb', 'Collects the values into a JSON array.'),
 	f('json', 'JSON_BUILD_OBJECT', '(key, value, …)', 'json', 'Builds a JSON object from key/value pairs.')
 ];
 

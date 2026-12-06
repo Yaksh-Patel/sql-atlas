@@ -39,7 +39,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 12 | Launch v1 ✅ (bar Yaksh's announcement) | haiku/sonnet | ✅ go-live |
 
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
-chunks (12b → 12c → 10d → 12d), then Phase 2 (domain, sign-in); see the end.
+chunks (12b ✅ → 10d ✅ built → 12d; 12c deferred until Yaksh has a list), then Phase 2 (domain, sign-in); see the end.
 
 ---
 
@@ -287,16 +287,20 @@ and `SideBySide.svelte` shows both outputs with differences marked.
 - **Done when:** a solver can add, edit, run and delete their own test on any problem, and the
   full e2e suite is green.
 
-### Chunk 12c: Content review of the launch set · Needs Yaksh (he reviews)
+### Chunk 12c: Content review of the launch set · Needs Yaksh (he reviews) · **Deferred**
+Yaksh, 2026-12-06: "nothing to review for now", so 10d goes first; 12c runs whenever he brings a
+list (it can share a session with any later chunk).
 Yaksh, 2026-12-06: "keep in backlog, will check later in detail." He looked over the live site;
-the detailed pass over all 40 problems is still to do, **before 10d** so its lessons shape the
-next batch. The judgment calls to check are listed in STATUS under *Batch 10a*, *10b*, *10c*
+the detailed pass over the launch problems is still to do (10d went first, on his say-so). The judgment calls to check are listed in STATUS under *Batch 10a*, *10b*, *10c*
 (the main one: 0013 counts each record with no email as its own patient). Session shape: he
 goes through problems (live site or the files), lists changes; apply them, rebuild, keep every
 gate and the e2e matrix green.
 - **Done when:** his list is applied and live.
 
-### Chunk 10d: Content batch (~10 problems) · Needs Yaksh (review)
+### Chunk 10d: Content batch (~10 problems) · Needs Yaksh (review) · **Built 2026-12-06**
+Built: 13 problems, 0041–0053 (2 JSON); every thin spot now has 2+. Awaiting his review on the
+live site; judgment calls in STATUS under *Batch 10d*.
+
 Yaksh, 2026-12-06: "add many more problems … plan it in proper chunks." Batches of ~10, each
 with a coverage goal, written by parallel agents (he asks for speed) and reviewed like 10a–c,
 then he reviews on the live site. Same rules: CONTENT.md (original, no real companies, rule 8,

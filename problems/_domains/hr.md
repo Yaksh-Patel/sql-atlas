@@ -13,6 +13,7 @@ these tables and conventions; a problem declares only the tables and columns it 
 | `salary_changes` | one row per pay change | `change_id int PK`, `employee_id int`, `effective_on date`, `old_salary numeric(10,2)`, `new_salary numeric(10,2)` |
 | `salary_history` | one row per salary a person has been on, starting salary first; unique on (`employee_id`, `effective_on`) | `record_id int PK`, `employee_id int`, `effective_on date`, `salary int` |
 | `absences` | one row per period of leave | `absence_id int PK`, `employee_id int`, `kind text`, `starts_on date`, `ends_on date` |
+| `public_holidays` | one row per closure date per region list; primary key (`holiday_on`, `region`) | `holiday_on date`, `region text`, `name text` |
 
 ## Conventions
 
@@ -32,6 +33,13 @@ these tables and conventions; a problem declares only the tables and columns it 
   offices (Engineering in Leeds and Engineering in Bristol are two departments), so join and
   group on `department_id`, never on `name`.
 - `absences.kind` is one of `annual`, `sick`, `parental`, `unpaid` (lower case).
+  `starts_on` and `ends_on` are the first and last days away, both included (a one-day absence
+  has them equal); `ends_on` is never before `starts_on`. An absence can start or end on a
+  weekend.
+- `public_holidays` is the company closure calendar, merged from two lists: `region` is
+  `England and Wales` or `Scotland`. Copperfern closes on every listed date in every office, so
+  a date on both lists appears twice. A holiday on a weekend is listed on its real date, usually
+  with a weekday `… (substitute day)` row as well. Weekends are Saturday and Sunday.
 - `salary` is the current annual salary, `numeric(10,2)` in one currency, from 26,000.00 to
   240,000.00. No negative or zero salaries.
 - `salary_history` was migrated from the old payroll system: an employee's first record is the

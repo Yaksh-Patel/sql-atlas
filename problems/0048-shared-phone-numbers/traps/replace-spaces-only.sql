@@ -1,0 +1,12 @@
+-- replace() swaps one exact string, so only the spaces go: numbers typed with hyphens, dots or brackets never match their spaced versions.
+WITH cleaned AS (
+    SELECT user_id,
+           regexp_replace(replace(phone_number, ' ', ''), '^(\+44|0044|0)', '+44') AS clean_number
+    FROM phone_verifications
+)
+SELECT clean_number AS phone_number,
+       COUNT(DISTINCT user_id) AS accounts
+FROM cleaned
+WHERE clean_number <> ''
+GROUP BY clean_number
+HAVING COUNT(DISTINCT user_id) > 1;

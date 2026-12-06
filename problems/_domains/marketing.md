@@ -32,3 +32,20 @@ the tables and columns it needs.
 - Money is `numeric(10,2)` in one currency; campaign spend ranges from 50.00 to 20,000.00.
 - Dates are `date`; timestamps are `timestamp` (no time zone), read as UTC, between 2024 and
   2026.
+
+## Added 2026-12-06
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `clicks` (extra column) | one row per ad click | `landing_url text`: the full landing-page URL the ad sent the visitor to |
+| `site_events` | one row per tracked visitor action on the site | `event_id bigint PK`, `visitor_id int`, `event_type text`, `occurred_at timestamp` |
+
+- `clicks.landing_url` is never NULL and looks like
+  `https://brightfern.example/<path>?<parameters>#<fragment>`; the query string and the fragment
+  are optional. Parameters are `name=value` pairs joined by `&` in any order, with lower-case
+  names: `utm_campaign`, `utm_source`, `utm_medium`, `utm_content`, `utm_term`, plus
+  `orig_utm_campaign` (added by the share button) and `utm_campaign_id`. `utm_campaign` values
+  are typed by hand, so their case varies.
+- `site_events.event_type` is one of `ad_click`, `signup`, `purchase`, `page_view`,
+  `basket_add` (lower case). Event ids start from 1. A visitor can repeat any event, and nothing
+  forces the steps to happen in funnel order.

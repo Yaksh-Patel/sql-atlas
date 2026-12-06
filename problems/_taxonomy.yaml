@@ -38,6 +38,7 @@ categories:
   - { slug: funnels, label: Funnels & conversion }
   - { slug: percentiles, label: Medians & percentiles }
   - { slug: data-cleaning, label: Data cleaning }
+  - { slug: json, label: JSON }
 
 domains:
   - { slug: e-commerce, label: E-commerce }

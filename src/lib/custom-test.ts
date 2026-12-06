@@ -55,7 +55,7 @@ const TYPE_WORDS = new Set([
 	'date', 'time', 'timestamp', 'timestamptz', 'timetz', 'interval', 'with', 'without', 'zone',
 	'numeric', 'decimal', 'int', 'integer', 'int2', 'int4', 'int8', 'smallint', 'bigint', 'real',
 	'float', 'float4', 'float8', 'double', 'precision', 'text', 'varchar', 'char', 'character',
-	'varying', 'boolean', 'bool'
+	'varying', 'boolean', 'bool', 'json', 'jsonb'
 ]);
 
 function tokenize(src: string): Tok[] {

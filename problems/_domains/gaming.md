@@ -38,3 +38,17 @@ these tables and conventions; a problem declares only the tables and columns it 
   one currency, from 0.99 to 49.99.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
 - Handles and names are invented; no real players, games or studios.
+
+## Added tables and columns (2026-12-06)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `maps` | one row per arena map, current or retired | `map_id int PK`, `name text`, `in_rotation boolean` |
+| `matches` (extra column) | | `map_id int` (NULL for custom lobbies on levels built by players) |
+| `sessions` | one row per time a player opens the game | `session_id bigint PK`, `player_id int`, `started_at timestamp`, `ended_at timestamp` |
+
+- `map_id` is a small integer from 1. Maps with `in_rotation = false` are retired: they can't be
+  queued any more, but old matches on them stay in `matches`. There is always at least one map
+  in rotation. Any mode can be played on any map; a NULL `map_id` only occurs in `custom` mode.
+- Session ids start at 50001 and are not in time order. A session can run past midnight; its
+  play day is the date of `started_at`. A player can have several sessions on one day.

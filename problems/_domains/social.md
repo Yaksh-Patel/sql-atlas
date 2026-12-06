@@ -27,3 +27,20 @@ conventions; a problem declares only the tables and columns it needs.
 - `users.handle` is unique but can change, so always key on `user_id`.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
 - Handles are invented; no real people, brands or networks.
+
+## Added for later problems (2026-12-06)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `phone_verifications` | one row per phone number confirmed on an account (by text-message code) | `verification_id bigint PK`, `user_id int`, `phone_number text`, `verified_at timestamp` |
+
+- `posts.reshared_from_post_id bigint`: the post a reshare was reshared from (an original or
+  another reshare); NULL for a post that isn't a reshare. It always points to an earlier post, so
+  reshare chains have no cycles.
+- `posts.deleted_at timestamp`: NULL while a post is up. Deleted posts keep their rows; deleting
+  a post also hides everything reshared from it, at every level below.
+- `phone_verifications.phone_number` is stored as typed: spaces, hyphens, full stops, round
+  brackets, and a `+44`, `0044` or national `0` prefix before 10 digits. Text sign-in is UK-only.
+  Numbers verified before they were stored are NULL, `''` or only spaces. Every number comes from
+  the UK ranges set aside for films and TV (`07700 900xxx`, `0113 496 0xxx`, `0161 496 0xxx`,
+  `020 7946 0xxx`), so none is real. Verification ids from 810001.

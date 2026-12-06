@@ -38,3 +38,21 @@ conventions; a problem declares only the tables and columns it needs.
   `[started_at, started_at + seconds_watched seconds)`: it is running at its start instant but no
   longer at its end instant, so a play that ends at the exact moment another starts does not
   overlap it. A play with `seconds_watched` 0 is never running; one with NULL has no known end.
+
+## Subscriptions and payments (added 2026-12-06)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `subscriptions` | one row per subscription a viewer started | `subscription_id int PK`, `viewer_id int`, `plan text`, `started_at timestamp` |
+| `payments` | one row per charge or refund | `payment_id bigint PK`, `subscription_id int`, `paid_at timestamp`, `amount_pence int` |
+
+- Subscription ids from 100, payment ids from 9000 (not in time order).
+- Monthly prices in pence: `basic` 599, `standard` 1099, `premium` 1599. Money is whole pence in
+  an `int`, so `SUM` gives an integer and percentages need `100.0`, not `100`.
+- A new subscription usually starts with a free trial (0 to 30 days), so the first charge can
+  come after `started_at`; renewals then fall on the same day each month (the month's last day
+  when it is shorter). A subscription cancelled during its trial has no payments.
+- Cancelling and coming back, or changing plan, starts a new `subscriptions` row for the same
+  `viewer_id`.
+- A refund is a `payments` row with a negative `amount_pence`, a few days after the charge it
+  reverses. `amount_pence` is never 0.

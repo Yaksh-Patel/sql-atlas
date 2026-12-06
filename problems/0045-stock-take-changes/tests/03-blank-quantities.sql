@@ -1,0 +1,19 @@
+-- name: Blank quantities
+-- checks: A blank quantity counts as 0: blank against 0 or blank is unchanged, blank against a number is a change, and an item left blank is still on that count (added or removed with a total of 0).
+INSERT INTO previous_count VALUES
+    (1, 'A1', 'TNG-50', NULL),
+    (2, 'A2', 'ICE-70', NULL),
+    (3, 'A3', 'BIB-60', NULL),
+    (4, 'B1', 'RBD-80', 7),
+    (5, 'B2', 'TAP-81', NULL),
+    (6, 'C1', 'MSK-10', 0),
+    (7, 'C2', 'GLV-03', 20),
+    (8, 'C3', 'GLV-03', NULL);
+INSERT INTO latest_count VALUES
+    (1, 'A1', 'TNG-50', 0),
+    (2, 'A2', 'ICE-70', NULL),
+    (3, 'A3', 'BIB-60', 15),
+    (4, 'B1', 'RBD-80', NULL),
+    (5, 'C1', 'MSK-10', NULL),
+    (6, 'C2', 'GLV-03', 20),
+    (7, 'D1', 'SPC-90', NULL);

@@ -115,7 +115,7 @@ test('the solution is gated until solved, then opens directly', async ({ page })
 	// Copy to editor, then submit it: accepted.
 	await page.getByRole('button', { name: 'Copy to editor' }).click();
 	await expect(page.locator('.loaded')).toContainText('reference solution');
-	expect(squash(await editorText(page))).toBe(squash(p.solution));
+	await expect.poll(async () => squash(await editorText(page))).toBe(squash(p.solution));
 	await page.keyboard.press('ControlOrMeta+Shift+Enter');
 	await expect(page.locator('[data-verdict="accepted"]')).toBeVisible({ timeout: 20_000 });
 
@@ -143,11 +143,11 @@ test('submissions are listed newest first and load back into the editor', async 
 
 	await subs.nth(1).locator('summary').click();
 	await subs.nth(1).getByRole('button', { name: 'Load into editor' }).click();
-	expect(await editorText(page)).toContain('SELECT 1 AS wrong_one');
+	await expect.poll(() => editorText(page)).toContain('SELECT 1 AS wrong_one');
 	// One undo brings back what was there.
 	await page.locator('.cm-content').focus(); // not click(): an open suggestion list can cover the middle
 	await page.keyboard.press('ControlOrMeta+z');
-	expect(squash(await editorText(page))).toBe(squash(p.solution));
+	await expect.poll(async () => squash(await editorText(page))).toBe(squash(p.solution));
 });
 
 test('home: start, continue, featured and topics follow progress', async ({ page }) => {

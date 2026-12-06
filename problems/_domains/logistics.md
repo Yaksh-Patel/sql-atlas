@@ -11,7 +11,7 @@ tables and columns it needs.
 | `depots` | one row per depot | `depot_id int PK`, `name text`, `city text` |
 | `drivers` | one row per driver | `driver_id int PK`, `full_name text`, `hired_on date`, `home_depot_id int` |
 | `runs` | one row per delivery run (one driver, one van, one depot, one day) | `run_id int PK`, `driver_id int`, `depot_id int`, `run_date date`, `stops int`, `distance_km numeric(6,1)` |
-| `shipments` | one row per consignment | `shipment_id int PK`, `origin_depot_id int`, `service text`, `promised_date date`, `picked_up_at timestamp`, `delivered_at timestamp` |
+| `shipments` | one row per consignment | `shipment_id int PK`, `origin_depot_id int`, `service text`, `promised_date date`, `picked_up_at timestamp`, `delivered_at timestamp`, `parcels jsonb` (optional) |
 | `trunk_links` | one row per scheduled one-way trunk (depot-to-depot lorry) link | `from_depot_id int`, `to_depot_id int`, `hours numeric(4,1)`; PK (`from_depot_id`, `to_depot_id`) |
 
 ## Conventions
@@ -30,3 +30,7 @@ tables and columns it needs.
   `hours` is the scheduled driving time, 0.5 to 12.0, always positive. Besides depots 1 to 8, the
   trunk network has sorting hubs 9 Kestrel Park, 10 Saltmarsh, 11 Brindle Gate, 12 Upper Fold;
   hubs appear only in `trunk_links` (never as a run's or shipment's depot).
+- `shipments.parcels` (`jsonb`, only in problems that need it): an array with one small object
+  per parcel, keys in snake case: `weight_kg` (JSON number, 0.1 to 30.0, at most two decimals;
+  missing or `null` until the parcel is weighed) and `fragile` (JSON boolean; missing means not
+  fragile). The array is `[]` when a booking is made before its parcels are scanned.

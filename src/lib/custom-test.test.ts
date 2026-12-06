@@ -30,7 +30,8 @@ INSERT INTO customers (customer_id, name) VALUES (1, 'Ana');`)
 		expect(
 			ok(`insert into "orders" ("order_id", status) values
   ('2024-03-01'::date, DATE '2024-03-02', TIMESTAMP WITH TIME ZONE '2024-03-01 10:00+00',
-   '5'::numeric(10, 2), TRUE, false, DEFAULT, 1.5e3, .5, +2, E'a\\'b', INTERVAL '1 day', '{}'::text[])`)
+   '5'::numeric(10, 2), TRUE, false, DEFAULT, 1.5e3, .5, +2, E'a\\'b', INTERVAL '1 day', '{}'::text[],
+   '{"plan": "pro", "items": [1, 2]}'::jsonb, JSONB '{"a": null}')`)
 		).toEqual({ ok: true, rows: 1 });
 	});
 
