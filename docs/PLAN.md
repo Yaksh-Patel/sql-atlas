@@ -39,7 +39,8 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 12 | Launch v1 ✅ (bar Yaksh's announcement) | haiku/sonnet | ✅ go-live |
 
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
-chunks (12b ✅ → 10d ✅ → 12d ✅; 12c and the 10d review run as Yaksh solves problems), then Phase 2 (domain, sign-in); see the end.
+chunks (12b ✅ → 10d ✅ → 12d ✅ → **10e → 12e study plans → 12f editor extras → 10f**; reviews
+run as Yaksh solves problems). Phase 2 (domain, sign-in) is parked; see the end.
 
 ---
 
@@ -342,6 +343,70 @@ Decide between: raising the limit, scaling it per problem or per test size, or r
 "correct but too slow" (run the slow query once more with a longer limit and compare) instead
 of a plain timeout. Small chunk; can share a session with another.
 
+### Order from here (Yaksh, 2026-12-09)
+**10e → 12e → 12f → 10f**, one per session. Problem reviews (12c, 10d, and each new batch) run
+in the background as Yaksh solves problems at his own pace; apply his lists whenever he brings
+them. Phase 2 stays parked.
+
+### Chunk 10e: Content batch, thinnest spots (~12 problems) · Needs Yaksh (review, at his pace)
+Same process as 10d: plan the list first and show it to Yaksh before writing (he asked to see
+it), then parallel writers, review against CONTENT.md (original, rule 8, rule 9, 3–6 traps each
+caught by a hidden test, gate 10), full matrix and e2e green, push, check CI and the live site.
+Coverage goals (from the table under *Batch 10d* in STATUS):
+- **Easy** window functions, ranking and CTEs (none today; a beginner jumps straight to Medium).
+- **Medium/Hard strings** (all three are Easy).
+- **having** and **set-ops** at Medium and Hard (two each, none Hard).
+- A **Hard json** problem (nested arrays, or key/value pairs reshaped into rows).
+- A **Medium filtering** problem (all four are Easy).
+- Keep domains balanced (gaming and social are lowest, 4 each).
+- **Done when:** the batch is live; Yaksh's review joins the backlog.
+
+### Chunk 12e: Study plans · Needs Yaksh (pick the plans' names and order)
+Curated paths through the problems, the way LeetCode's study plans work (the feature, not their
+content). Sketch for the session to refine:
+- A `/plans/` page and one page per plan: a short intro, then ordered steps (problem cards with
+  status), progress `k/N`, "Continue" to the next unsolved one.
+- Plans as data in the repo (`problems/_plans.yaml`: slug, title, blurb, ordered problem slugs,
+  optional section headings), checked by the build (every slug exists, no duplicates).
+- First plans, from the ~65 problems after 10e: *SQL basics* (filtering → aggregation → joins),
+  *Window functions, start to finish*, *Dates and time*, *Interview warm-up* (~15 mixed), *Hard
+  set*. Yaksh confirms names and order.
+- Progress comes from the existing store (no new storage keys unless a plan needs "started").
+  Home gets a small "Study plans" band; problem pages show "Step 4 of 12 in <plan>" with
+  prev/next inside the plan when opened from one (`?plan=` in the URL).
+- Prerendered like every route; e2e + axe for the new pages, both themes.
+- **Done when:** the plans page and at least four plans are live.
+
+### Chunk 12f: Editor extras (chunk 9b tier 3 leftovers)
+- **Vim key bindings** toggle (`@replit/codemirror-vim`), saved in prefs, in the editor's
+  settings; Escape must still leave the editor for keyboard users (check the a11y focus rules).
+- **Coloured nested brackets** (helps with nested subqueries) and **indentation guides**, both
+  readable in both themes (contrast-tested like the other syntax colours).
+- **Live syntax check as you type**: investigate first. It needs a parse-only path in the
+  worker that never blocks Run and costs nothing while the engine is busy; if that isn't cheap,
+  write down why and leave it in the backlog.
+- **Done when:** the toggles are live, saved across reloads, with e2e + axe green.
+
+### Chunk 10f: Interview-pattern batch (~12–15 problems) · Needs Yaksh (review, at his pace)
+Yaksh, 2026-12-09: "scrape LeetCode problems and if similar ones are not added then add those
+too, even where the topics are covered, for more practice." **Changed to fit the rules:** no
+scraping, and nothing copied or paraphrased from LeetCode or any other site (CLAUDE.md
+non-negotiable 2, CONTENT rule 1; scraping also breaks their terms of service, and the repo is
+public). Instead:
+1. Write a checklist of the SQL **techniques** that interview practice sets drill, from general
+   knowledge (techniques aren't anyone's content), for example: Nth highest value with ties,
+   consecutive runs (3+ in a row), top N per group, duplicate rows to delete or keep, pairs
+   that appear in both directions, running balance with resets, first and last per group,
+   rows with no match on either side, year-over-year change, median without PERCENTILE,
+   exchange adjacent rows, hierarchy depth, pivot with dynamic-looking columns, date spine
+   with gaps filled.
+2. Mark each technique as covered (with the problem ids) or missing, and save the checklist in
+   `docs/brainstorming/interview-patterns.md` so later batches can use it.
+3. Write original problems for the missing ones, and a second, different-scenario problem for
+   the most-practised patterns even where one exists (Yaksh wants more practice, not only new
+   topics). Own scenarios, domains, data, wording and titles, as every batch.
+- **Done when:** the checklist is in the repo and the batch is live.
+
 ---
 
 ## Phase 2 (after v1; detail these chunks when v1 is live)
@@ -367,20 +432,18 @@ them.
 
 ### Backlog (unordered)
 Moved out on 2026-12-06 into the ordered Post-launch chunks: custom test cases (12b), the
-content review (12c), more problems (10d+), slow but correct answers (12d).
+content review (12c), more problems (10d+), slow but correct answers (12d). On 2026-12-09:
+study plans (12e) and the editor extras (12f).
 **Page-view counter** (chunk 12, deferred): GoatCounter or similar needs an account in Yaksh's
 name, and the site says nothing leaves the browser; decide with him if he wants numbers. ·
 **ML Atlas sitemap**: `ml-guide` has no `sitemap.xml`; if it gets one, add its line to the
 personal site's root `robots.txt` next to SQL Atlas's. ·
 **Mobile and tablet support** (layouts, touch editor, and a real-phone check of engine memory:
 see `docs/spikes/engine.md` → Memory) ·
-Study plans / curated lists · bookmarks and notes · playground per domain · DML problems
+bookmarks and notes · playground per domain · DML problems
 graded on table state · "explain this error" helper · streak calendar ·
 GitHub Discussions link per problem · **MySQL** (no in-browser engine: needs a hosted database,
 which could cost money; or start with per-problem "In MySQL" notes; see
 `docs/brainstorming/decisions.md`) · second dialect (DuckDB or SQLite) toggle · a pull
 request template for new problems (the README already has the contribution guide) ·
-**Editor extras from chunk 9b tier 3**: Vim key bindings toggle (`@replit/codemirror-vim`,
-saved in prefs), coloured nested brackets, indentation guides, live syntax check as you type
-(needs a parse-only path in the worker that never blocks Run and costs nothing while the engine
-is busy; investigate first).
+(editor extras moved to chunk 12f).

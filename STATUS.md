@@ -1,19 +1,22 @@
 # Status
 
-## Start here (handoff written 2026-12-06, end of a long session)
+## Start here (handoff written 2026-12-09)
 
 **v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 53 problems (17 Easy, 22 Medium,
 14 Hard). Batch 10d (`5d25347`) is CI green and checked live, 2026-12-07. Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
-**Everything is pushed and live**: chunk 12b (custom tests, `d6f30fb`) and *Copy to custom
-test* (`45656ed`), both CI green and checked on the live site 2026-12-06. The commit that wrote
-this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
+**Everything is pushed and live**: 12b custom tests (`d6f30fb`, `45656ed`), 10d (`5d25347`) and
+12d *Correct, but too slow* (`fc40cea`), all CI green and checked on the live site. The commit
+that wrote this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
 **Chunk 12d is done** (slow but correct answers, 2026-12-09; see Done below). Post-launch
-chunks are finished. **Next:** batch 10e (from the coverage table under *Batch 10d*) or a backlog item; Phase 2
-(13 domain, 14–15 sign-in) is **parked** for a long while (Yaksh, 2026-12-09), so don't propose
-it. Problem reviews (12c for the launch set,
+chunks 12b–12d are done. **Current chunk: 10e**, a content batch for the thinnest spots (PLAN → *Chunk 10e*). Show
+Yaksh the planned problem list before any writing starts. Then, in order (Yaksh, 2026-12-09):
+**12e study plans → 12f editor extras → 10f interview-pattern batch**. 10f was his "scrape
+LeetCode" ask, reshaped to fit the originality rules (a technique checklist plus original
+problems, no scraping or copying); the plan says why. Phase 2 (13 domain, 14–15 sign-in) is
+**parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for the launch set,
 and batch 10d) stay in the backlog: Yaksh, 2026-12-09, "I am solving each problem at my pace and
 reviewing them alongside"; apply his lists whenever he brings them. Unordered extras stay in
 PLAN → Backlog.
