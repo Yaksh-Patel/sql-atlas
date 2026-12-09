@@ -11,8 +11,9 @@ this line is docs only; glance at its CI run when you start. Habit for every pus
 deploys; CI lessons below).
 
 **Chunk 12d is done** (slow but correct answers, 2026-12-09; see Done below). Post-launch
-chunks are finished. **Next:** plan batch 10e (from the coverage table under *Batch 10d*), or
-Phase 2 (13 domain, 14–15 sign-in); ask Yaksh which. Problem reviews (12c for the launch set,
+chunks are finished. **Next:** batch 10e (from the coverage table under *Batch 10d*) or a backlog item; Phase 2
+(13 domain, 14–15 sign-in) is **parked** for a long while (Yaksh, 2026-12-09), so don't propose
+it. Problem reviews (12c for the launch set,
 and batch 10d) stay in the backlog: Yaksh, 2026-12-09, "I am solving each problem at my pace and
 reviewing them alongside"; apply his lists whenever he brings them. Unordered extras stay in
 PLAN → Backlog.

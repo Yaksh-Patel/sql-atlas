@@ -346,6 +346,10 @@ of a plain timeout. Small chunk; can share a session with another.
 
 ## Phase 2 (after v1; detail these chunks when v1 is live)
 
+**Parked, 2026-12-09 (Yaksh):** "keep custom domain and sign-in aside for quite some long time,
+since that requires a lot of thinking from my end." Don't propose chunks 13–15 until he raises
+them.
+
 ### Chunk 13: Custom domain · `sonnet` · Needs Yaksh (buy domain, DNS)
 - Launch was on github.io (decided 2026-12-05), so users will have progress there. Follow
   ARCHITECTURE §9 **option 2**: serve the new domain from Cloudflare Pages / Netlify, keep the
