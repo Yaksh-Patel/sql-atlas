@@ -213,6 +213,24 @@ for (const theme of THEMES) {
 			await scan(page, 'workspace (focus mode)');
 		});
 
+		test('workspace: a slow Submit, running again and "Correct, but too slow"', async ({ page }) => {
+			const slug = 'credits-and-debits-per-account';
+			// Right, but 6 s on the large last test: long enough to scan while it runs again.
+			const slow = compiled(slug)
+				.solution.replace(/;\s*$/, '')
+				.replace(
+					'WHERE account_id IS NOT NULL',
+					'WHERE account_id IS NOT NULL AND CASE WHEN (SELECT count(*) FROM transactions) > 1000 THEN (SELECT pg_sleep(6)) IS NOT NULL ELSE true END'
+				);
+			await openProblem(page, slug);
+			await type(page, slow);
+			await page.keyboard.press('ControlOrMeta+Shift+Enter');
+			await expect(page.locator('[data-checking]')).toBeVisible({ timeout: 30_000 });
+			await scan(page, 'workspace (Submit running a test again)');
+			await expect(page.locator('[data-verdict="slow"]')).toBeVisible({ timeout: 30_000 });
+			await scan(page, 'workspace (correct, but too slow)');
+		});
+
 		test('workspace: the custom test tab, empty, created, run, and with bad rows', async ({ page }) => {
 			const p = compiled(withHints.slug);
 			await openProblem(page, withHints.slug);

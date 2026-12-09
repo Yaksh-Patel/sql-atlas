@@ -87,6 +87,77 @@ describe('submitAll', () => {
 		]);
 	});
 
+	describe('a test past the time limit is run again with a longer one', () => {
+		const t3: RunOutcome = { kind: 'timeout', seconds: 3 };
+		function recheckHarness(outcomes: RunOutcome[], rechecks: RunOutcome[], expected: ResultSet[]) {
+			const log: [number, TestState][] = [];
+			const rechecked: number[] = [];
+			let n = 0;
+			const verdict = submitAll({
+				expected,
+				compare: OPTS,
+				run: async (i) => outcomes[i],
+				recheck: async (i) => (rechecked.push(i), rechecks[n++]),
+				onTest: (i, s) => log.push([i, s])
+			});
+			return { verdict, log, rechecked };
+		}
+
+		it('right but slow: the test is marked slow, the rest still run, and the verdict says so', async () => {
+			const h = recheckHarness([ok(a), t3, ok(a), t3], [ok(b, 8200), ok(a, 4100)], [a, b, a, a]);
+			expect(await h.verdict).toEqual({
+				kind: 'slow',
+				total: 4,
+				limit: 3,
+				slow: [
+					{ test: 1, ms: 8200 },
+					{ test: 3, ms: 4100 }
+				]
+			});
+			expect(h.rechecked).toEqual([1, 3]);
+			expect(h.log.filter(([i]) => i === 1)).toEqual([
+				[1, 'running'],
+				[1, 'checking'],
+				[1, 'slow']
+			]);
+			expect(h.log).toContainEqual([2, 'passed']);
+		});
+
+		it('a wrong answer after a slow test still wins', async () => {
+			const v = await recheckHarness([t3, ok(a)], [ok(a, 5000)], [a, b]).verdict;
+			expect(v).toMatchObject({ kind: 'wrong', test: 1 });
+		});
+
+		it('wrong output on the second run is a wrong answer, with the output to compare', async () => {
+			const v = await recheckHarness([ok(a), t3, ok(a)], [ok(a, 9000)], [a, b, a]).verdict;
+			expect(v).toMatchObject({ kind: 'wrong', test: 1, result: a });
+		});
+
+		it('past the longer limit too, or stopped: a timeout that says which', async () => {
+			expect(await recheckHarness([t3], [{ kind: 'timeout', seconds: 20 }], [a, a]).verdict).toEqual({
+				kind: 'timeout',
+				test: 0,
+				total: 2,
+				seconds: 3,
+				longer: 20
+			});
+			expect(
+				await recheckHarness([t3], [{ kind: 'timeout', seconds: 20, stopped: true }], [a, a]).verdict
+			).toEqual({ kind: 'timeout', test: 0, total: 2, seconds: 3, stopped: true });
+		});
+
+		it('an error on the second run is an error', async () => {
+			const err: RunOutcome = { kind: 'error', message: 'out of memory', line: null, column: null, code: '53200' };
+			expect(await recheckHarness([t3], [err], [a]).verdict).toMatchObject({ kind: 'error', test: 0 });
+		});
+
+		it('a run the user stopped is not run again', async () => {
+			const h = recheckHarness([{ kind: 'timeout', seconds: 3, stopped: true }], [ok(a)], [a]);
+			expect(await h.verdict).toEqual({ kind: 'timeout', test: 0, total: 1, seconds: 3, stopped: true });
+			expect(h.rechecked).toEqual([]);
+		});
+	});
+
 	it('pauses between passed tests but not after the last', async () => {
 		let pauses = 0;
 		await submitAll({
@@ -186,6 +257,9 @@ describe('screen-reader announcements', () => {
 		expect(announceVerdict({ kind: 'wrong', test: 2, total: 6, result: rs(['a', '1']), failure })).toBe(
 			`Wrong answer on test 3 of 6. ${failure.message}`
 		);
+		expect(
+			announceVerdict({ kind: 'slow', total: 6, limit: 3, slow: [{ test: 4, ms: 4200 }, { test: 5, ms: 8150 }] })
+		).toBe('Correct, but too slow: test 6 took 8.2 seconds; the limit is 3.');
 		expect(announceVerdict({ kind: 'timeout', test: 0, total: 6, seconds: 5 })).toBe(
 			'Time limit exceeded on test 1 of 6.'
 		);

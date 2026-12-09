@@ -4,7 +4,7 @@
 	// and that test's input tables. Not a live region: the workspace announces one short line
 	// ([data-announce]) instead of reading the tables out.
 	import type { SampleTable, CompiledTest } from '#lib/problems/types.js';
-	import { reasonHint, type SubmitVerdict } from '#lib/verdict.js';
+	import { reasonHint, seconds, type SubmitVerdict } from '#lib/verdict.js';
 	import ResultTable from './ResultTable.svelte';
 	import SideBySide from './SideBySide.svelte';
 
@@ -179,15 +179,42 @@
 			</p>
 		{/if}
 		{@render inputTables()}
+	{:else if verdict.kind === 'slow'}
+		<div class="head head--warn">
+			<h3><span aria-hidden="true">✓</span> Correct, but too slow</h3>
+			<p class="where">
+				Your output is right on all {verdict.total} tests, but the limit is {verdict.limit} s per
+				test, and this doesn't count as solved.
+			</p>
+		</div>
+		<ul class="slow" data-slow>
+			{#each verdict.slow as t (t.test)}
+				<li>
+					Test {t.test + 1}{t.test === 0 ? ' (the example)' : ''} ·
+					<span class="name">{tests[t.test].name}</span> took <b>{seconds(t.ms)} s</b>
+				</li>
+			{/each}
+		</ul>
+		<p class="hint">
+			The usual cause is work that grows with the square of the rows: a subquery that runs again
+			for every row, or a table joined to itself to compare every pair. Look for a way to read
+			each table once, such as a window function, or a <code>GROUP BY</code> before the join.
+		</p>
 	{:else if verdict.kind === 'timeout'}
 		<div class="head head--warn">
 			<h3>Time limit exceeded</h3>
 			{@render where()}
 		</div>
-		<p class="hint">
-			The query ran past {verdict.seconds} s on this test, so PostgreSQL was restarted. The usual
-			cause is a join without a matching condition, which pairs every row with every other row.
-			Check your <code>ON</code> clauses.
+		<p class="hint" data-timeout-note>
+			The query ran past {verdict.seconds} s on this test, so PostgreSQL was restarted.
+			{#if verdict.longer}
+				It was then run again with up to {verdict.longer} s, to see whether it was right but slow,
+				and still hadn't finished.
+			{:else if verdict.stopped}
+				You stopped the second run, which checks whether it is right but slow.
+			{/if}
+			The usual cause is a join without a matching condition, which pairs every row with every
+			other row. Check your <code>ON</code> clauses.
 		</p>
 	{:else if verdict.kind === 'engine'}
 		<div class="head head--fail">
@@ -398,6 +425,14 @@
 	.box--fail {
 		border-color: var(--fail);
 		background: var(--fail-soft);
+	}
+	.slow {
+		margin: 0;
+		padding-left: 1.2em;
+		font-size: 0.9rem;
+	}
+	.slow .name {
+		color: var(--text-muted);
 	}
 	.box--warn {
 		border-color: var(--warn);

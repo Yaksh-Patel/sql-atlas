@@ -45,6 +45,14 @@ describe('local progress store', () => {
 		expect(calls).toBe(4);
 	});
 
+	it('a slow submission is kept, survives a reload, and does not solve', () => {
+		const { store, storage } = setup();
+		store.recordSubmit('a', 'SELECT 1', 'slow', { passed: 9, total: 9 });
+		expect(store.get('a')).toMatchObject({ status: 'attempted', submits: 1 });
+		const { store: again } = setup(storage);
+		expect(again.submissions('a')).toMatchObject([{ verdict: 'slow', passed: 9, total: 9 }]);
+	});
+
 	it('writes namespaced, versioned keys that a fresh store reads back', () => {
 		const { store, storage } = setup();
 		store.recordSubmit('a', 'SELECT 1', 'accepted', { passed: 3, total: 3, ms: 12 });

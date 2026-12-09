@@ -18,7 +18,7 @@
 		type SubmitVerdict,
 		type TestState
 	} from '#lib/verdict.js';
-	import { engine, type RunOutcome } from '#lib/engine/client.svelte.js';
+	import { DEADLINE_MS, SLOW_CHECK_MS, engine, type RunOutcome } from '#lib/engine/client.svelte.js';
 	import { CUSTOM_TEST_NAME, exampleInput, testInput } from '#lib/custom-test.js';
 	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
@@ -203,7 +203,8 @@
 		accepted: { text: 'Accepted', cls: 'pass' },
 		wrong: { text: 'Wrong answer', cls: 'fail' },
 		error: { text: 'Error', cls: 'fail' },
-		timeout: { text: 'Timeout', cls: 'warn' }
+		timeout: { text: 'Timeout', cls: 'warn' },
+		slow: { text: 'Too slow', cls: 'warn' }
 	};
 
 	/** Replaces the editor's text (one undo brings the old text back). */
@@ -268,6 +269,8 @@
 	type ResultsTab = (typeof RESULT_TABS)[number]['id'];
 	let resultsTab: ResultsTab = $state('output');
 	let testStates: TestState[] = $state([]);
+	/** The test being run again with the longer limit, or -1. */
+	const checking = $derived(testStates.indexOf('checking'));
 	let verdict: SubmitVerdict | null = $state(null);
 	let inputs: SampleTable[] | null = $state(null);
 	/** Counts submissions on this page; tests use it to tell a new verdict from the last one. */
@@ -579,6 +582,7 @@
 				expected: tests.map((t) => t.expected),
 				compare: compareOpts,
 				run: (i) => engine.run(sql, i),
+				recheck: (i) => engine.run(sql, i, SLOW_CHECK_MS),
 				onTest: (i, state) => {
 					if (slug === m.slug) testStates[i] = state;
 				},
@@ -591,6 +595,8 @@
 			if (v.kind === 'error') editor.markError(v.line);
 			if (v.kind === 'accepted') {
 				progress.recordSubmit(slug, sql, v.kind, { passed: v.total, total: v.total, ms: v.ms });
+			} else if (v.kind === 'slow') {
+				progress.recordSubmit(slug, sql, v.kind, { passed: v.total, total: v.total });
 			} else if (v.kind === 'wrong' || v.kind === 'error' || v.kind === 'timeout') {
 				progress.recordSubmit(slug, sql, v.kind, { passed: v.test, total: v.total });
 			}
@@ -941,7 +947,9 @@
 											<details class="sub" data-sub={s.verdict}>
 												<summary>
 													<span class="pill pill--{v.cls}">{v.text}</span>
-													<span class="sub-tests">{s.passed}/{s.total} tests</span>
+													<span class="sub-tests"
+														>{s.verdict === 'slow' ? 'right, too slow' : `${s.passed}/${s.total} tests`}</span
+													>
 													{#if s.ms !== undefined}<span class="sub-ms">{s.ms} ms</span>{/if}
 													<time datetime={s.at} title={fullTime(s.at)}>{timeAgo(s.at)}</time>
 												</summary>
@@ -1291,6 +1299,16 @@
 								<TestStrip states={testStates} />
 								{#if submitting && waiting}
 									<p class="empty">{waiting}</p>
+								{:else if submitting && checking >= 0}
+									<div class="checking" data-checking>
+										<p>
+											Test {checking + 1} went past the {DEADLINE_MS / 1000} s limit. Running it again
+											with up to {SLOW_CHECK_MS / 1000} s, to see whether your answer is right but slow…
+										</p>
+										<button type="button" class="btn btn--sm" data-stop onclick={() => engine.stop()}
+											>Stop</button
+										>
+									</div>
 								{:else if verdict}
 									<Verdict
 										{verdict}
@@ -1998,6 +2016,13 @@
 	}
 	.empty {
 		color: var(--text-faint);
+		font-size: 0.88rem;
+	}
+	.checking {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		color: var(--text-muted);
 		font-size: 0.88rem;
 	}
 	.runon {

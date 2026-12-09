@@ -39,7 +39,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 12 | Launch v1 ✅ (bar Yaksh's announcement) | haiku/sonnet | ✅ go-live |
 
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
-chunks (12b ✅ → 10d ✅ built → 12d; 12c deferred until Yaksh has a list), then Phase 2 (domain, sign-in); see the end.
+chunks (12b ✅ → 10d ✅ → 12d ✅; 12c and the 10d review run as Yaksh solves problems), then Phase 2 (domain, sign-in); see the end.
 
 ---
 
@@ -329,7 +329,11 @@ gaming) · reshare chain depth (recursive-ctes; social) · bundle price from nes
   the previous one.
 - **Done when:** the batch is live and Yaksh has reviewed it.
 
-### Chunk 12d: Slow but correct answers
+### Chunk 12d: Slow but correct answers · **Done 2026-12-09**
+Built: option 3, Yaksh's pick 2026-12-09 ("go ahead with your recommendation"). Submit runs a test
+past 3 s once more with 20 s; right output then is "Correct, but too slow" (not solved), with a
+Stop button during the second run. ARCHITECTURE §5 item 6.
+
 Yaksh, 2026-12-06: "for the alternative but correct solution keep in backlog to check for
 extending time limit." The browser stops a query at 3 s (`DEADLINE_MS`), so a correct but
 quadratic approach can time out. Seen in 0040, whose `NOT EXISTS` alt took 15 s on the

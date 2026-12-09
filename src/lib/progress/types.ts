@@ -14,7 +14,8 @@ export interface ProblemProgress {
 	bestCode?: string;
 }
 
-export type Verdict = 'accepted' | 'wrong' | 'error' | 'timeout';
+/** `slow`: right output on every test, but past the time limit on one (not solved; chunk 12d). */
+export type Verdict = 'accepted' | 'wrong' | 'error' | 'timeout' | 'slow';
 
 /** One submission, kept per problem (the last SUBMISSIONS_KEPT). */
 export interface Submission {

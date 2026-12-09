@@ -1,12 +1,31 @@
 /**
  * Submit logic and the diff view's marks (ARCHITECTURE §5), kept out of components so they can
- * be unit-tested. Submit runs the tests in order and stops at the first failure.
+ * be unit-tested. Submit runs the tests in order and stops at the first failure. A test that goes
+ * past the time limit is run once more with a longer one (`recheck`): if its output is then
+ * right, the test is marked slow and the rest still run, so the verdict can say "correct, but
+ * too slow" (chunk 12d) instead of a bare timeout.
  */
 import type { RunOutcome } from './engine/client.svelte';
 import type { ResultSet } from './engine/session';
 import { compare, type CompareOptions, type CompareResult, type Reason } from './grader/compare';
 
-export type TestState = 'pending' | 'running' | 'passed' | 'failed' | 'skipped';
+export type TestState =
+	| 'pending'
+	| 'running'
+	/** Went past the time limit; running again with a longer one. */
+	| 'checking'
+	| 'passed'
+	/** Right output, but only with the longer limit. */
+	| 'slow'
+	| 'failed'
+	| 'skipped';
+
+/** A test whose output was right but which needed the longer limit. */
+export interface SlowTest {
+	test: number;
+	/** How long the second run took. */
+	ms: number;
+}
 
 export type CompareFailure = Extract<CompareResult, { pass: false }>;
 
@@ -21,7 +40,13 @@ export type SubmitVerdict =
 			line: number | null;
 			column: number | null;
 	  }
-	| { kind: 'timeout'; test: number; total: number; seconds: number }
+	/** Right output on every test, but at least one needed more than `limit` seconds. */
+	| { kind: 'slow'; total: number; limit: number; slow: SlowTest[] }
+	/**
+	 * Past `seconds` on `test`. `longer`: the second run's limit, which it also went past;
+	 * `stopped`: the user stopped the second run. Neither when there was no second run.
+	 */
+	| { kind: 'timeout'; test: number; total: number; seconds: number; longer?: number; stopped?: true }
 	| { kind: 'engine'; test: number; total: number; message: string }
 	/** Caught before running anything: empty input, or not a SELECT. */
 	| { kind: 'invalid'; message: string };
@@ -30,6 +55,8 @@ export interface SubmitOptions {
 	expected: ResultSet[];
 	compare: CompareOptions;
 	run: (test: number) => Promise<RunOutcome>;
+	/** Runs a test again with a longer limit, after `run` went past its own. */
+	recheck?: (test: number) => Promise<RunOutcome>;
 	/** Called as each test starts and finishes. */
 	onTest?: (test: number, state: TestState) => void;
 	/** Awaited after each passed test, so the progress strip can tick in visibly. */
@@ -42,9 +69,30 @@ export async function submitAll(opts: SubmitOptions): Promise<SubmitVerdict> {
 	const skipRest = (from: number) => {
 		for (let k = from; k < total; k++) opts.onTest?.(k, 'skipped');
 	};
+	const slow: SlowTest[] = [];
+	let limit = 0;
 	for (let i = 0; i < total; i++) {
 		opts.onTest?.(i, 'running');
-		const r = await opts.run(i);
+		let r = await opts.run(i);
+		let rechecked = false;
+		if (r.kind === 'timeout' && !r.stopped && opts.recheck) {
+			opts.onTest?.(i, 'checking');
+			const first = r;
+			r = await opts.recheck(i);
+			if (r.kind === 'timeout') {
+				opts.onTest?.(i, 'failed');
+				skipRest(i + 1);
+				return {
+					kind: 'timeout',
+					test: i,
+					total,
+					seconds: first.seconds,
+					...(r.stopped ? { stopped: true as const } : { longer: r.seconds })
+				};
+			}
+			rechecked = true;
+			limit = first.seconds;
+		}
 		if (r.kind === 'invalid') {
 			// Nothing ran: put every test back to pending.
 			for (let k = 0; k < total; k++) opts.onTest?.(k, 'pending');
@@ -56,7 +104,9 @@ export async function submitAll(opts: SubmitOptions): Promise<SubmitVerdict> {
 			if (r.kind === 'error') {
 				return { kind: 'error', test: i, total, message: r.message, line: r.line, column: r.column };
 			}
-			if (r.kind === 'timeout') return { kind: 'timeout', test: i, total, seconds: r.seconds };
+			if (r.kind === 'timeout') {
+				return { kind: 'timeout', test: i, total, seconds: r.seconds, ...(r.stopped ? { stopped: true as const } : {}) };
+			}
 			return { kind: 'engine', test: i, total, message: r.message };
 		}
 		ms += r.ms;
@@ -66,9 +116,15 @@ export async function submitAll(opts: SubmitOptions): Promise<SubmitVerdict> {
 			skipRest(i + 1);
 			return { kind: 'wrong', test: i, total, result: r.result, failure: c };
 		}
-		opts.onTest?.(i, 'passed');
+		if (rechecked) {
+			slow.push({ test: i, ms: r.ms });
+			opts.onTest?.(i, 'slow');
+		} else {
+			opts.onTest?.(i, 'passed');
+		}
 		if (i < total - 1) await opts.pause?.();
 	}
+	if (slow.length) return { kind: 'slow', total, limit, slow };
 	return { kind: 'accepted', total, ms };
 }
 
@@ -124,6 +180,9 @@ export function reasonHint(reason: Reason): string | null {
 // ---- Screen-reader announcements ----
 // The results panel holds whole tables, so it is not a live region; one short polite line
 // says what happened instead (the workspace's `[data-announce]`).
+
+/** Milliseconds as seconds with one decimal: 8200 → "8.2". */
+export const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 
@@ -182,6 +241,10 @@ export function announceVerdict(v: SubmitVerdict): string {
 			return `Wrong answer on test ${v.test + 1} of ${v.total}. ${v.failure.message}`;
 		case 'error':
 			return `Error on test ${v.test + 1} of ${v.total}: ${v.message}`;
+		case 'slow': {
+			const worst = v.slow.reduce((a, b) => (b.ms > a.ms ? b : a));
+			return `Correct, but too slow: test ${worst.test + 1} took ${seconds(worst.ms)} seconds; the limit is ${v.limit}.`;
+		}
 		case 'timeout':
 			return `Time limit exceeded on test ${v.test + 1} of ${v.total}.`;
 		case 'engine':

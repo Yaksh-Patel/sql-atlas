@@ -10,13 +10,14 @@ test* (`45656ed`), both CI green and checked on the live site 2026-12-06. The co
 this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
-**Chunk 10d is built** (13 problems, 0041–0053, two of them JSON) and waits on Yaksh's review on
-the live site; the calls to check are under *Batch 10d* below. **Next chunk: 12d**
-(slow-but-correct answers), then Phase 2 (13 domain, 14–15 sign-in). 12c (his content review of
-the launch set) is **deferred**: Yaksh, 2026-12-06, "nothing to review for now"; it runs whenever
-he has a list. Unordered extras stay in PLAN → Backlog.
+**Chunk 12d is done** (slow but correct answers, 2026-12-09; see Done below). Post-launch
+chunks are finished. **Next:** plan batch 10e (from the coverage table under *Batch 10d*), or
+Phase 2 (13 domain, 14–15 sign-in); ask Yaksh which. Problem reviews (12c for the launch set,
+and batch 10d) stay in the backlog: Yaksh, 2026-12-09, "I am solving each problem at my pace and
+reviewing them alongside"; apply his lists whenever he brings them. Unordered extras stay in
+PLAN → Backlog.
 
-**Waiting on Yaksh:** his review of batch 10d (judgment calls under *Batch 10d*); his look at the
+**Waiting on Yaksh (backlog, at his pace):** his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
 below).
@@ -29,7 +30,25 @@ thin spots. Step list in PLAN 10d.
 **Machine move:** Yaksh is giving up this Mac. Everything needed is in the repo; the README has
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
-### Done on 2026-12-06 (this session), newest first
+### Done on 2026-12-09
+- **Chunk 12d, slow but correct answers** (option 3, Yaksh's pick). On Submit, a test that goes
+  past 3 s is run once more with up to 20 s (`SLOW_CHECK_MS`, `recheck` in `submitAll`). Right
+  output then: the pill turns amber ✓ (*slow*), the remaining tests still run, and if everything
+  passes the verdict is **Correct, but too slow**: each slow test with its time and a hint
+  (quadratic subqueries, self-joins). Stored as verdict `slow` ("Too slow" in Submissions and on
+  /progress), never solved. Wrong output on the second run is a wrong answer with the diff; past
+  20 s, or stopped, a timeout that says so. While the second run goes, the tests panel says
+  "Test N went past the 3 s limit. Running it again…" with a **Stop** button
+  (`engine.stop()`, kills the worker). Run and custom tests keep the plain 3 s.
+  - Tests: unit 370 → 377 (recheck paths, announcement, store); e2e: "correct but too slow" on
+    0007 (the reference plus `pg_sleep(4)` only on its large test), and the runaway test now
+    checks the second run and Stop (it would otherwise wait out 20 s); axe on both new states
+    in both themes. About page and ARCHITECTURE §3/§5, PRODUCT updated.
+  - Not done: 0040's removed `NOT EXISTS` alt stays removed (gate 10 still wants every alt
+    under 1 s at build time; a slow alt would now show as "too slow" to anyone who writes it,
+    which is the point).
+
+### Done on 2026-12-06, newest first
 - **Chunk 10d, content batch** (13 problems, 0041–0053; written by parallel agents, reviewed
   here). JSON groundwork first: `json` in the taxonomy, CONTENT rule 9 (answers return plain
   columns, never jsonb), JSONB functions in the editor catalogue, `json`/`jsonb` typed literals
@@ -104,9 +123,9 @@ thin spots. Step list in PLAN 10d.
   rebuilds. See CI lesson 2.
 - **Chunk 11** closed: Yaksh checked the live site, "looks good"; Firefox/Safari pass (below).
 
-**Numbers now:** 53 problems; `npm test` = 370 green; `npm run check` clean; Chrome e2e 242 (CI
-runs them); `npm run test:e2e:browsers` (Firefox + WebKit, local only) last run before 10d: 369
-green, 17 skipped by design (not re-run for 10d, which changed content only).
+**Numbers now:** 53 problems; `npm test` = 377 green; `npm run check` clean; Chrome e2e 245 (CI
+runs them); `npm run test:e2e:browsers` (Firefox + WebKit, local only) last full run before 10d:
+369 green, 17 skipped by design; 12d's two Submit tests also pass in both (2026-12-09).
 
 ## History
 

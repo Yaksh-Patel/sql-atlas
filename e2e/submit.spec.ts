@@ -43,6 +43,14 @@ async function open(page: Page, slug: string) {
 	});
 }
 
+/** Types `sql` and presses Submit, without waiting for the verdict. */
+async function submitOnly(page: Page, sql: string) {
+	await page.locator('.cm-content').focus();
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.insertText(sql);
+	await page.keyboard.press('ControlOrMeta+Shift+Enter');
+}
+
 /** Submits and returns the new verdict (never the previous one still on screen). */
 async function submit(page: Page, sql: string) {
 	const panel = page.locator('[data-submission]');
@@ -217,15 +225,50 @@ test('Submit shows Accepted with a link to the next problem', async ({ page }) =
 	await expect(page.locator('[data-verdict]')).toHaveCount(0);
 });
 
-test('a runaway query on Submit is a time limit, and the next Submit works', async ({ page }) => {
+test('a runaway query on Submit is run again with more time, Stop ends it as a time limit', async ({ page }) => {
 	const meta = pilots[0];
 	await open(page, meta.slug);
-	const v = await submit(page, 'SELECT count(*) FROM orders a, orders b, generate_series(1, 1e9)');
+	await submitOnly(page, 'SELECT count(*) FROM orders a, orders b, generate_series(1, 1e9)');
+	const checking = page.locator('[data-checking]');
+	await expect(checking).toContainText('Test 1 went past the 3 s limit', { timeout: 20_000 });
+	await expect(page.locator('[data-state="checking"]')).toHaveCount(1);
+	await checking.getByRole('button', { name: 'Stop' }).click();
+	const v = page.locator('[data-submission="1"] [data-verdict]');
 	await expect(v).toHaveAttribute('data-verdict', 'timeout');
 	await expect(v).toContainText('Time limit exceeded');
 	await expect(v).toContainText('Test 1 of');
+	await expect(v.locator('[data-timeout-note]')).toContainText('You stopped the second run');
 	const again = await submit(page, compiled(meta.slug).solution);
 	await expect(again).toHaveAttribute('data-verdict', 'accepted', { timeout: 20_000 });
+});
+
+test('a right answer past the time limit is "Correct, but too slow", and not solved', async ({ page }) => {
+	const slug = 'credits-and-debits-per-account';
+	const p = compiled(slug);
+	const last = p.tests.length;
+	// The reference, made to sleep 4 s, but only on the large generated test (the last one).
+	const slow = p.solution
+		.replace(/;\s*$/, '')
+		.replace(
+			'WHERE account_id IS NOT NULL',
+			'WHERE account_id IS NOT NULL\n  AND CASE WHEN (SELECT count(*) FROM transactions) > 1000 THEN (SELECT pg_sleep(4)) IS NOT NULL ELSE true END'
+		);
+	expect(slow).toContain('pg_sleep');
+	await open(page, slug);
+	await submitOnly(page, slow);
+	await expect(page.locator('[data-checking]')).toContainText(`Test ${last} went past`, { timeout: 30_000 });
+	const v = page.locator('[data-submission="1"] [data-verdict]');
+	await expect(v).toHaveAttribute('data-verdict', 'slow', { timeout: 30_000 });
+	await expect(v.getByRole('heading', { name: 'Correct, but too slow' })).toBeVisible();
+	await expect(v.locator('[data-slow] li')).toHaveCount(1);
+	await expect(v.locator('[data-slow]')).toContainText(new RegExp(`Test ${last} · .* took [4-9]\\.\\d s`));
+	await expect(page.locator('[data-state="slow"]')).toHaveCount(1);
+	await expect(page.locator('[data-state="passed"]')).toHaveCount(last - 1);
+	// Not solved; the submission is listed as too slow.
+	await expect(page.locator('[data-status]')).toHaveAttribute('data-status', 'attempted');
+	await page.getByRole('tab', { name: 'Submissions' }).click();
+	await expect(page.locator('[data-sub]').first()).toHaveAttribute('data-sub', 'slow');
+	await expect(page.locator('[data-sub]').first()).toContainText('Too slow');
 });
 
 test('the results tabs switch between Run output and Submit results', async ({ page }) => {

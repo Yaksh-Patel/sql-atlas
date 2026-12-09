@@ -22,6 +22,11 @@ import { PGLITE_VERSION, checkQueryShape, type ResultSet } from './session';
 
 /** Per-query deadline (ARCHITECTURE §3, §5). */
 export const DEADLINE_MS = 3000;
+/**
+ * The longer deadline for the second run of a Submit test that went past DEADLINE_MS: enough to
+ * tell a correct but slow answer from a wrong or runaway one (ARCHITECTURE §5, chunk 12d).
+ */
+export const SLOW_CHECK_MS = 20000;
 
 // Cache Storage is shared by the whole github.io origin, hence the prefixed name. The URL is only
 // a key: nothing is ever fetched from it.
@@ -43,7 +48,8 @@ export type RunOutcome =
 	| { kind: 'invalid'; message: string }
 	/** Postgres rejected the query. */
 	| { kind: 'error'; message: string; line: number | null; column: number | null; code: string | null }
-	| { kind: 'timeout'; seconds: number }
+	/** Past the deadline (`seconds`), or `stopped` with `engine.stop()`; the worker was restarted. */
+	| { kind: 'timeout'; seconds: number; stopped?: true }
 	/** The engine itself failed (download, start, crash). */
 	| { kind: 'engine'; message: string };
 
@@ -70,6 +76,8 @@ interface Assets {
 }
 
 class TimeoutError extends Error {}
+/** The user stopped a running query (`engine.stop()`). */
+class StoppedError extends Error {}
 class EngineError extends Error {}
 class WireQueryError extends Error {
 	constructor(readonly wire: WireError) {
@@ -83,6 +91,11 @@ class Connection {
 	private seq = 0;
 	private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
 	dead = false;
+
+	/** A request is waiting on the worker. */
+	get busy(): boolean {
+		return this.pending.size > 0;
+	}
 
 	constructor(onDeath: () => void) {
 		this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -158,19 +171,31 @@ class Engine {
 		void this.enqueue(() => this.ready()).catch(() => {});
 	}
 
-	/** Runs one query against one loaded test (0 = the sample). */
-	run(sql: string, test = 0): Promise<RunOutcome> {
+	/** Runs one query against one loaded test (0 = the sample), stopped after `deadlineMs`. */
+	run(sql: string, test = 0, deadlineMs = DEADLINE_MS): Promise<RunOutcome> {
 		const shape = checkQueryShape(sql);
 		if (shape) return Promise.resolve({ kind: 'invalid', message: shape });
-		return this.enqueue(async () => {
+		return this.enqueue(async (): Promise<RunOutcome> => {
 			let conn: Connection;
 			try {
 				conn = await this.ready();
 			} catch (e) {
+				if (e instanceof StoppedError) return { kind: 'timeout', seconds: deadlineMs / 1000, stopped: true };
 				return { kind: 'engine', message: messageOf(e) };
 			}
-			return this.query(conn, sql, test);
+			return this.query(conn, sql, test, deadlineMs);
 		});
+	}
+
+	/**
+	 * Stops whatever the engine is running: the worker is terminated and a new one boots, as after
+	 * a timeout. The request in flight ends as a `stopped` timeout. Does nothing when idle.
+	 */
+	stop(): void {
+		const conn = this.conn;
+		if (!conn || conn.dead || !conn.busy) return;
+		conn.kill(new StoppedError());
+		this.lost(conn);
 	}
 
 	/**
@@ -198,8 +223,13 @@ class Engine {
 					const at = e.wire.position === null ? null : lineColumn(input, e.wire.position);
 					return { kind: 'input', message: e.wire.message, line: at?.line ?? null, column: at?.column ?? null };
 				}
-				if (e instanceof TimeoutError && conn) this.lost(conn);
-				const message = e instanceof TimeoutError ? 'Loading the test data took too long.' : messageOf(e);
+				if ((e instanceof TimeoutError || e instanceof StoppedError) && conn) this.lost(conn);
+				const message =
+					e instanceof TimeoutError
+						? 'Loading the test data took too long.'
+						: e instanceof StoppedError
+							? 'Stopped.'
+							: messageOf(e);
 				return { kind: 'ran', user: { kind: 'engine', message }, reference: null };
 			}
 			const user = await this.query(conn, sql, 'custom');
@@ -209,9 +239,14 @@ class Engine {
 	}
 
 	/** One query on a running worker, its failure put in words. Call only from a queued job. */
-	private async query(conn: Connection, sql: string, test: number | 'custom'): Promise<RunOutcome> {
+	private async query(
+		conn: Connection,
+		sql: string,
+		test: number | 'custom',
+		deadlineMs = DEADLINE_MS
+	): Promise<RunOutcome> {
 		try {
-			const r = await conn.call({ type: 'run', test, sql }, DEADLINE_MS);
+			const r = await conn.call({ type: 'run', test, sql }, deadlineMs);
 			return { kind: 'ok', result: r.result, ms: r.ms };
 		} catch (e) {
 			if (e instanceof WireQueryError) {
@@ -224,9 +259,10 @@ class Engine {
 					code: e.wire.code
 				};
 			}
-			if (e instanceof TimeoutError) {
+			if (e instanceof TimeoutError || e instanceof StoppedError) {
 				this.lost(conn);
-				return { kind: 'timeout', seconds: DEADLINE_MS / 1000 };
+				const t: RunOutcome = { kind: 'timeout', seconds: deadlineMs / 1000 };
+				return e instanceof StoppedError ? { ...t, stopped: true } : t;
 			}
 			return { kind: 'engine', message: messageOf(e) };
 		}

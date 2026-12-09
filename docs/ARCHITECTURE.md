@@ -89,7 +89,9 @@ and reasoning: `docs/spikes/engine.md`. DuckDB-WASM and sql.js were not needed.
   with `CompressionStream` and stores it in Cache Storage `sql-atlas:v1:engine` under a synthetic
   key `/sql-atlas-engine/datadir-pglite-<version>.tar.gz` (other versions are deleted). If a
   cached dump fails to boot, it is dropped and the worker runs initdb.
-- Requests are queued one at a time. Only `run` has a deadline (3 s). On timeout or a worker
+- Requests are queued one at a time. Only `run` has a deadline (3 s; Submit's second run of a
+  slow test uses `SLOW_CHECK_MS`, 20 s, §5). `engine.stop()` kills the worker on demand (the
+  Stop button during that second run) and the request ends as a `stopped` timeout. On timeout or a worker
   crash, the client terminates the worker and boots a replacement right away, then reloads the
   current problem's tests. The chip's `data-boot` attribute says how the engine started
   (`initdb` / `cache` / `restart`); the e2e tests check it.
@@ -185,6 +187,13 @@ the build script and the browser.
    missing rows, extra rows, value mismatch (row, column), wrong order.
 5. Limits: the cursor fetches at most 10,001 rows; more than 10,000 fails as "too many rows".
    Per-test deadline 3 s, enforced by killing the worker (§3).
+6. **Slow but correct** (chunk 12d): on Submit, a test past 3 s is run once more with 20 s
+   (`recheck` in `submitAll`; the strip shows it as *checking*, with a Stop button). Right output
+   then: the test is marked *slow* and the remaining tests still run; if all pass, the verdict
+   is `slow`, "Correct, but too slow", listing each slow test and its time. It is stored as a
+   submission with verdict `slow` and does **not** solve the problem. Wrong output or an error
+   on the second run is reported as usual (a wrong answer beats slowness); past 20 s, or
+   stopped, it is a timeout that says so. Run and custom tests keep the plain 3 s limit.
 
 **Run** = sample test only. **Submit** = all tests, stop at the first failure (LeetCode style),
 report `k/N passed`.

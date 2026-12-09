@@ -37,8 +37,9 @@
 			with a small tolerance for floating-point results.
 		</li>
 		<li>
-			Each test has a 3-second limit. A query that runs longer is stopped and reported as a
-			timeout.
+			Each test has a 3-second limit. On Submit, a query that runs longer is run once more with
+			up to 20 seconds: if its output is then right, the verdict is <em>Correct, but too slow</em>
+			(not solved, but you know the logic is right); otherwise it is a timeout.
 		</li>
 	</ul>
 

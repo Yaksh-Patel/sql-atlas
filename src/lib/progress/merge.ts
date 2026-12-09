@@ -35,7 +35,7 @@ export interface Snapshot {
 	customTests: Record<string, CustomTest[]>;
 }
 
-const VERDICTS: readonly Verdict[] = ['accepted', 'wrong', 'error', 'timeout'];
+const VERDICTS: readonly Verdict[] = ['accepted', 'wrong', 'error', 'timeout', 'slow'];
 const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/;
 
 export const isSlug = (s: string) => SLUG.test(s);

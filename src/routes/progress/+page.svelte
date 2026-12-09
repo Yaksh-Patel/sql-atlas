@@ -37,7 +37,8 @@
 		accepted: { text: 'Accepted', cls: 'pass' },
 		wrong: { text: 'Wrong answer', cls: 'fail' },
 		error: { text: 'Error', cls: 'fail' },
-		timeout: { text: 'Timeout', cls: 'warn' }
+		timeout: { text: 'Timeout', cls: 'warn' },
+		slow: { text: 'Too slow', cls: 'warn' }
 	};
 
 	// ---- Reset (typed confirm) ----
@@ -246,7 +247,7 @@
 					<a href={problemHref(a.problem.slug)}
 						><span class="anum">{num(a.problem.id)}</span> {a.problem.title}</a
 					>
-					<span class="at">{a.passed}/{a.total} tests</span>
+					<span class="at">{a.verdict === 'slow' ? 'right, too slow' : `${a.passed}/${a.total} tests`}</span>
 					<time datetime={a.at}>{timeAgo(a.at)}</time>
 				</li>
 			{/each}

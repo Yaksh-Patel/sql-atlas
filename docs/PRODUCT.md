@@ -162,6 +162,10 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
     with differing rows highlighted, and the reason (`wrong row count: 3 vs 4`,
     `column count 2 vs 3`, `row order differs, and this problem asks for ORDER BY …`).
   - **Error / Timeout**: message, which test, and a hint for timeouts (likely a Cartesian join).
+  - **Correct, but too slow** (chunk 12d): a test went past 3 s, but run again with up to 20 s
+    its output was right (and every other test passed). Lists each slow test and its time, with
+    a hint (quadratic subqueries and self-joins). Not solved; the submission shows *Too slow*.
+    While the second run is going, the tests panel says so and offers **Stop**.
   - *As built (chunk 7):* Submit switches the results pane to **Test results**: a strip of one
     pill per test ticks in (✓ passed, ✗ failed, – skipped after the first failure, `k/N`), then
     the verdict. Wrong answer shows test `k of N`, its name, "What it checks", the grader's
