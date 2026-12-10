@@ -77,3 +77,19 @@ needs.
   the customer.
 - `letters.letter_type` is lower snake case: `statement`, `arrears_notice`, `rate_change`,
   `card_expiry`, `annual_summary`. Several letters can be posted to one customer on the same day.
+
+## Loan repayments (added 2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `loans` (extra column) | | `monthly_payment numeric(12,2)` |
+
+- `loans.annual_rate` is the yearly interest rate in percent: `6.90` means 6.90% a year. A rate
+  of `0.00` is an interest-free loan.
+- `loans.monthly_payment` is the fixed instalment agreed at issue. It is always more than the
+  first month's interest, so every loan is paid off in the end.
+- Interest is charged monthly on the balance outstanding: the balance × `annual_rate` ÷ 1200,
+  rounded to the nearest penny (halves up) **every month**, before the payment is taken.
+  Payment *n* is due *n* calendar months after `issued_on` (Postgres `date + interval`: the same
+  day number, or the month's last day when the month is shorter). The last payment is whatever
+  clears the balance exactly, usually less than the instalment.

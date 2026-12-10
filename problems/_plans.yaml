@@ -7,7 +7,7 @@ plans:
   - slug: sql-basics
     title: SQL basics
     blurb: >-
-      Twenty-one Easy problems, one idea at a time: filter and sort, group and count, join tables,
+      Twenty-six Easy problems, one idea at a time: filter and sort, group and count, join tables,
       then clean and combine. Start here if you're new to SQL or coming back to it.
     sections:
       - title: Filter and sort
@@ -16,6 +16,7 @@ plans:
           - late-deliveries
           - above-average-spend-campaigns
           - runner-up-daily-active-count
+          - shipments-still-open-end-of-march
       - title: Group and count
         problems:
           - delivered-revenue-by-payment-method
@@ -25,6 +26,9 @@ plans:
           - cast-list-in-billing-order
           - onboarding-checklist-drop-off
           - page-load-median-and-p90
+          - click-through-rate-per-campaign
+          - orders-by-value-band
+          - conversion-by-experiment-variant
       - title: Join tables
         problems:
           - unique-viewers-per-title
@@ -33,6 +37,7 @@ plans:
           - accounts-quiet-in-march
           - every-clinic-every-visit-type
           - mandatory-training-still-to-do
+          - members-who-went-quiet-in-november
       - title: Clean and combine
         problems:
           - unique-patients-per-clinic
@@ -52,6 +57,7 @@ plans:
           - season-leaderboard
           - top-two-products-per-category
           - largest-pay-rise
+          - season-standing-by-region
       - title: Looking back and ahead
         problems:
           - time-since-previous-scan
@@ -65,6 +71,7 @@ plans:
           - parcels-that-fit-on-the-first-van
           - monthly-revenue-year-to-date
           - seven-day-average-of-debits
+          - fifo-cost-of-each-dispatch
       - title: Window aggregates
         problems:
           - card-spend-share-by-category
@@ -73,6 +80,7 @@ plans:
           - card-spend-quartile-movers
           - loan-status-at-year-end
           - last-click-attribution
+          - linear-attribution-across-touches
       - title: Streaks and islands
         problems:
           - longest-activity-streak
@@ -83,11 +91,13 @@ plans:
   - slug: dates-and-time
     title: Dates and time
     blurb: >-
-      Seventeen problems on the part of SQL that trips everyone up: day boundaries, half-open
-      ranges, calendar gaps, weekly cohorts, year-on-year comparisons and moments in time, from Easy to Hard.
+      Twenty-two problems on the part of SQL that trips everyone up: day boundaries, half-open
+      ranges, calendar gaps, weekly cohorts, year-on-year comparisons, prices in force at a moment
+      and month-by-month schedules, from Easy to Hard.
     sections:
       - problems:
           - late-deliveries
+          - shipments-still-open-end-of-march
           - daily-active-users-by-platform
           - working-days-per-absence
           - second-order-within-30-days
@@ -97,6 +107,8 @@ plans:
           - seven-day-average-of-debits
           - drivers-with-a-perfect-month
           - dm-reply-rate-without-bans
+          - order-totals-at-the-price-in-force
+          - double-booked-clinicians
           - features-that-grew-every-month
           - weekly-cohort-retention
           - ward-occupancy-at-shift-change
@@ -104,13 +116,16 @@ plans:
           - leave-days-overlaps-counted-once
           - new-subscriptions-against-same-days-last-year
           - revenue-retention-by-cohort
+          - loan-repayment-schedule
+          - monthly-recurring-revenue-movements
 
   - slug: interview-warm-up
     title: Interview warm-up
     blurb: >-
-      Twenty-one problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
-      value, top N per group, ties, deduplication, relational division, growth every month, JSON,
-      funnels, retention, streaks and recursion. Mostly Medium.
+      Twenty-five problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
+      value, top N per group, ties, deduplication, relational division, bucketing, unpivoting,
+      overlapping bookings, growth every month, JSON, A/B tests, funnels, retention, streaks and
+      recursion. Mostly Medium.
     sections:
       - problems:
           - employees-and-their-managers
@@ -126,9 +141,13 @@ plans:
           - applicant-records-to-merge
           - every-map-in-rotation
           - pc-and-console-not-mobile
+          - orders-by-value-band
+          - review-scores-wide-to-long
+          - double-booked-clinicians
           - second-order-within-30-days
           - features-that-grew-every-month
           - survey-answer-rates
+          - conversion-by-experiment-variant
           - note-sharing-funnel
           - new-and-returning-buyers-each-month
           - weekly-cohort-retention
@@ -154,6 +173,8 @@ plans:
           - quickest-trunk-routes
           - reshare-chains
           - nested-gift-bundle-prices
+          - loan-repayment-schedule
+          - accounts-linked-through-shared-devices
       - title: Medians, funnels, cohorts and growth
         problems:
           - daily-session-stats
@@ -163,6 +184,8 @@ plans:
           - revenue-retention-by-cohort
           - retention-triangle-by-join-month
           - new-subscriptions-against-same-days-last-year
+          - monthly-recurring-revenue-movements
+          - linear-attribution-across-touches
       - title: Joins and overlaps
         problems:
           - follow-suggestions
@@ -170,6 +193,7 @@ plans:
           - accounts-over-screen-limit
           - ward-occupancy-at-shift-change
           - tiered-volume-discount
+          - fifo-cost-of-each-dispatch
       - title: Messy data
         problems:
           - kill-feed-from-match-log

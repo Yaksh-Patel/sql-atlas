@@ -7,7 +7,7 @@ was scraped, copied or paraphrased from LeetCode, DataLemur, StrataScratch or an
 domain, data, wording and title.
 
 Status: **covered** (problem ids), **partial** (touched, but not the main lesson of any problem),
-**missing**. After batch 10f every row is covered except year-over-year change (partial); batch 10g covered that too, so every row is now covered. Coverage was first checked against the reference solutions of 0001–0065, not only the
+**missing**. After batch 10f every row is covered except year-over-year change (partial); batch 10g covered that too, so every row is now covered. Batch 10h added new technique rows, marked *covered (10h)*. Coverage was first checked against the reference solutions of 0001–0065, not only the
 category tags (for example, no reference then used `LEAD`, `STRING_AGG`, `FIRST_VALUE`,
 `ROLLUP`, `GREATEST`/`LEAST` or `SUM() OVER ()`).
 
@@ -25,6 +25,7 @@ first.
 | First and last value beside every row (FIRST_VALUE / LAST_VALUE and the default-frame trap) | covered | 0073 |
 | Buckets with NTILE | covered | 0051 |
 | Status as of a date | covered | 0022 |
+| Relative standing within a group (PERCENT_RANK vs CUME_DIST, one-row groups) | covered (10h) | 0097 |
 
 ## Row-to-row comparison
 
@@ -46,6 +47,7 @@ first.
 | Peak concurrency | covered | 0038 |
 | Sessions from an event stream | covered | 0036, 0092 |
 | Date spine with gaps filled | covered | 0017, 0021, 0026, 0065 |
+| Overlapping pairs by self-join (each pair once, back-to-back isn't an overlap) | covered (10h) | 0100 |
 
 ## Running totals and shares
 
@@ -56,6 +58,7 @@ first.
 | Running total up to a cap (which rows fit) | covered | 0068 |
 | Moving average | covered | 0021 |
 | Percent of total with SUM() OVER () | covered | 0067 |
+| FIFO matching (running totals turned into unit ranges, overlap with LEAST / GREATEST) | covered (10h) | 0104 |
 
 ## Medians and percentiles
 
@@ -71,11 +74,12 @@ first.
 | Self-join, employee and manager | covered | 0005, 0028 |
 | Same table joined twice in two roles, a filter on each | covered | 0074 |
 | Pairs that appear in both directions / unordered pairs | covered | 0031, 0035 |
-| No match (anti-join) | covered | 0006, 0033, 0050 |
+| No match (anti-join) | covered | 0006, 0033, 0050, 0096 (filter in ON, not WHERE) |
 | No match on either side (FULL OUTER, EXCEPT ALL) | covered | 0045, 0063 |
 | Every combination, zeros included (CROSS JOIN, then LEFT JOIN) | covered | 0070 |
 | Did all of X (relational division) | covered | 0043 |
 | In A and B but not C | covered | 0011, 0060 |
+| As-of join on a validity history (half-open periods, NULL end = current) | covered (10h) | 0101 |
 
 ## Grouping and reshaping
 
@@ -86,6 +90,9 @@ first.
 | Values gathered into one ordered string (STRING_AGG) | covered | 0066 |
 | Compare with the group average | covered | 0015, 0023 |
 | Banded / tiered calculation (GREATEST / LEAST, CASE) | covered | 0080 |
+| Weighted ratio (SUM / SUM, not the average of rates; NULLIF) | covered (10h) | 0094 |
+| Fixed-width bands with empty bands shown (floor / width_bucket + generate_series) | covered (10h) | 0099 |
+| Unpivot wide columns to rows (CROSS JOIN LATERAL (VALUES …)) | covered (10h) | 0102 |
 
 ## Duplicates and cleaning
 
@@ -96,6 +103,7 @@ first.
 | Rows to remove, and the row each one merges into | covered | 0079 |
 | Text parsing with regex | covered | 0046, 0048, 0057, 0061 |
 | JSON | covered | 0041, 0042, 0064 |
+| Three-valued logic in filters (`<>` drops NULL; timestamp month ranges) | covered (10h) | 0098 |
 
 ## Product questions
 
@@ -109,6 +117,11 @@ first.
 | People you may know | covered | 0033 |
 | Bought together | covered | 0035 |
 | Last-touch attribution | covered | 0029 |
+| Linear (multi-touch) attribution with a lookback | covered (10h) | 0105 |
+| A/B test readout (assignment time, users in both variants) | covered (10h) | 0095 |
+| MRR bridge (new, expansion, contraction, churn, reactivation) | covered (10h) | 0107 |
+| Connected components through shared keys (recursive, cycles) | covered (10h) | 0106 |
+| Recursive calculation, not a tree walk (loan schedule) | covered (10h) | 0103 |
 
 ## Batch 10f (15 problems, 0066–0080; approved and built 2026-12-10)
 
@@ -209,4 +222,13 @@ After it: anti-joins 5, funnels 5, cohorts 5, pivoting 5, filtering 6, percentil
 rolling 7 days (a candidate for 10i), DML problems (Yaksh said no). Study plans placed after
 approval, blurb counts updated.
 
-**Approved by Yaksh 2026-12-10** as proposed, no changes.
+**Approved by Yaksh 2026-12-10** as proposed, no changes. **Built 2026-12-10** by seven
+parallel writers as 0094–0107 in list order (#1 → 0094 … #14 → 0107); final titles and
+judgment calls are in STATUS under *Batch 10h*. Site after it: 107 problems, 36 Easy / 40
+Medium / 31 Hard. One change to a trap: #13's "UNION ALL never ends" is a UNION ALL capped at 4
+hops (the build can't kill a runaway query; the never-ending case is taught in the explanation).
+
+Study plans: #1, #2, #3, #5, #6 in *SQL basics* (26); #4, #11, #12 in *Window functions*; #5,
+#7, #8, #10, #14 in *Dates and time* (22); #2, #6, #7, #9 in *Interview warm-up* (25); the five
+Hard in *The Hard set* (#10, #13 under *Recursion*; #12, #14 under *Medians, funnels, cohorts
+and growth*; #11 under *Joins and overlaps*).

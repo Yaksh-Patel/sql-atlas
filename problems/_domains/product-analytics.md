@@ -49,3 +49,18 @@ stream plus a users table. A problem declares only the tables and columns it nee
   not release order: `'5.10.0' < '5.9.0'`). Load ids from 1.
 - `load_ms` is the time until the page was usable, whole milliseconds, typically 300 to 3,000 with
   a long tail. The browser gives up at 20 seconds and records `load_ms` NULL (a timeout).
+
+## Experiments (added 2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `experiment_exposures` | one row per time a user was shown an A/B test | `exposure_id bigint PK`, `user_id int`, `experiment text`, `variant text`, `exposed_at timestamp` |
+
+- `experiment` and `variant` are lower snake case (`upgrade_page_annual` with `control` and
+  `annual_first`; `search_bar_redesign` with `control` and `command_bar`). Every experiment has a
+  `control` variant. Exposure ids from 1.
+- A user is logged again every time they see the tested screen, so one user and variant can have
+  many rows. The user's assignment time is their first exposure. A web-client bug put a few users
+  in both variants of one experiment; analyses leave those users out.
+- A purchase of a paid plan is an `events` row with `event_type = 'upgrade_purchase'`; a user can
+  buy more than once (Plus, later Team).

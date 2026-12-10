@@ -46,3 +46,12 @@ volume discount per order line.
 |---|---|
 | `trade_lines` | one row per line on a trade order: `line_id int PK` (from 5000), `order_id int`, `product_id int`, `quantity int` (1 or more, up to a few hundred), `unit_price numeric(10,2)` (list price of one unit). Line totals can run to a few thousand, above the 900.00 cap on retail order amounts. |
 | `volume_tiers` | the volume discount bands: `tier_id int PK`, `from_unit int`, `to_unit int` (NULL for an open top tier), `discount_pct int` (whole percent). A tier covers the units numbered `from_unit` to `to_unit` on a line, both included. Tiers never overlap and may leave gaps; the table may be empty. |
+
+## Price history (added 2026-12-10)
+
+| Table / column | Meaning |
+|---|---|
+| `price_history` | one row per period with one price for one product: `product_id int`, `price numeric(10,2)`, `valid_from timestamp`, `valid_to timestamp`, primary key `(product_id, valid_from)`. A period is half-open: `valid_from` included, `valid_to` not, so at the moment of a change the new price applies. `valid_to` is NULL for the price still current. Prices can change at any time of day; a product's periods never overlap, may leave a gap (off sale for a while), and a withdrawn product has no current row. |
+
+A problem that prices orders from `price_history` declares `order_items` without `unit_price`
+(the price comes from the history at `orders.ordered_at`).

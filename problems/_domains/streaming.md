@@ -73,3 +73,18 @@ conventions; a problem declares only the tables and columns it needs.
   bucket is created the first time a play of that length is seen and never deleted; removing
   plays later (test accounts, fraud) can leave it at `0`, so `plays >= 0`. Counts are large (one
   bucket can hold tens of thousands).
+
+## Plan changes and comebacks (added 2026-12-10)
+
+No new tables; this pins down how `subscriptions` and `payments` behave when a viewer changes
+plan or returns.
+
+- Only a viewer's first subscription has a free trial. A subscription started to change plan or
+  to come back after cancelling is charged at once, on its `started_at`.
+- An **upgrade** starts the new subscription mid-cycle and charges it the same day; the old
+  subscription takes no more charges. So a month can hold two charges for one viewer: the old
+  plan's renewal, then the new plan's first charge.
+- A **downgrade** starts the new subscription on the old one's next renewal day.
+- A viewer has one subscription running at a time, and two charges of one viewer never share a
+  `paid_at`.
+- A viewer can cancel and come back within the same calendar month.

@@ -77,3 +77,17 @@ these tables and conventions; a problem declares only the tables and columns it 
   completed more than once by the same person; any completion counts.
 - `absences.ends_on` can fall in early 2026 (leave booked across the new year), the one
   exception to dates ending in 2025.
+
+### Added for performance reviews (2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `review_scores` | one row per employee per review year; primary key (`employee_id`, `review_year`) | `employee_id int`, `review_year int`, `q1_score smallint`, `q2_score smallint`, `q3_score smallint`, `q4_score smallint` |
+
+- Copperfern reviews everyone once a quarter and keeps the year **wide**, as the old
+  spreadsheet did: one column per quarter. Scores are whole numbers from 1 (poor) to 5
+  (outstanding).
+- A quarter's score is NULL when no review took place that quarter (the person joined
+  mid-year, was on long leave, or had left). A year can have every quarter NULL: the row is
+  created for everyone in January and filled in as reviews happen.
+- `review_year` is 2023 to 2025.

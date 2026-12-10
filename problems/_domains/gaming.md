@@ -88,3 +88,17 @@ these tables and conventions; a problem declares only the tables and columns it 
 - When a guest makes an account, the game links that device's earlier guest sessions to the new
   `player_id`, so a player can have `sessions` that started before their `joined_at`. A player
   can also have an account and no sessions at all.
+
+## Added tables (2026-12-10, batch 10h)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `season_ratings` | one row per player per season they played ranked arena in | `season_id int`, `player_id int`, `rating int`; PK (`season_id`, `player_id`) |
+| `device_logins` | one row per account per device it has signed in on | `player_id int`, `device_id text`, `first_login_at timestamp`; PK (`player_id`, `device_id`) |
+
+- `rating` is the player's ranked rating when the season closed, a whole number from 0 to 3,000,
+  higher is better. Equal ratings are common. A player with no ranked match in a season has no
+  row for it.
+- `device_id` is an opaque identifier the client makes on first launch: `dv-` and six lower-case
+  hex digits (`dv-3fa91c`). Several accounts can sign in on one device (a shared family console,
+  or one person's second account), and one account can use several devices.

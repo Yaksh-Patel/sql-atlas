@@ -64,3 +64,28 @@ tables and columns it needs.
 - `num` is the node's number within its parent: warehouses 1 to 9, aisles and bins 1 to 99.
   A bin's location code is `WH1-Z2-A07-S3-B12`: prefixes `WH`, `Z`, `A`, `S`, `B`, with aisle and
   bin numbers written as two digits.
+
+## Added 2026-12-10 (shipment status; central stores)
+
+- `shipments.status` (`text`, only in problems that need it): the latest tracking status, lower
+  snake case: `in_transit`, `held_at_depot`, `out_for_delivery`, `delivered`. It is **NULL** until
+  the first tracking scan for the shipment has been uploaded (scanners upload in batches, so a
+  shipment picked up in the evening often has no status until the next morning). Only `delivered`
+  closes a shipment.
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `stock_lots` | one delivery of one consumable into the central stores | `lot_id int PK`, `item_code text`, `received_at timestamp`, `quantity int`, `unit_cost numeric(8,2)` |
+| `stock_dispatches` | one batch of one consumable sent out from the central stores to a depot | `dispatch_id int PK`, `item_code text`, `depot_id int`, `dispatched_at timestamp`, `quantity int` |
+
+- Tarnway's **central stores** (at Millbrook) buy the consumables the depots use and send them
+  out as needed. `item_code` is upper case with hyphens: `PAL-EUR` (wooden euro pallets),
+  `WRAP-500` (rolls of 500 m stretch wrap), `TAPE-48` (packs of 48 mm tape), `BOX-M` (medium
+  boxes), `TIE-300` (bags of cable ties), `LBL-ROLL` (rolls of address labels).
+- Quantities are whole units, always more than 0. `unit_cost` is in pounds, 0.40 to 25.00, and
+  changes from lot to lot with the supplier's prices.
+- Lot ids start from 300 and dispatch ids from 900. Lots and dispatches are keyed in by hand,
+  sometimes days later, so **ids are not in time order**. Two lots of one item can arrive at the
+  same moment (one lorry, two invoices), and two dispatches can leave at the same moment.
+- Stock never runs out: at every dispatch, the units of that item received so far cover all the
+  units dispatched so far. Finance costs stock **first in, first out** (FIFO).

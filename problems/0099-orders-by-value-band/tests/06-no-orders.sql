@@ -1,0 +1,3 @@
+-- name: No orders yet
+-- checks: The orders table is empty: the report still has all nine bands, each with 0.
+-- (No rows: orders is empty.)

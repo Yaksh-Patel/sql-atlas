@@ -105,3 +105,21 @@ the tables and columns it needs.
 - A skipped question is JSON `null` (version 2, and ratings in every version) or a string that is
   empty or only spaces (text questions in versions 1 and 3). `{}` is a survey closed before any
   question was shown.
+
+## Added 2026-12-10 (daily ad stats and touches)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `daily_ad_stats` | one row per campaign per day the ad platform reports | `campaign_id int`, `stat_date date`, `impressions int`, `clicks int` (PK `campaign_id, stat_date`) |
+| `touches` | one row per marketing touch a visitor had | `touch_id bigint PK`, `visitor_id int`, `channel text`, `touched_at timestamp` |
+
+- `daily_ad_stats.impressions` (times the ads were shown) and `clicks` (times they were clicked)
+  are whole numbers, never NULL, with `clicks <= impressions`. Typical days run from a few hundred
+  to 6,000 impressions, launch days up to 120,000; rates are mostly 0.2% to 5%. A paused day can
+  still have a row with 0 and 0; a campaign that never went live has no rows. `clicks` here is the
+  platform's daily count, not the `clicks` table: a problem uses one or the other.
+- `touches` are the visitor's marketing contacts across channels (an ad click, a click in an
+  email, a visit from a social post). `channel` uses the `campaigns.channel` values. Touch ids
+  start from 900001 and are not in time order; `visitor_id` is never NULL and matches
+  `orders.visitor_id`. A touch has no link to an order: which touches led to an order is for the
+  problem to define (usually a lookback window before `ordered_at`).
