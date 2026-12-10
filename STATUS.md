@@ -10,8 +10,8 @@ home, /plans/ and a plan page. Chunks 0–12 are done (the launch announcement i
 2026-12-10, "ignore announcement part"; don't raise it). Habit for every push: check the run's
 result before calling it live (a red CI never deploys; CI lessons below).
 
-**CI for the 10g + 12j push:** see the line added after the push (if missing, check the latest
-run of `deploy.yml` first thing).
+**CI for the 10g + 12j push:** run **48554987681** (`e399338`) green; live site checked (93
+problems, new problem pages load). **Unpushed:** this STATUS commit only (push with the next chunk).
 
 **No current chunk.** The ordered post-launch list (12h → 12i → 12j → 10g) is finished. Next is
 Yaksh's pick: another content batch (10h, same method: I propose a list, he approves, parallel
