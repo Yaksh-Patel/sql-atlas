@@ -9,19 +9,25 @@ home, /plans/ and a plan page (the layout is my design; he said he'd give it the
 launch announcement is dropped: Yaksh, 2026-12-10, "ignore announcement part"; don't raise it). Habit for every push: check the run's result
 before calling it live (a red CI never deploys; CI lessons below).
 
-**Current chunk: 12i, bookmarks and notes** (PLAN → *Chunk 12i*). Then 12j activity calendar and
-streaks → 10g content batch (Yaksh, 2026-12-10; DML problems
-not taken). Post-launch chunks 12b–12h and 10d–10f are done. **12h (explain this error) is built and
-pushed** (see its Done entry; check that push's CI run first). **Pushes are batched** (Yaksh,
+**Current chunk: 12j, activity calendar and streaks** (PLAN → *Chunk 12j*). Then 10g content
+batch (Yaksh, 2026-12-10; DML problems not taken). Post-launch chunks 12b–12i and 10d–10f are
+done. **12h's CI run FAILED** (run 48490788589, `70fb018`): the *Compile problems (quality
+gates)* step failed after 42 s (the last green run took 33 s), so 12h is **not live**. Nothing
+12h changed is imported by the problem build, and `npm run build:problems` passed four times
+locally, so it looks intermittent (a gate-10 timing blip on a slow runner is my guess), but job
+logs need sign-in (the API gives 403, and `gh` is off-limits), so the cause is unconfirmed. Asked
+Yaksh (2026-12-10) to read the log or press *Re-run failed jobs* on github.com, or to let me push
+12i now (that re-runs CI and deploys 12h + 12i if green). **Pushes are batched** (Yaksh,
 2026-12-10: each push runs Actions): commit each chunk locally, push every 2–3 chunks (sooner
-only for a major change); list unpushed commits here. PLAN → Backlog holds the unordered
+only for a major change); list unpushed commits here. **Unpushed:** the STATUS commit `6bb4335`
+and chunk 12i. PLAN → Backlog holds the unordered
 extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
 Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
 the launch set, batches 10d–10f) stay in the backlog: Yaksh, 2026-12-09, "I am solving each
 problem at my pace and reviewing them alongside"; apply his lists whenever he brings them.
 
-**Waiting on Yaksh (backlog, at his pace):** a skim of the 12h wording (list in its Done entry); his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
+**Waiting on Yaksh (backlog, at his pace):** 12i's two questions (where the star sits; whether notes belong in transfer links: they don't today) and its key choice (see its Done entry); a skim of the 12h wording (list in its Done entry); his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
 the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
@@ -36,6 +42,44 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
+- **Chunk 12i, bookmarks and notes** (built by me, no agents; not pushed yet).
+  - **Store** (`ProgressStore` only): `isBookmarked`, `bookmarks()` (slug → savedAt),
+    `setBookmark(slug, on)`, `note(slug)` ('' when none), `notedSlugs()`, `saveNote(slug,
+    text)`. Keys `sql-atlas:v1:bookmarks` (`{ slug: { on, at } }`, kept parsed like the
+    progress blob, dropped on that key's `storage` event) and `sql-atlas:v1:note:<slug>`
+    (`{ text, savedAt }`, ≤ `MAX_NOTE` 5,000). A removed bookmark stays as `on: false` and a
+    cleared note as empty text, both dated, so importing an older file can't bring them back
+    (my call for notes too; the plan only asked it for bookmarks). Export file gains `bookmarks`
+    and `notes` (no version bump); merge: per problem the newer change wins, ties keep local;
+    `MergeReport` gains `bookmarks` (added or removed) and `notes`. Transfer links carry
+    bookmarks, not notes. Reset clears both (they are in the backup).
+  - **Workspace**: a star button right after the title (`aria-pressed`, fixed label "Bookmark",
+    title says what a press does; fills in `--star` with a small pop). Shortcut **Shift+Alt+S**
+    from anywhere on the page, the editor included (window `keydown` on `e.code`, since Option
+    changes `e.key` on a Mac), announced in the live region; in the shortcut sheet as a new
+    *Problem* group. **Notes** tab after Submissions: monospace textarea filling the pane,
+    saved 400 ms after typing and on blur / Prev / Next / leaving, "Saved" in faint text, a
+    counter from 4,500, `maxlength` 5,000, an alert if storage refuses; a hollow accent dot on
+    the tab when there's a note.
+  - **List**: a gold star and a note mark after the title (display only), both in the legend.
+    **Bookmarked** is the last Status option, under a rule (MultiSelect options take
+    `divider`); it sits in `status=` (`status=todo,bookmarked`) but **narrows** the others
+    (AND), so "Not started + Bookmarked" means bookmarks not started yet (my call: OR would
+    make that view impossible). Its count is the view it would leave. **/progress**: "★ n
+    bookmarked" in the totals line, linking to `/problems/?status=bookmarked` (shown only when
+    n > 0); import report, transfer prompt, export / transfer / reset copy mention them.
+  - New token `--star` (`#b07d00` / `#f5c542`, 3:1 on surface, bg, bg-alt; tested), apart from
+    `--medium`. `MarkIcon.svelte` draws the star and the note mark.
+  - Tests: unit 545 → 566 (store, merge, filters, token); Chrome e2e 349 → 355
+    (`bookmarks-notes.spec.ts`: star + reload + shortcut from the editor, list marks + filter +
+    AND + /progress link, note survives reload and Prev/Next, counter + cap, axe both themes;
+    the keyboard test in `a11y.spec.ts` now expects Notes as the last tab). The new spec also
+    passes in Firefox and WebKit. `npm run check` clean. Screenshots checked in both themes.
+  - **For Yaksh**: where the star sits; whether notes should go in transfer links (not today:
+    length, and they're private); the key (Shift+Alt+S: Shift+Alt+B would read better but, as
+    far as I recall, Chrome on Windows/Linux uses it to focus the bookmarks bar; on a Chromebook Alt+Shift+S opens the
+    system status area, so the star button is the way there); whether "n bookmarked" on
+    /progress should show at 0 too.
 - **Chunk 12h, "explain this error" helper.** Under Postgres's message, two lines, **What it
   means** and **Try**, with names filled in, in Run's error box (custom-test runs too), a Submit
   error verdict, and the check-as-you-type hover (`renderMessage`; the plain text goes to the

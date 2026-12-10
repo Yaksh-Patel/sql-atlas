@@ -517,7 +517,7 @@ what to try. Everything stays in the browser (a static catalogue; no model, no s
 - **For Yaksh**: the wording of the catalogue (a list in STATUS to skim).
 - **Done when:** live, unit + e2e + axe green.
 
-### Chunk 12i: Bookmarks and notes
+### Chunk 12i: Bookmarks and notes · **Built 2026-12-10**
 A star to save a problem for later, and a private note per problem, both in this browser.
 - **Store** (through `ProgressStore` only, non-negotiable 5): `bookmarked(slug)`,
   `bookmarks()`, `setBookmark(slug, on)`, `note(slug)`, `saveNote(slug, text)`. Keys

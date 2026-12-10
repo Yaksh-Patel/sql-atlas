@@ -7,6 +7,8 @@
 		slug: string;
 		label: string;
 		count: number;
+		/** A rule above this option: it works differently from the ones before (Bookmarked). */
+		divider?: boolean;
 	}
 
 	let {
@@ -125,7 +127,7 @@
 			<ul class="options" tabindex="-1">
 				{#each shown as o (o.slug)}
 					{@const checked = selected.includes(o.slug)}
-					<li>
+					<li class:divided={o.divider}>
 						<label class:dim={o.count === 0 && !checked}>
 							<input type="checkbox" {checked} onchange={() => ontoggle(o.slug)} />
 							<span class="text">{o.label}</span>
@@ -207,6 +209,11 @@
 		transform: rotate(180deg);
 	}
 
+	.divided {
+		margin-top: 4px;
+		padding-top: 4px;
+		border-top: 1px solid var(--border-soft);
+	}
 	.panel {
 		position: absolute;
 		top: calc(100% + 6px);

@@ -6,12 +6,16 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import DifficultyBar from '#lib/components/DifficultyBar.svelte';
+	import MarkIcon from '#lib/components/MarkIcon.svelte';
 	import MultiSelect from '#lib/components/MultiSelect.svelte';
 	import {
+		BOOKMARKED,
+		BOOKMARKED_LABEL,
 		EMPTY_FILTERS,
 		SORTS,
 		STATUSES,
 		applyFilters,
+		bookmarkedCount,
 		facetCounts,
 		isFiltered,
 		labelMap,
@@ -43,11 +47,19 @@
 	let changed = $state(false);
 	// This browser's progress, read once hydrated (the prerendered HTML has none).
 	let prog = $state.raw<ReturnType<typeof progress.all>>({});
+	// Bookmarked problems and problems with a note (chunk 12i), read with the progress.
+	let marks = $state.raw<ReadonlySet<string>>(new Set());
+	let noted = $state.raw<ReadonlySet<string>>(new Set());
+	function readProgress() {
+		prog = progress.all();
+		marks = new Set(Object.keys(progress.bookmarks()));
+		noted = new Set(progress.notedSlugs());
+	}
 
 	const filters: FilterState = $derived(
 		ready ? parseQuery(page.url.searchParams, index) : EMPTY_FILTERS
 	);
-	const visible = $derived(applyFilters(index.problems, filters, prog, labels));
+	const visible = $derived(applyFilters(index.problems, filters, prog, labels, marks));
 	const summary = $derived(solvedSummary(index.problems, prog));
 	const solvedBy = $derived({
 		easy: summary.byDifficulty.easy.solved,
@@ -64,11 +76,22 @@
 		status: STATUSES.map((s) => s.slug)
 	});
 	const counts = (facet: Facet) =>
-		facetCounts(facet, order[facet], index.problems, filters, prog, labels);
+		facetCounts(facet, order[facet], index.problems, filters, prog, labels, marks);
 	const diffCounts = $derived(counts('difficulty'));
 	const catCounts = $derived(counts('cats'));
 	const domainCounts = $derived(counts('domains'));
 	const statusCounts = $derived(counts('status'));
+	const markedCount = $derived(bookmarkedCount(index.problems, filters, prog, labels, marks));
+	/** The Status filter's options: the three statuses, then Bookmarked (which narrows them). */
+	const statusOptions = $derived([
+		...STATUSES.map((s) => ({ ...s, count: statusCounts[s.slug] })),
+		{ slug: BOOKMARKED, label: BOOKMARKED_LABEL, count: markedCount, divider: true }
+	]);
+	const statusSelected = $derived([...filters.status, ...(filters.bookmarked ? [BOOKMARKED] : [])]);
+	function toggleStatus(slug: string) {
+		if (slug === BOOKMARKED) update({ bookmarked: !filters.bookmarked });
+		else update({ status: toggle(filters.status, slug as Status, order.status) });
+	}
 
 	const domainLabel = $derived(new Map(index.domains.map((d) => [d.slug, d.label])));
 	const diffLabel = $derived(new Map(index.difficulties.map((d) => [d.slug, d.label])));
@@ -115,8 +138,8 @@
 	}
 
 	onMount(() => {
-		prog = progress.all();
-		const off = progress.subscribe(() => (prog = progress.all()));
+		readProgress();
+		const off = progress.subscribe(readProgress);
 		(async () => {
 			// A bare /problems reopens the last filtered view.
 			const last = readPrefs().lastFilters;
@@ -164,6 +187,9 @@
 			text: statusLabel.get(v) ?? v,
 			remove: () => update({ status: filters.status.filter((x) => x !== v) })
 		})),
+		...(filters.bookmarked
+			? [{ key: 'b', text: BOOKMARKED_LABEL, remove: () => update({ bookmarked: false }) }]
+			: []),
 		...(filters.q.trim()
 			? [
 					{
@@ -298,11 +324,10 @@
 			/>
 			<MultiSelect
 				label="Status"
-				options={STATUSES.map((s) => ({ ...s, count: statusCounts[s.slug] }))}
-				selected={filters.status}
-				ontoggle={(slug) =>
-					update({ status: toggle(filters.status, slug as Status, order.status) })}
-				onclear={() => update({ status: [] })}
+				options={statusOptions}
+				selected={statusSelected}
+				ontoggle={toggleStatus}
+				onclear={() => update({ status: [], bookmarked: false })}
 			/>
 
 			<label class="sort">
@@ -386,6 +411,12 @@
 						<span role="cell" class="c-id">{num(p.id)}</span>
 						<span role="cell" class="c-title">
 							<a href={`${resolve('/problems/[slug]', { slug: p.slug })}/`}>{p.title}</a>
+							{#if marks.has(p.slug)}<span class="m m--star" data-bookmarked title="Bookmarked"
+									><MarkIcon kind="star" filled /><span class="visually-hidden">Bookmarked</span></span
+								>{/if}
+							{#if noted.has(p.slug)}<span class="m m--note" data-noted title="Has a note"
+									><MarkIcon kind="note" /><span class="visually-hidden">Has a note</span></span
+								>{/if}
 						</span>
 						<span role="cell"><span class="pill pill--{p.difficulty}">{diffLabel.get(p.difficulty)}</span></span>
 						<span role="cell" class="c-cats" title={p.categories.map((c) => labels.get(c) ?? c).join(' · ')}>
@@ -414,6 +445,8 @@
 	<p class="legend" aria-hidden="true">
 		<span class="st--solved">✓</span> solved <span class="st--attempted">◐</span> attempted
 		<span class="blank"></span> not started
+		<span class="m--star"><MarkIcon kind="star" filled /></span> bookmarked
+		<span class="m--note"><MarkIcon kind="note" /></span> note
 	</p>
 </section>
 
@@ -794,6 +827,22 @@
 	.c-title a:hover {
 		color: var(--accent);
 	}
+	/* Bookmark and note marks after the title (chunk 12i). */
+	.m {
+		display: inline-flex;
+		margin-left: 7px;
+		vertical-align: -1px;
+		font-size: 0.82rem;
+	}
+	.m + .m {
+		margin-left: 5px;
+	}
+	.m--star {
+		color: var(--star);
+	}
+	.m--note {
+		color: var(--text-muted);
+	}
 	/* The whole row is the link's hit area. */
 	.c-title a::after {
 		content: '';
@@ -854,6 +903,7 @@
 		color: var(--text-faint);
 	}
 	.legend span {
+		display: inline-flex;
 		margin-left: 10px;
 	}
 	.legend span:first-child {

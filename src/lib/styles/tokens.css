@@ -96,6 +96,8 @@
 	/* Indentation guides, and the one around the cursor's block. Decorative, so below text. */
 	--indent-guide: #d6dde2;
 	--indent-guide-active: #a3b0b8;
+	/* Bookmark star (chunk 12i): a graphic, so 3:1 on every surface it sits on. Kept off --medium. */
+	--star: #b07d00;
 }
 
 [data-theme='dark'] {
@@ -156,4 +158,5 @@
 	--syn-bracket-3: #d6c15a;
 	--indent-guide: #253037;
 	--indent-guide-active: #4b5b64;
+	--star: #f5c542;
 }

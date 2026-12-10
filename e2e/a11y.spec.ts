@@ -434,10 +434,12 @@ test('workspace by keyboard: tabs with arrows, editor in and out, Run, dialog fo
 	await expect(tables).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByRole('tabpanel', { name: 'Tables' })).toBeVisible();
 	await page.keyboard.press('End');
-	await expect(page.getByRole('tab', { name: /^Submissions/ })).toBeFocused();
+	await expect(page.getByRole('tab', { name: /^Notes/ })).toBeFocused();
 	await page.keyboard.press('Home');
 	await expect(desc).toBeFocused();
 	await page.keyboard.press('ArrowLeft'); // wraps
+	await expect(page.getByRole('tab', { name: /^Notes/ })).toBeFocused();
+	await page.keyboard.press('ArrowLeft');
 	await expect(page.getByRole('tab', { name: /^Submissions/ })).toBeFocused();
 
 	// The editor takes Tab for indentation; Escape then Tab leaves it.

@@ -254,7 +254,13 @@ interface ProgressStore {
   customTests(slug): CustomTest[]              // the solver's own test rows (chunk 12b)
   saveCustomTest(slug, { name, input }): boolean
   deleteCustomTest(slug, name): void
-  reset(): void                                // erases progress, drafts, submissions, custom tests (backup first)
+  isBookmarked(slug): boolean                  // bookmarks and notes (chunk 12i)
+  bookmarks(): Record<slug, savedAt>
+  setBookmark(slug, on): boolean
+  note(slug): string                           // '' when none
+  notedSlugs(): string[]
+  saveNote(slug, text): boolean                // debounced by caller; '' clears; ≤ 5,000 chars
+  reset(): void                                // erases progress, drafts, submissions, custom tests, bookmarks, notes (backup first)
   subscribe(cb): Unsubscribe                   // UI reactivity + cross-tab sync
 }
 ```
@@ -264,7 +270,10 @@ interface ProgressStore {
   `sql-atlas:v1:draft:<slug>` (one key per draft so typing doesn't rewrite the whole blob),
   `sql-atlas:v1:subs:<slug>` (last 20 submissions), `sql-atlas:v1:custom:<slug>` (custom tests,
   `[{ name, input, savedAt }]`, at most 10, each at most 512 KB so a copied generated test fits;
-  the page uses one, named "Custom test"),
+  the page uses one, named "Custom test"), `sql-atlas:v1:bookmarks` (`{ slug: { on, at } }`;
+  a removed bookmark stays as `on: false` with its time, so an import of an older file can't
+  bring it back), `sql-atlas:v1:note:<slug>` (`{ text, savedAt }`, plain text ≤ 5,000 chars; a
+  cleared note stays as empty text, for the same reason),
   `sql-atlas:v1:prefs` (theme, pane sizes, font size, wrap, last filters, and the editor
   settings `editorCheck`, `editorBrackets`, `editorGuides`, `editorVim`; `prefs.ts`
   `editorSettings` fills in the defaults).
@@ -278,15 +287,15 @@ interface ProgressStore {
 - **Why namespacing matters**: `yaksh-patel.github.io/sql-atlas` shares an origin, and so a
   `localStorage`, with the personal site and ML Atlas.
 - **Cross-tab**: listen to the `storage` event so two open tabs agree (the progress cache is
-  dropped on a change to `sql-atlas:v1:progress`; any `sql-atlas:v1:` change notifies subscribers).
+  dropped on a change to `sql-atlas:v1:progress`, the bookmarks cache on `sql-atlas:v1:bookmarks`; any `sql-atlas:v1:` change notifies subscribers).
 - **Drafts**: the workspace saves 400 ms after the last keystroke, and flushes at once on leaving
   the problem or the page (`pagehide`). Back at the starter code (e.g. Reset) clears the draft.
 - **Export / import / transfer**: `/progress` downloads `sql-atlas-progress-YYYY-MM-DD.json`
-  (progress, drafts, submissions, custom tests), imports a file (merge + report; ≤ 5 MB; bad entries skipped,
+  (progress, drafts, submissions, custom tests, bookmarks, notes), imports a file (merge + report; ≤ 5 MB; bad entries skipped,
   not fatal), and copies a transfer link `<site>/progress/#import=1<base64url(deflate-raw(JSON))>`
-  (progress + drafts, no history or custom tests; ~0.5 KB for one problem). Custom tests were
+  (progress + drafts + bookmarks, no history, custom tests or notes; ~0.5 KB for one problem). Custom tests were
   added to the file after launch as an optional `customTests` field, without a version bump:
-  older files lack it, and older builds ignore it. Merge: by name, the newer `savedAt` wins. Opening a link drops the hash at once
+  older files lack it, and older builds ignore it. Merge: by name, the newer `savedAt` wins. Bookmarks and notes (chunk 12i) were added the same way (`bookmarks`, `notes`); per problem the newer change wins, removals included. Opening a link drops the hash at once
   and asks before importing. The leading `1` is the link format. Chunk 13 forwards to this URL.
 - **Durability**: `navigator.storage.persist()` is called when a problem becomes solved (unless
   already persisted), except in Firefox, where it would show a permission prompt with no context (dropped in chunk 11). Chrome decides silently. Safari can delete script-written storage for a site not visited in 7 days (installed

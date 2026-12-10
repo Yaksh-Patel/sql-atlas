@@ -7,6 +7,10 @@
  *                                                      rewrites the whole progress blob
  *   sql-atlas:v1:subs:<slug>       Submission[]        newest first, at most 20
  *   sql-atlas:v1:custom:<slug>     CustomTest[]        the solver's own test data (chunk 12b)
+ *   sql-atlas:v1:bookmarks         { slug: { on, at } }  bookmarks, removed ones kept as
+ *                                                      `on: false` so a merge can't revive them
+ *   sql-atlas:v1:note:<slug>       { text, savedAt }   a private note (chunk 12i); empty text
+ *                                                      is a cleared note, kept for merges
  *   sql-atlas:v1:progress:backup:<time>                raw text kept whenever a load had to
  *                                                      repair, migrate or discard something,
  *                                                      and an export file before a reset
@@ -23,7 +27,10 @@ import {
 	cleanDraft,
 	cleanSubmissions,
 	CUSTOM_TESTS_KEPT,
+	MAX_NOTE,
 	MAX_TEST_INPUT,
+	cleanBookmarks,
+	cleanNote,
 	isSlug,
 	mergeSnapshot,
 	readProgressFile,
@@ -31,16 +38,19 @@ import {
 	toFile,
 	type Snapshot
 } from './merge';
-import type { CustomTest, Draft, ProblemProgress, ProgressStore, Submission } from './types';
+import type { BookmarkMark, CustomTest, Draft, Note, ProblemProgress, ProgressStore, Submission } from './types';
 
 export const PROGRESS_KEY = `${STORAGE_PREFIX}progress`;
 export const BACKUP_PREFIX = `${PROGRESS_KEY}:backup:`;
 const DRAFT_PREFIX = `${STORAGE_PREFIX}draft:`;
 const SUBS_PREFIX = `${STORAGE_PREFIX}subs:`;
 const CUSTOM_PREFIX = `${STORAGE_PREFIX}custom:`;
+const NOTE_PREFIX = `${STORAGE_PREFIX}note:`;
+export const BOOKMARKS_KEY = `${STORAGE_PREFIX}bookmarks`;
 export const draftKey = (slug: string) => `${DRAFT_PREFIX}${slug}`;
 export const subsKey = (slug: string) => `${SUBS_PREFIX}${slug}`;
 export const customKey = (slug: string) => `${CUSTOM_PREFIX}${slug}`;
+export const noteKey = (slug: string) => `${NOTE_PREFIX}${slug}`;
 
 /** A Storage held in memory: the fallback, and the fixture for tests. */
 export class MemoryStorage implements Storage {
@@ -82,6 +92,8 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 	const now = opts.now ?? (() => new Date().toISOString());
 	let store: Storage | undefined;
 	let cache: Record<string, ProblemProgress> | null = null;
+	/** Read on every list render, so kept parsed like the progress blob. */
+	let marks: Record<string, BookmarkMark> | null = null;
 	const listeners = new Set<() => void>();
 	const emit = () => listeners.forEach((cb) => cb());
 
@@ -106,6 +118,7 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 				if (ev.storageArea && ev.storageArea !== s) return;
 				if (ev.key !== null && !ev.key.startsWith(STORAGE_PREFIX)) return;
 				if (ev.key === null || ev.key === PROGRESS_KEY) cache = null;
+				if (ev.key === null || ev.key === BOOKMARKS_KEY) marks = null;
 				emit();
 			});
 		}
@@ -191,6 +204,12 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 		return set(customKey(slug), JSON.stringify(list));
 	};
 
+	const loadMarks = (): Record<string, BookmarkMark> => (marks ??= cleanBookmarks(parse(get(BOOKMARKS_KEY))));
+	const saveMarks = () => set(BOOKMARKS_KEY, JSON.stringify(marks ?? {}));
+	function readNote(slug: string): Note | undefined {
+		return cleanNote(parse(get(noteKey(slug))));
+	}
+
 	function snapshot(): Snapshot {
 		const drafts: Snapshot['drafts'] = {};
 		for (const k of keys(DRAFT_PREFIX)) {
@@ -210,7 +229,20 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 			const list = readCustom(slug);
 			if (list.length) customTests[slug] = list;
 		}
-		return { progress: structuredClone(load()), drafts, submissions, customTests };
+		const notes: Snapshot['notes'] = {};
+		for (const k of keys(NOTE_PREFIX)) {
+			const slug = k.slice(NOTE_PREFIX.length);
+			const n = readNote(slug);
+			if (n) notes[slug] = n;
+		}
+		return {
+			progress: structuredClone(load()),
+			drafts,
+			submissions,
+			customTests,
+			bookmarks: structuredClone(loadMarks()),
+			notes
+		};
 	}
 
 	return {
@@ -283,6 +315,35 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 			writeCustom(slug, readCustom(slug).filter((t) => t.name !== name));
 		},
 
+		isBookmarked: (slug) => loadMarks()[slug]?.on === true,
+		bookmarks() {
+			const out: Record<string, string> = {};
+			for (const [slug, m] of Object.entries(loadMarks())) if (m.on) out[slug] = m.at;
+			return out;
+		},
+		setBookmark(slug, on) {
+			const all = loadMarks();
+			if ((all[slug]?.on ?? false) === on) return true;
+			all[slug] = { on, at: now() };
+			const ok = saveMarks();
+			emit();
+			return ok;
+		},
+
+		note: (slug) => readNote(slug)?.text ?? '',
+		notedSlugs: () =>
+			keys(NOTE_PREFIX)
+				.map((k) => k.slice(NOTE_PREFIX.length))
+				.filter((slug) => !!readNote(slug)?.text),
+		saveNote(slug, text) {
+			if (text.length > MAX_NOTE) return false;
+			const old = readNote(slug);
+			if ((old?.text ?? '') === text) return true;
+			// A note never written needs no cleared marker; one that existed keeps a dated empty one.
+			if (!text && !old) return true;
+			return set(noteKey(slug), JSON.stringify({ text, savedAt: now() } satisfies Note));
+		},
+
 		export: () => toFile(snapshot(), now()),
 
 		import(file) {
@@ -297,6 +358,12 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 				if (isSlug(slug)) ok = set(subsKey(slug), JSON.stringify(list)) && ok;
 			for (const [slug, list] of Object.entries(next.customTests))
 				if (isSlug(slug)) ok = writeCustom(slug, list) && ok;
+			for (const [slug, n] of Object.entries(next.notes))
+				if (isSlug(slug)) ok = set(noteKey(slug), JSON.stringify(n)) && ok;
+			if (Object.keys(next.bookmarks).length) {
+				Object.assign(loadMarks(), next.bookmarks);
+				ok = saveMarks() && ok;
+			}
 			if (!ok) {
 				throw new ProgressFileError(
 					"This browser's storage is full, so only part of the file was saved. Free some space and import again."
@@ -311,8 +378,11 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 			// A full storage can refuse the backup; the visitor typed a confirm, so reset anyway.
 			set(`${BACKUP_PREFIX}${now()}`, backup);
 			remove(PROGRESS_KEY);
-			for (const k of [...keys(DRAFT_PREFIX), ...keys(SUBS_PREFIX), ...keys(CUSTOM_PREFIX)]) remove(k);
+			remove(BOOKMARKS_KEY);
+			const perProblem = [DRAFT_PREFIX, SUBS_PREFIX, CUSTOM_PREFIX, NOTE_PREFIX].flatMap(keys);
+			for (const k of perProblem) remove(k);
 			cache = {};
+			marks = {};
 			emit();
 		},
 
@@ -324,6 +394,7 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 
 		reload() {
 			cache = null;
+			marks = null;
 			emit();
 		}
 	};

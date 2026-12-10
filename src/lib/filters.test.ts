@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	EMPTY_FILTERS,
 	applyFilters,
+	bookmarkedCount,
 	facetCounts,
 	isFiltered,
 	labelMap,
@@ -280,6 +281,7 @@ describe('URL query', () => {
 			catMode: 'all',
 			domains: ['hr'],
 			status: ['attempted', 'solved'],
+			bookmarked: true,
 			q: 'a & b, #12',
 			sort: 'recent'
 		});
@@ -344,5 +346,36 @@ describe('solvedSummary', () => {
 				hard: { solved: 0, total: 3 }
 			}
 		});
+	});
+});
+
+describe('Bookmarked (chunk 12i)', () => {
+	const marks = new Set(['delivered-revenue', 'top-two-products', 'monthly-retention']);
+	const runM = (patch: Partial<FilterState>) => ids(applyFilters(problems, state(patch), progress, labels, marks));
+
+	it('narrows the list, and ANDs with the other statuses instead of adding to them', () => {
+		expect(runM({ bookmarked: true })).toEqual([1, 2, 12]);
+		expect(runM({ bookmarked: true, status: ['todo'] })).toEqual([12]);
+		expect(runM({ bookmarked: true, status: ['todo', 'solved'] })).toEqual([2, 12]);
+		expect(runM({ bookmarked: true, difficulty: ['hard'] })).toEqual([12]);
+		// Without marks (callers that don't pass them), nothing is bookmarked.
+		expect(run({ bookmarked: true })).toEqual([]);
+	});
+
+	it('counts: the option counts the view it would leave; status counts respect it', () => {
+		expect(bookmarkedCount(problems, EMPTY_FILTERS, progress, labels, marks)).toBe(3);
+		expect(bookmarkedCount(problems, state({ status: ['attempted'] }), progress, labels, marks)).toBe(1);
+		expect(bookmarkedCount(problems, state({ bookmarked: true, difficulty: ['easy'] }), progress, labels, marks)).toBe(1);
+		const c = facetCounts('status', ['todo', 'attempted', 'solved'], problems, state({ bookmarked: true }), progress, labels, marks);
+		expect(c).toEqual({ todo: 1, attempted: 1, solved: 1 });
+	});
+
+	it('lives in the status parameter, after the statuses, and counts as a filter', () => {
+		expect(toQuery(state({ bookmarked: true }))).toBe('status=bookmarked');
+		expect(toQuery(state({ bookmarked: true, status: ['todo'] }))).toBe('status=todo,bookmarked');
+		expect(parseQuery(new URLSearchParams('status=Bookmarked,solved'), index)).toEqual(
+			state({ status: ['solved'], bookmarked: true })
+		);
+		expect(isFiltered(state({ bookmarked: true }))).toBe(true);
 	});
 });

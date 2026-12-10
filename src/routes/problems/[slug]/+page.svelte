@@ -1,15 +1,16 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import DesktopNotice from '#lib/components/DesktopNotice.svelte';
 	import EngineChip from '#lib/components/EngineChip.svelte';
+	import MarkIcon from '#lib/components/MarkIcon.svelte';
 	import RunOutput from '#lib/components/RunOutput.svelte';
 	import SqlEditor from '#lib/components/SqlEditor.svelte';
 	import TestStrip from '#lib/components/TestStrip.svelte';
 	import Verdict from '#lib/components/Verdict.svelte';
-	import { progress } from '#lib/progress/index.js';
+	import { MAX_NOTE, progress } from '#lib/progress/index.js';
 	import type { SampleTable } from '#lib/problems/types.js';
 	import {
 		announceCustom,
@@ -123,13 +124,16 @@
 		const off = progress.subscribe(() => progVersion++);
 		addEventListener('pagehide', flushDraft);
 		addEventListener('pagehide', flushCustom);
+		addEventListener('pagehide', flushNote);
 		return () => {
 			narrow.removeEventListener('change', sync);
 			removeEventListener('pagehide', flushDraft);
 			removeEventListener('pagehide', flushCustom);
+			removeEventListener('pagehide', flushNote);
 			off();
 			flushDraft();
 			flushCustom();
+			flushNote();
 			clearTimeout(customConfirmTimer);
 			clearTimeout(saveTimer);
 			clearTimeout(resetTimer);
@@ -168,6 +172,68 @@
 		return mounted ? progress.get(m.slug)?.status : undefined;
 	});
 
+	// ---- Bookmark (chunk 12i) ----
+	const bookmarked = $derived.by(() => {
+		void progVersion;
+		return mounted && progress.isBookmarked(m.slug);
+	});
+	function toggleBookmark() {
+		if (!mounted) return;
+		const on = !bookmarked;
+		const saved = progress.setBookmark(m.slug, on);
+		// The button says its state itself; this is for the keyboard shortcut, pressed elsewhere.
+		announce(
+			!saved
+				? "Couldn't save the bookmark: this browser's storage is full."
+				: on
+					? 'Bookmarked'
+					: 'Bookmark removed'
+		);
+	}
+	/** Shift+Alt+S anywhere on the page, the editor included (e.code: Option changes e.key on a Mac). */
+	function onWindowKey(e: KeyboardEvent) {
+		if (e.code !== 'KeyS' || !e.shiftKey || !e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+		e.preventDefault();
+		toggleBookmark();
+	}
+
+	// ---- Notes (chunk 12i): plain text, saved as you type ----
+	const NOTE_DELAY = 400;
+	/** Show the counter from here on. */
+	const NOTE_COUNT_FROM = MAX_NOTE - 500;
+	let noteText = $state('');
+	/** '' while typing or before any edit; 'saved' after a save; 'failed' when storage refused. */
+	let noteState: '' | 'saved' | 'failed' = $state('');
+	let noteTimer: ReturnType<typeof setTimeout> | undefined;
+	let pendingNote: { slug: string; text: string } | null = null;
+	function onNoteInput() {
+		pendingNote = { slug: m.slug, text: noteText };
+		noteState = '';
+		clearTimeout(noteTimer);
+		noteTimer = setTimeout(flushNote, NOTE_DELAY);
+	}
+	/** Saves the pending note now (also on blur, and on leaving the problem or the page). */
+	function flushNote() {
+		clearTimeout(noteTimer);
+		if (!pendingNote) return;
+		const { slug, text } = pendingNote;
+		pendingNote = null;
+		const ok = progress.saveNote(slug, text);
+		if (slug === m.slug) noteState = ok ? 'saved' : 'failed';
+	}
+	// Load the note when the page mounts and on moving to another problem (the old one's pending
+	// text is saved first: it carries its own slug).
+	$effect(() => {
+		if (!mounted) return;
+		const slug = m.slug;
+		untrack(() => {
+			flushNote();
+			noteText = progress.note(slug);
+			noteState = '';
+		});
+	});
+	const noteCount = $derived(noteText.length.toLocaleString('en-GB'));
+
 	/** The editor's text when the problem opens: this browser's draft, else the starter. */
 	const openingDoc = $derived(progress.getDraft(m.slug) ?? p.starter);
 
@@ -195,7 +261,8 @@
 		{ id: 'tables', label: 'Tables' },
 		{ id: 'hints', label: 'Hints' },
 		{ id: 'solution', label: 'Solution' },
-		{ id: 'submissions', label: 'Submissions' }
+		{ id: 'submissions', label: 'Submissions' },
+		{ id: 'notes', label: 'Notes' }
 	] as const;
 	type TabId = (typeof TABS)[number]['id'];
 	let tab: TabId = $state('description');
@@ -759,6 +826,7 @@
 	const fmtKeys = $derived(mac ? '⇧⌥F' : 'Shift+Alt+F');
 	const wrapKeys = $derived(mac ? '⌥Z' : 'Alt+Z');
 	const submitKeys = $derived(mac ? '⌘⇧↵' : 'Ctrl+Shift+↵');
+	const bookmarkKeys = $derived(mac ? '⇧⌥S' : 'Shift+Alt+S');
 </script>
 
 <PageMeta
@@ -770,6 +838,8 @@
 	imageAlt="SQL Atlas problem {num(m.id)}: {m.title} ({m.difficulty})"
 	type="article"
 />
+
+<svelte:window onkeydown={onWindowKey} />
 
 <div class="narrow">
 	<DesktopNotice />
@@ -785,6 +855,17 @@
 			<span class="num">{num(m.id)}</span>
 			<span class="title">{m.title}</span>
 		</h1>
+		<button
+			type="button"
+			class="star"
+			class:on={bookmarked}
+			aria-pressed={bookmarked}
+			aria-label="Bookmark"
+			aria-keyshortcuts="Shift+Alt+S"
+			title="{bookmarked ? 'Remove the bookmark' : 'Bookmark this problem'} ({bookmarkKeys})"
+			data-bookmark
+			onclick={toggleBookmark}><MarkIcon kind="star" filled={bookmarked} /></button
+		>
 		<span class="pill pill--{m.difficulty}">{m.difficulty}</span>
 		{#if status}
 			<span class="status status--{status}" data-status={status} in:fade={{ duration: ms(160) }}
@@ -845,6 +926,8 @@
 							onclick={() => selectTab(t.id)}
 							>{t.label}{#if t.id === 'submissions' && subs.length}<span class="count"
 									>{subs.length}</span
+								>{:else if t.id === 'notes' && noteText.trim()}<span class="dot" data-note-dot
+									><span class="visually-hidden">(has a note)</span></span
 								>{/if}</button
 						>
 					{/each}
@@ -1005,7 +1088,7 @@
 								{/if}
 							{/if}
 						</div>
-					{:else}
+					{:else if tab === 'submissions'}
 						<div role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" class="panel" tabindex="0">
 							{#if subs.length === 0}
 								<p class="lead">
@@ -1045,6 +1128,36 @@
 									{/each}
 								</ul>
 							{/if}
+						</div>
+					{:else}
+						<!-- No tabindex: the textarea is the panel's tab stop. -->
+						<div role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" class="panel notes">
+							<p class="lead" id="note-help">
+								Private notes on this problem, kept in this browser. Plain text, saved as you type.
+							</p>
+							<textarea
+								bind:value={noteText}
+								oninput={onNoteInput}
+								onblur={flushNote}
+								maxlength={MAX_NOTE}
+								aria-label="Notes on this problem"
+								aria-describedby="note-help"
+								placeholder="What tripped you up, the trick that worked, what to try next time…"
+								spellcheck="true"
+								data-note
+							></textarea>
+							<p class="note-foot">
+								{#if noteState === 'failed'}
+									<span class="note-failed" role="alert">Not saved: this browser's storage is full.</span>
+								{:else if noteState === 'saved'}
+									<span class="note-saved" data-note-saved>Saved</span>
+								{/if}
+								{#if noteText.length >= NOTE_COUNT_FROM}
+									<span class="note-count" class:full={noteText.length >= MAX_NOTE} data-note-count
+										>{noteCount} / {MAX_NOTE.toLocaleString('en-GB')}</span
+									>
+								{/if}
+							</p>
 						</div>
 					{/if}
 				</div>
@@ -1535,6 +1648,39 @@
 		text-transform: capitalize;
 		flex: none;
 	}
+	/* Bookmark toggle beside the title (chunk 12i). */
+	.star {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 30px;
+		height: 30px;
+		margin-left: -8px;
+		border: 0;
+		border-radius: var(--radius-sm);
+		background: none;
+		color: var(--text-muted);
+		font-size: 1.02rem;
+		cursor: pointer;
+		transition:
+			color 0.18s var(--ease),
+			background 0.18s var(--ease);
+	}
+	.star:hover {
+		background: var(--bg-alt);
+		color: var(--text);
+	}
+	.star.on {
+		color: var(--star);
+	}
+	.star.on :global(svg) {
+		animation: pop 0.3s var(--ease);
+	}
+	@keyframes pop {
+		50% {
+			transform: scale(1.25);
+		}
+	}
 	.status {
 		flex: none;
 		font-size: 0.8rem;
@@ -1744,6 +1890,58 @@
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
 		color: var(--text-faint);
+	}
+	/* Notes tab: the textarea fills the pane. */
+	.notes {
+		display: flex;
+		flex-direction: column;
+		min-height: 100%;
+		padding-bottom: 20px;
+	}
+	.notes textarea {
+		flex: 1;
+		min-height: 240px;
+		width: 100%;
+		padding: 12px 14px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--code-bg);
+		color: var(--text);
+		font-family: var(--font-mono);
+		font-size: 0.84rem;
+		line-height: 1.6;
+		resize: none;
+		transition: border-color 0.18s var(--ease);
+	}
+	.notes textarea:hover {
+		border-color: var(--text-faint);
+	}
+	.notes textarea:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+		border-color: var(--accent);
+	}
+	.notes textarea::placeholder {
+		color: var(--text-faint);
+	}
+	.note-foot {
+		display: flex;
+		gap: 12px;
+		min-height: 1.4em;
+		margin-top: 8px;
+		font-size: 0.78rem;
+		color: var(--text-faint);
+	}
+	.note-failed {
+		color: var(--fail);
+	}
+	.note-count {
+		margin-left: auto;
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+	.note-count.full {
+		color: var(--warn);
 	}
 	.lead {
 		margin-bottom: 16px;

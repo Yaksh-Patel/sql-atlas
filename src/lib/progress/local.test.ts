@@ -5,10 +5,12 @@ import {
 	PROGRESS_KEY,
 	createLocalStore,
 	createMemoryStore,
+	BOOKMARKS_KEY,
 	draftKey,
+	noteKey,
 	subsKey
 } from './local';
-import { ProgressFileError, SUBMISSIONS_KEPT } from './merge';
+import { MAX_NOTE, ProgressFileError, SUBMISSIONS_KEPT } from './merge';
 import { decodeTransfer, encodeTransfer, transferPayload } from './transfer';
 
 const at = (n: number) => new Date(Date.UTC(2026, 11, 1, 0, 0, n)).toISOString();
@@ -204,7 +206,16 @@ describe('export and import', () => {
 
 		const b = setup().store;
 		const report = b.import(file);
-		expect(report).toEqual({ added: 2, updated: 0, unchanged: 0, drafts: 1, submissions: 2, customTests: 0 });
+		expect(report).toEqual({
+			added: 2,
+			updated: 0,
+			unchanged: 0,
+			drafts: 1,
+			submissions: 2,
+			customTests: 0,
+			bookmarks: 0,
+			notes: 0
+		});
 		expect(b.all()).toEqual(a.all());
 		expect(b.getDraft('two')).toBe('SELECT 3');
 		expect(b.submissions('one')).toEqual(a.submissions('one'));
@@ -301,5 +312,114 @@ describe('custom tests', () => {
 		expect(b.customTests('one')).toEqual([]);
 		const backupKey = Array.from({ length: storage.length }, (_, i) => storage.key(i)!).find((k) => k.includes(':backup:'))!;
 		expect(JSON.parse(storage.getItem(backupKey)!).customTests.one).toHaveLength(1);
+	});
+});
+
+describe('bookmarks (chunk 12i)', () => {
+	it('toggle, list and survive a reload; subscribers hear each change', () => {
+		const { store, storage } = setup();
+		const calls = vi.fn();
+		store.subscribe(calls);
+		expect(store.isBookmarked('a')).toBe(false);
+		expect(store.setBookmark('a', true)).toBe(true);
+		expect(store.setBookmark('b', true)).toBe(true);
+		expect(store.setBookmark('b', true)).toBe(true); // no change: not written again
+		expect(store.setBookmark('b', false)).toBe(true);
+		expect(calls).toHaveBeenCalledTimes(3);
+		expect(store.bookmarks()).toEqual({ a: at(1) });
+		// The removal is kept, dated, for merges.
+		expect(JSON.parse(storage.getItem(BOOKMARKS_KEY)!)).toEqual({ a: { on: true, at: at(1) }, b: { on: false, at: at(3) } });
+		const { store: again } = setup(storage);
+		expect(again.isBookmarked('a')).toBe(true);
+		expect(again.isBookmarked('b')).toBe(false);
+	});
+
+	it('another tab changing them is picked up', () => {
+		const { store, storage, events } = setup();
+		expect(store.isBookmarked('a')).toBe(false);
+		storage.setItem(BOOKMARKS_KEY, JSON.stringify({ a: { on: true, at: at(9) } }));
+		events.dispatchEvent(Object.assign(new Event('storage'), { key: BOOKMARKS_KEY, storageArea: storage }));
+		expect(store.isBookmarked('a')).toBe(true);
+	});
+
+	it('a damaged blob reads as no bookmarks, and a full storage says so', () => {
+		const storage = new MemoryStorage();
+		storage.setItem(BOOKMARKS_KEY, '{nope');
+		const { store } = setup(storage);
+		expect(store.bookmarks()).toEqual({});
+		storage.setItem = () => {
+			throw new DOMException('full', 'QuotaExceededError');
+		};
+		expect(store.setBookmark('a', true)).toBe(false);
+		expect(store.isBookmarked('a')).toBe(true); // for this page, at least
+	});
+});
+
+describe('notes (chunk 12i)', () => {
+	it('save, read back, list, clear (a cleared note stays as a dated empty one)', () => {
+		const { store, storage } = setup();
+		expect(store.note('a')).toBe('');
+		expect(store.saveNote('a', 'remember: LEFT JOIN')).toBe(true);
+		expect(store.saveNote('b', '')).toBe(true); // never written: nothing stored
+		expect(storage.getItem(noteKey('b'))).toBeNull();
+		expect(store.note('a')).toBe('remember: LEFT JOIN');
+		expect(store.notedSlugs()).toEqual(['a']);
+		expect(store.saveNote('a', '')).toBe(true);
+		expect(store.note('a')).toBe('');
+		expect(store.notedSlugs()).toEqual([]);
+		expect(JSON.parse(storage.getItem(noteKey('a'))!)).toEqual({ text: '', savedAt: at(2) });
+	});
+
+	it('refuses a note over the cap', () => {
+		const { store } = setup();
+		expect(store.saveNote('a', 'x'.repeat(MAX_NOTE))).toBe(true);
+		expect(store.saveNote('a', 'x'.repeat(MAX_NOTE + 1))).toBe(false);
+		expect(store.note('a')).toHaveLength(MAX_NOTE);
+	});
+});
+
+describe('bookmarks and notes: export, import, transfer, reset', () => {
+	it('travel in a file and merge; a second import changes nothing', () => {
+		const a = setup().store;
+		a.setBookmark('one', true);
+		a.setBookmark('two', true);
+		a.setBookmark('two', false);
+		a.saveNote('one', 'use DISTINCT ON');
+		const file = JSON.parse(JSON.stringify(a.export()));
+		expect(file.bookmarks).toEqual({ one: { on: true, at: at(1) }, two: { on: false, at: at(3) } });
+		expect(file.notes).toEqual({ one: { text: 'use DISTINCT ON', savedAt: at(4) } });
+
+		const b = setup().store;
+		b.setBookmark('two', true); // at(1) here: older than a's removal
+		expect(b.import(file)).toMatchObject({ bookmarks: 2, notes: 1 });
+		expect(b.bookmarks()).toEqual({ one: at(1) });
+		expect(b.note('one')).toBe('use DISTINCT ON');
+		expect(b.import(file)).toMatchObject({ bookmarks: 0, notes: 0 });
+	});
+
+	it('a transfer link carries bookmarks but not notes', async () => {
+		const a = setup().store;
+		a.setBookmark('one', true);
+		a.saveNote('one', 'private');
+		const b = setup().store;
+		const report = b.import(await decodeTransfer(await encodeTransfer(a.export())));
+		expect(report).toMatchObject({ bookmarks: 1, notes: 0 });
+		expect(b.isBookmarked('one')).toBe(true);
+		expect(b.note('one')).toBe('');
+	});
+
+	it('reset erases both, keeping them in the backup', () => {
+		const { store, storage } = setup();
+		store.setBookmark('one', true);
+		store.saveNote('one', 'mine');
+		store.reset();
+		expect(store.bookmarks()).toEqual({});
+		expect(store.note('one')).toBe('');
+		expect(storage.getItem(BOOKMARKS_KEY)).toBeNull();
+		expect(storage.getItem(noteKey('one'))).toBeNull();
+		const backupKey = Array.from({ length: storage.length }, (_, i) => storage.key(i)!).find((k) => k.includes(':backup:'))!;
+		const backup = JSON.parse(storage.getItem(backupKey)!);
+		expect(backup.bookmarks.one.on).toBe(true);
+		expect(backup.notes.one.text).toBe('mine');
 	});
 });

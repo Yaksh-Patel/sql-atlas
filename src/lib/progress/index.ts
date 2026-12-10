@@ -22,4 +22,4 @@ export const progress: ProgressStore = createLocalStore({
 });
 
 export type * from './types';
-export { ProgressFileError } from './merge';
+export { MAX_NOTE, ProgressFileError } from './merge';

@@ -59,6 +59,10 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
 		]
 	},
 	{
+		group: 'Problem',
+		items: [{ keys: ['Shift-Alt-s'], does: 'Bookmark this problem, or remove the bookmark' }]
+	},
+	{
 		// Not editor keys, but the workspace's keyboard paths (chunk 11).
 		group: 'Keyboard only',
 		items: [

@@ -51,6 +51,23 @@ export interface CustomTest {
 	savedAt: string;
 }
 
+/**
+ * A bookmark's state (chunk 12i). Removing one keeps the entry with `on: false` and the time,
+ * so importing an older file doesn't bring the bookmark back.
+ */
+export interface BookmarkMark {
+	on: boolean;
+	/** ISO timestamp of the last change; the newer one wins a merge. */
+	at: string;
+}
+
+/** A private note on one problem (chunk 12i). Empty text is a cleared note, kept dated for merges. */
+export interface Note {
+	text: string;
+	/** ISO timestamp; the newer one wins a merge. */
+	savedAt: string;
+}
+
 /** What export() writes and import() reads. Bump `version` with a migration in merge.ts. */
 export interface ProgressFile {
 	app: 'sql-atlas';
@@ -62,6 +79,9 @@ export interface ProgressFile {
 	submissions?: Record<string, Submission[]>;
 	/** Added after launch without a version bump: older files and transfer links lack it. */
 	customTests?: Record<string, CustomTest[]>;
+	/** Chunk 12i, also without a version bump. Transfer links carry bookmarks but not notes. */
+	bookmarks?: Record<string, BookmarkMark>;
+	notes?: Record<string, Note>;
 }
 
 export interface MergeReport {
@@ -76,6 +96,10 @@ export interface MergeReport {
 	submissions: number;
 	/** Custom tests taken from the file because they were newer (or missing here). */
 	customTests: number;
+	/** Problems whose bookmark was added or removed by the file. */
+	bookmarks: number;
+	/** Notes taken from the file because they were newer (or missing here). */
+	notes: number;
 }
 
 export type Unsubscribe = () => void;
@@ -98,11 +122,25 @@ export interface ProgressStore {
 	/** Adds or replaces (by name) one custom test. False if the browser refused (storage full). */
 	saveCustomTest(slug: string, test: { name: string; input: string }): boolean;
 	deleteCustomTest(slug: string, name: string): void;
+	isBookmarked(slug: string): boolean;
+	/** Bookmarked problems: slug → when bookmarked. */
+	bookmarks(): Record<string, string>;
+	/** False if the browser refused (storage full). */
+	setBookmark(slug: string, on: boolean): boolean;
+	/** This problem's note, '' when there is none. */
+	note(slug: string): string;
+	/** Problems with a non-empty note. */
+	notedSlugs(): string[];
+	/**
+	 * The caller debounces. Empty text clears the note. False if the text is over MAX_NOTE or
+	 * the browser refused (storage full).
+	 */
+	saveNote(slug: string, text: string): boolean;
 	export(): ProgressFile;
 	/** Merges (ARCHITECTURE §7 rule); never loses local progress. Throws ProgressFileError. */
 	import(file: unknown): MergeReport;
 	/**
-	 * Erases this browser's progress, drafts, submissions and custom tests. Copies everything to a backup key
+	 * Erases this browser's progress, drafts, submissions, custom tests, bookmarks and notes. Copies everything to a backup key
 	 * first (as an export file), so a mistaken reset can still be recovered by hand.
 	 */
 	reset(): void;

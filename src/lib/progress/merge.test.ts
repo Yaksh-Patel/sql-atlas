@@ -3,8 +3,12 @@ import {
 	CUSTOM_TESTS_KEPT,
 	ProgressFileError,
 	SUBMISSIONS_KEPT,
+	MAX_NOTE,
+	cleanBookmark,
 	cleanCustomTests,
 	cleanEntry,
+	cleanNote,
+	emptySnapshot,
 	mergeCustomTests,
 	mergeEntry,
 	mergeSnapshot,
@@ -39,7 +43,7 @@ const sub = (d: number, code = 'SELECT 1', verdict: Submission['verdict'] = 'wro
 	passed: 0,
 	total: 3
 });
-const empty = (): Snapshot => ({ progress: {}, drafts: {}, submissions: {}, customTests: {} });
+const empty = (): Snapshot => emptySnapshot();
 
 describe('merge rule (ARCHITECTURE §7)', () => {
 	it('solved beats attempted, whichever side it is on', () => {
@@ -235,7 +239,9 @@ describe('readProgressFile', () => {
 			progress: { a: solved(1, 2) },
 			drafts: { a: { code: 'x', savedAt: at(2) } },
 			submissions: { a: [sub(2)] },
-			customTests: {}
+			customTests: {},
+			bookmarks: {},
+			notes: {}
 		});
 	});
 
@@ -300,5 +306,54 @@ describe('custom tests', () => {
 		expect(next.customTests.a).toHaveLength(1);
 		expect(report.customTests).toBe(1);
 		expect(mergeSnapshot({ ...empty(), customTests: s.customTests }, s).report.customTests).toBe(0);
+	});
+});
+
+describe('bookmarks and notes (chunk 12i)', () => {
+	const mark = (on: boolean, d: number) => ({ on, at: at(d) });
+	const note = (text: string, d: number) => ({ text, savedAt: at(d) });
+	const file = (o: Record<string, unknown>) => ({ app: 'sql-atlas', version: 1, exportedAt: at(1), progress: {}, drafts: {}, ...o });
+
+	it('clean rejects bad shapes and over-long notes', () => {
+		expect(cleanBookmark(mark(true, 1))).toEqual(mark(true, 1));
+		expect(cleanBookmark({ on: 'yes', at: at(1) })).toBeUndefined();
+		expect(cleanBookmark({ on: true, at: 'soon' })).toBeUndefined();
+		expect(cleanNote(note('x'.repeat(MAX_NOTE), 1))?.text).toHaveLength(MAX_NOTE);
+		expect(cleanNote(note('x'.repeat(MAX_NOTE + 1), 1))).toBeUndefined();
+		expect(cleanNote({ text: 3, savedAt: at(1) })).toBeUndefined();
+		expect(cleanNote(note('', 1))).toEqual(note('', 1)); // a cleared note
+	});
+
+	it('are read from a file, skipping bad entries; older files have none', () => {
+		const s = readProgressFile(
+			file({
+				bookmarks: { a: mark(true, 2), b: mark(false, 3), '../x': mark(true, 1), c: 'bad' },
+				notes: { a: note('join on id', 2), b: { text: 1 } }
+			})
+		);
+		expect(s.bookmarks).toEqual({ a: mark(true, 2), b: mark(false, 3) });
+		expect(s.notes).toEqual({ a: note('join on id', 2) });
+		expect(readProgressFile(file({}))).toMatchObject({ bookmarks: {}, notes: {} });
+	});
+
+	it('the newer bookmark change wins, and a removal is not undone by an older add', () => {
+		const local = { ...empty(), bookmarks: { a: mark(false, 5), b: mark(true, 1), c: mark(true, 1) } };
+		const incoming = { ...empty(), bookmarks: { a: mark(true, 3), b: mark(false, 2), c: mark(true, 9), d: mark(true, 1), e: mark(false, 1) } };
+		const { next, report } = mergeSnapshot(local, incoming);
+		// a: older add loses to the local removal; b: newer removal wins; c: same state, nothing to
+		// write; d: new; e: a removal of something never here is kept (so it can't come back) but
+		// doesn't count.
+		expect(next.bookmarks).toEqual({ b: mark(false, 2), d: mark(true, 1), e: mark(false, 1) });
+		expect(report.bookmarks).toBe(2);
+		// Ties keep local.
+		expect(mergeSnapshot({ ...empty(), bookmarks: { a: mark(true, 4) } }, { ...empty(), bookmarks: { a: mark(false, 4) } }).next.bookmarks).toEqual({});
+	});
+
+	it('the newer note wins, a cleared note included', () => {
+		const local = { ...empty(), notes: { a: note('mine', 5), b: note('old', 1), c: note('same', 1) } };
+		const incoming = { ...empty(), notes: { a: note('theirs', 3), b: note('', 2), c: note('same', 9), d: note('new', 1), e: note('', 1) } };
+		const { next, report } = mergeSnapshot(local, incoming);
+		expect(next.notes).toEqual({ b: note('', 2), d: note('new', 1), e: note('', 1) });
+		expect(report.notes).toBe(2);
 	});
 });

@@ -1,5 +1,5 @@
 /**
- * Transfer links: progress and drafts, deflated and base64url-encoded into a URL hash, so
+ * Transfer links: progress, drafts and bookmarks, deflated and base64url-encoded into a URL hash, so
  * another browser can import them by opening the link. The hash never reaches a server.
  *
  *   <site>/progress/#import=1<base64url(deflate-raw(JSON))>
@@ -30,11 +30,11 @@ function fromBase64Url(s: string): Uint8Array {
 }
 
 /**
- * The hash payload (without `#import=`). Submission history and custom tests are left out to
- * keep links short.
+ * The hash payload (without `#import=`). Submission history, custom tests and notes are left
+ * out to keep links short.
  */
 export async function encodeTransfer(file: ProgressFile): Promise<string> {
-	const { submissions: _subs, customTests: _custom, ...slim } = file;
+	const { submissions: _subs, customTests: _custom, notes: _notes, ...slim } = file;
 	const json = new TextEncoder().encode(JSON.stringify(slim));
 	return FORMAT + toBase64Url(await pipe(json, new CompressionStream('deflate-raw')));
 }

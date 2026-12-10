@@ -85,6 +85,10 @@ const pairs: [string, string, number][] = [
 	['--text', '--diff-missing-bg', 7],
 	['--text', '--diff-extra-bg', 7],
 	['--text', '--diff-changed-bg', 7],
+	// The bookmark star (a graphic: 3:1), on cards, the page and a hovered list row.
+	['--star', '--surface', 3],
+	['--star', '--bg', 3],
+	['--star', '--bg-alt', 3],
 	// Editor and code blocks.
 	...SYN.map(
 		(k): [string, string, number] => [`--syn-${k}`, '--code-bg', 4.5]

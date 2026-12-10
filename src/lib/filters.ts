@@ -1,7 +1,9 @@
 /**
  * Problem list filters (PRODUCT.md → Problem list). Pure functions only: the page keeps the
  * state in the URL query and calls these. AND across filters, OR within one, except the
- * category filter in "all" mode, where a problem must have every picked category.
+ * category filter in "all" mode, where a problem must have every picked category, and
+ * Bookmarked: it sits in the Status group (and the `status` query parameter) but narrows the
+ * other statuses, so "Not started + Bookmarked" is the bookmarks not started yet.
  */
 import type { Difficulty, ProblemIndex, ProblemMeta } from './problems/types';
 import type { ProblemProgress } from './progress/types';
@@ -16,6 +18,10 @@ export const STATUSES: { slug: Status; label: string }[] = [
 	{ slug: 'solved', label: 'Solved' }
 ];
 
+/** The Status filter's extra option (chunk 12i): only bookmarked problems. */
+export const BOOKMARKED = 'bookmarked';
+export const BOOKMARKED_LABEL = 'Bookmarked';
+
 export const SORTS: { slug: SortKey; label: string }[] = [
 	{ slug: 'default', label: 'Default (#)' },
 	{ slug: 'difficulty', label: 'Difficulty' },
@@ -29,6 +35,8 @@ export interface FilterState {
 	catMode: CatMode;
 	domains: string[];
 	status: Status[];
+	/** Only bookmarked problems (written into the `status` parameter as `bookmarked`). */
+	bookmarked: boolean;
 	q: string;
 	sort: SortKey;
 }
@@ -39,6 +47,7 @@ export const EMPTY_FILTERS: FilterState = {
 	catMode: 'any',
 	domains: [],
 	status: [],
+	bookmarked: false,
 	q: '',
 	sort: 'default'
 };
@@ -47,6 +56,9 @@ export const EMPTY_FILTERS: FilterState = {
 export type Facet = 'difficulty' | 'cats' | 'domains' | 'status';
 
 export type ProgressMap = Readonly<Record<string, ProblemProgress>>;
+/** Bookmarked slugs. */
+export type Marks = ReadonlySet<string>;
+const NO_MARKS: Marks = new Set();
 
 const DIFF_ORDER: Record<Difficulty, number> = { easy: 0, medium: 1, hard: 2 };
 
@@ -102,6 +114,7 @@ export function parseQuery(params: Pick<URLSearchParams, 'get'>, index: ProblemI
 			P.status,
 			STATUSES.map((s) => s.slug)
 		),
+		bookmarked: list(P.status, [BOOKMARKED]).length > 0,
 		q: (params.get(P.q) ?? '').trim().slice(0, 200),
 		sort: sort && SORTS.some((s) => s.slug === sort) ? sort : 'default'
 	};
@@ -118,7 +131,8 @@ export function toQuery(state: FilterState): string {
 	// "all" with fewer than two categories means the same as "any": keep the link short.
 	if (state.catMode === 'all' && state.cats.length > 1) add(P.catMode, 'all');
 	if (state.domains.length) add(P.domains, state.domains.join(','));
-	if (state.status.length) add(P.status, state.status.join(','));
+	const status = [...state.status, ...(state.bookmarked ? [BOOKMARKED] : [])];
+	if (status.length) add(P.status, status.join(','));
 	if (state.sort !== 'default') add(P.sort, state.sort);
 	return parts.join('&');
 }
@@ -129,6 +143,7 @@ export function isFiltered(state: FilterState): boolean {
 		state.cats.length > 0 ||
 		state.domains.length > 0 ||
 		state.status.length > 0 ||
+		state.bookmarked ||
 		state.q.trim() !== ''
 	);
 }
@@ -170,7 +185,8 @@ function matches(
 	s: FilterState,
 	progress: ProgressMap,
 	catLabels: ReadonlyMap<string, string>,
-	skip?: Facet
+	marks: Marks,
+	skip?: Facet | 'bookmarked'
 ): boolean {
 	if (skip !== 'difficulty' && s.difficulty.length && !s.difficulty.includes(p.difficulty))
 		return false;
@@ -184,6 +200,7 @@ function matches(
 	if (skip !== 'domains' && s.domains.length && !s.domains.includes(p.domain)) return false;
 	if (skip !== 'status' && s.status.length && !s.status.includes(statusOf(p.slug, progress)))
 		return false;
+	if (skip !== 'bookmarked' && s.bookmarked && !marks.has(p.slug)) return false;
 	return matchesSearch(p, s.q, catLabels);
 }
 
@@ -196,10 +213,11 @@ export function applyFilters(
 	problems: readonly ProblemMeta[],
 	state: FilterState,
 	progress: ProgressMap,
-	catLabels: ReadonlyMap<string, string>
+	catLabels: ReadonlyMap<string, string>,
+	marks: Marks = NO_MARKS
 ): ProblemMeta[] {
 	return sortProblems(
-		problems.filter((p) => matches(p, state, progress, catLabels)),
+		problems.filter((p) => matches(p, state, progress, catLabels, marks)),
 		state.sort,
 		progress
 	);
@@ -243,12 +261,13 @@ export function facetCounts(
 	problems: readonly ProblemMeta[],
 	state: FilterState,
 	progress: ProgressMap,
-	catLabels: ReadonlyMap<string, string>
+	catLabels: ReadonlyMap<string, string>,
+	marks: Marks = NO_MARKS
 ): Record<string, number> {
 	const counts: Record<string, number> = Object.fromEntries(options.map((o) => [o, 0]));
 	const conjunctive = facet === 'cats' && state.catMode === 'all';
 	const base = problems.filter((p) =>
-		matches(p, state, progress, catLabels, conjunctive ? undefined : facet)
+		matches(p, state, progress, catLabels, marks, conjunctive ? undefined : facet)
 	);
 	if (conjunctive) {
 		// `base` already has every picked category; add one more.
@@ -267,6 +286,20 @@ export function facetCounts(
 		for (const v of values) if (v in counts) counts[v]++;
 	}
 	return counts;
+}
+
+/**
+ * How many problems Bookmarked would leave if picked, given every other filter (it narrows, so
+ * the status picks count too).
+ */
+export function bookmarkedCount(
+	problems: readonly ProblemMeta[],
+	state: FilterState,
+	progress: ProgressMap,
+	catLabels: ReadonlyMap<string, string>,
+	marks: Marks
+): number {
+	return problems.filter((p) => marks.has(p.slug) && matches(p, state, progress, catLabels, marks, 'bookmarked')).length;
 }
 
 /**

@@ -77,7 +77,7 @@ page shows the first-visit view; progress fills in after mount. Rules in `src/li
 | Difficulty | multi-select chips | Easy, Medium, Hard |
 | Category (concept) | multi-select dropdown with search and counts | taxonomy in `CONTENT.md` |
 | Domain | multi-select dropdown | E-commerce, Product analytics, Finance, HR, Streaming, Logistics, … |
-| Status | multi-select | Not started, Attempted, Solved |
+| Status | multi-select | Not started, Attempted, Solved; then Bookmarked, which narrows the others (AND) |
 | Search | text | title, slug, number, category names |
 | Sort | single | Default (#), Difficulty, Title, Recently attempted |
 
@@ -137,6 +137,13 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   (count badge on the tab) lists the last 20 newest first as expandable rows (verdict, `k/N
   tests`, ms, "3 min ago"); opening one shows its code and Load into editor. Loading code says so
   in a strip under the pane and is one undo (`⌘Z`) away from what was there.
+- **Notes** (chunk 12i): a private plain-text note per problem (monospace textarea, not
+  markdown), saved 400 ms after typing stops and on blur / leaving, a quiet "Saved", a counter
+  from 4,500 characters, capped at 5,000. A dot on the tab when the problem has a note.
+- **Bookmark** (chunk 12i): a star button right after the title in the top bar (`aria-pressed`;
+  Shift+Alt+S from anywhere on the page, the editor included, listed in the shortcut sheet).
+  The problem list shows a star and a note mark after the title, and `/progress` has an
+  "n bookmarked" link to `/problems/?status=bookmarked`.
 
 **Right pane**
 - Editor: SQL highlighting, autocomplete of table and column names for this problem (also after

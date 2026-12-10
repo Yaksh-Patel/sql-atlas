@@ -8,6 +8,7 @@
 	import { progress, type MergeReport } from '#lib/progress/index.js';
 	import { readProgressFile } from '#lib/progress/merge.js';
 	import { decodeTransfer, encodeTransfer, transferPayload } from '#lib/progress/transfer.js';
+	import MarkIcon from '#lib/components/MarkIcon.svelte';
 	import Ring from '#lib/components/Ring.svelte';
 	import { byCategory, byDifficulty, overall, recentActivity, timeAgo } from '#lib/stats.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
@@ -20,6 +21,13 @@
 
 	let mounted = $state(false);
 	let prog = $state.raw<ReturnType<typeof progress.all>>({});
+	/** Bookmarked problems that are on the site (chunk 12i). */
+	let bookmarked = $state(0);
+	function readProgress() {
+		prog = progress.all();
+		const on = progress.bookmarks();
+		bookmarked = index.problems.filter((p) => p.slug in on).length;
+	}
 	// Counts cover problems on the site now (a file may carry problems this build doesn't have).
 	const total = $derived(overall(index.problems, prog));
 	const solved = $derived(total.solved);
@@ -51,7 +59,10 @@
 		progress.reset();
 		resetText = '';
 		link = '';
-		note = { kind: 'ok', text: 'Progress reset. This browser now has no solved problems, drafts, submissions or custom tests.' };
+		note = {
+			kind: 'ok',
+			text: 'Progress reset. This browser now has no solved problems, drafts, submissions, custom tests, bookmarks or notes.'
+		};
 	}
 
 	/** The last action's outcome, shown under the buttons. */
@@ -60,7 +71,7 @@
 	let fileInput: HTMLInputElement | undefined = $state();
 
 	/** A transfer link opened on this page, waiting for the visitor to confirm. */
-	let incoming: { file: unknown; problems: number; solved: number; drafts: number } | null =
+	let incoming: { file: unknown; problems: number; solved: number; drafts: number; bookmarks: number } | null =
 		$state(null);
 
 	const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -71,7 +82,9 @@
 			r.updated && `${plural(r.updated, 'problem')} updated`,
 			r.drafts && `${plural(r.drafts, 'draft')}`,
 			r.submissions && `${plural(r.submissions, 'past submission')}`,
-			r.customTests && `${plural(r.customTests, 'custom test')}`
+			r.customTests && `${plural(r.customTests, 'custom test')}`,
+			r.bookmarks && `${plural(r.bookmarks, 'bookmark')} added or removed`,
+			r.notes && `${plural(r.notes, 'note')}`
 		].filter(Boolean);
 		if (!parts.length) return 'Nothing new: this browser already had everything in it.';
 		const same = r.unchanged ? ` (${plural(r.unchanged, 'problem')} already up to date)` : '';
@@ -136,9 +149,9 @@
 	}
 
 	onMount(() => {
-		prog = progress.all();
+		readProgress();
 		mounted = true;
-		const off = progress.subscribe(() => (prog = progress.all()));
+		const off = progress.subscribe(readProgress);
 
 		const payload = transferPayload(location.hash);
 		if (payload !== null) {
@@ -152,7 +165,8 @@
 						file,
 						problems: list.length,
 						solved: list.filter((p) => p.status === 'solved').length,
-						drafts: Object.keys(s.drafts).length
+						drafts: Object.keys(s.drafts).length,
+						bookmarks: Object.values(s.bookmarks).filter((b) => b.on).length
 					};
 				})
 				.catch((e: Error) => (note = { kind: 'error', text: e.message }));
@@ -180,9 +194,13 @@
 		<section class="incoming" aria-labelledby="incoming-h" transition:fade={{ duration: ms(160) }}>
 			<h2 id="incoming-h">Import from a transfer link?</h2>
 			<p>
-				This link carries {plural(incoming.problems, 'problem')} ({incoming.solved} solved){incoming.drafts
-					? ` and ${plural(incoming.drafts, 'draft')}`
-					: ''}. Importing merges it into this browser: nothing here is lost, and solved problems
+				This link carries {plural(incoming.problems, 'problem')} ({incoming.solved} solved){[
+					incoming.drafts && plural(incoming.drafts, 'draft'),
+					incoming.bookmarks && plural(incoming.bookmarks, 'bookmark')
+				]
+					.filter(Boolean)
+					.map((t) => ` and ${t}`)
+					.join('')}. Importing merges it into this browser: nothing here is lost, and solved problems
 				stay solved.
 			</p>
 			<div class="actions">
@@ -207,6 +225,11 @@
 		<p class="totals" data-totals>
 			{#if mounted}
 				<b>{solved}</b> solved · <b>{attempted}</b> attempted · {total.total} problems on the site
+				{#if bookmarked}
+					· <a class="bm" href={`${resolve('/problems')}/?status=bookmarked`} data-bookmarked-count
+						><MarkIcon kind="star" filled /><b>{bookmarked}</b> bookmarked</a
+					>
+				{/if}
 				{#if solved + attempted === 0}
 					· <a href={`${resolve('/problems')}/`}>pick a first problem</a>
 				{/if}
@@ -260,7 +283,7 @@
 	<div class="tools">
 		<div class="tool">
 			<button type="button" class="btn" onclick={exportFile}>Export progress</button>
-			<p>Downloads a file with your solved problems, drafts, recent submissions and custom tests.</p>
+			<p>Downloads a file with your solved problems, drafts, recent submissions, custom tests, bookmarks and notes.</p>
 		</div>
 		<div class="tool">
 			<button type="button" class="btn" onclick={() => fileInput?.click()}>Import a file</button>
@@ -278,7 +301,7 @@
 		<div class="tool">
 			<button type="button" class="btn" onclick={copyLink}>Copy transfer link</button>
 			<p>
-				A link holding your progress and drafts. Open it in another browser to import them there.
+				A link holding your progress, drafts and bookmarks (not notes). Open it in another browser to import them there.
 			</p>
 		</div>
 	</div>
@@ -302,7 +325,7 @@
 	<h2>Start over</h2>
 	<form class="danger" onsubmit={resetAll}>
 		<p>
-			Erases every solved problem, draft, submission and custom test in this browser. It can't be undone from
+			Erases every solved problem, draft, submission, custom test, bookmark and note in this browser. It can't be undone from
 			here, so <button type="button" class="linkish" onclick={exportFile}>export a copy</button> first
 			if you might want it back.
 		</p>
@@ -341,6 +364,18 @@
 		color: var(--text);
 		font-family: var(--font-display);
 		font-size: 1.3rem;
+	}
+	.bm {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 5px;
+	}
+	.bm :global(svg) {
+		align-self: center;
+		color: var(--star);
+	}
+	.bm b {
+		color: inherit;
 	}
 	.tools {
 		display: grid;

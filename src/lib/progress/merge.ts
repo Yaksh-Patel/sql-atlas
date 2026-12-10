@@ -3,7 +3,17 @@
  * build, an imported file, a transfer link), schema migrations, and the merge rule shared by
  * import now and cloud sync later (ARCHITECTURE §7). No storage access here.
  */
-import type { CustomTest, Draft, MergeReport, ProblemProgress, ProgressFile, Submission, Verdict } from './types';
+import type {
+	BookmarkMark,
+	CustomTest,
+	Draft,
+	MergeReport,
+	Note,
+	ProblemProgress,
+	ProgressFile,
+	Submission,
+	Verdict
+} from './types';
 
 /** The schema version this build writes. Bump it together with a MIGRATIONS entry. */
 export const SCHEMA_VERSION = 1;
@@ -18,6 +28,8 @@ export const MAX_CODE = 64 * 1024;
  * MAX_INPUT in custom-test.ts (a unit test checks; this module stays free of page code).
  */
 export const MAX_TEST_INPUT = 512 * 1024;
+/** Longest note kept (the Notes tab's textarea stops there). */
+export const MAX_NOTE = 5000;
 
 /** Migrations[n] turns a version-n object into version n+1. None yet: v1 is the first. */
 export type Migration = (o: Record<string, unknown>) => Record<string, unknown>;
@@ -33,7 +45,20 @@ export interface Snapshot {
 	drafts: Record<string, Draft>;
 	submissions: Record<string, Submission[]>;
 	customTests: Record<string, CustomTest[]>;
+	/** Including removed ones (`on: false`), so a removal survives a merge. */
+	bookmarks: Record<string, BookmarkMark>;
+	/** Including cleared ones (empty text), for the same reason. */
+	notes: Record<string, Note>;
 }
+
+export const emptySnapshot = (): Snapshot => ({
+	progress: {},
+	drafts: {},
+	submissions: {},
+	customTests: {},
+	bookmarks: {},
+	notes: {}
+});
 
 const VERDICTS: readonly Verdict[] = ['accepted', 'wrong', 'error', 'timeout', 'slow'];
 const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/;
@@ -116,6 +141,18 @@ export function cleanCustomTests(v: unknown): { list: CustomTest[]; lossy: boole
 	const list = mergeCustomTests([], clean).list;
 	return { list, lossy: list.length !== v.length };
 }
+
+export function cleanBookmark(v: unknown): BookmarkMark | undefined {
+	return isObj(v) && typeof v.on === 'boolean' && isTime(v.at) ? { on: v.on, at: v.at } : undefined;
+}
+
+export function cleanNote(v: unknown): Note | undefined {
+	if (!isObj(v) || typeof v.text !== 'string' || v.text.length > MAX_NOTE || !isTime(v.savedAt)) return undefined;
+	return { text: v.text, savedAt: v.savedAt };
+}
+
+/** The stored bookmarks blob, slug → mark; damaged entries are dropped. */
+export const cleanBookmarks = (v: unknown) => cleanMap(v, cleanBookmark).map;
 
 const sortSubs = (list: Submission[]) => [...list].sort((a, b) => time(b.at) - time(a.at));
 
@@ -214,7 +251,9 @@ export function readProgressFile(raw: unknown, migrations: Record<number, Migrat
 		const r = cleanCustomTests(x);
 		return r.list.length ? r.list : undefined;
 	}).map;
-	return { progress, drafts, submissions, customTests };
+	const bookmarks = cleanBookmarks(m.data.bookmarks);
+	const notes = cleanMap(m.data.notes, cleanNote).map;
+	return { progress, drafts, submissions, customTests, bookmarks, notes };
 }
 
 // ---- Merging ----
@@ -281,8 +320,17 @@ const same = (x: ProblemProgress, y: ProblemProgress) =>
  * write), so the store rewrites nothing it doesn't have to.
  */
 export function mergeSnapshot(local: Snapshot, incoming: Snapshot): { next: Snapshot; report: MergeReport } {
-	const next: Snapshot = { progress: {}, drafts: {}, submissions: {}, customTests: {} };
-	const report: MergeReport = { added: 0, updated: 0, unchanged: 0, drafts: 0, submissions: 0, customTests: 0 };
+	const next = emptySnapshot();
+	const report: MergeReport = {
+		added: 0,
+		updated: 0,
+		unchanged: 0,
+		drafts: 0,
+		submissions: 0,
+		customTests: 0,
+		bookmarks: 0,
+		notes: 0
+	};
 
 	for (const [slug, theirs] of Object.entries(incoming.progress)) {
 		const ours = local.progress[slug];
@@ -312,6 +360,19 @@ export function mergeSnapshot(local: Snapshot, incoming: Snapshot): { next: Snap
 		next.customTests[slug] = r.list;
 		report.customTests += r.taken;
 	}
+	// Bookmarks and notes: the newer change wins, removals included (ties keep local).
+	for (const [slug, theirs] of Object.entries(incoming.bookmarks)) {
+		const ours = local.bookmarks[slug];
+		if (ours && (time(theirs.at) <= time(ours.at) || ours.on === theirs.on)) continue;
+		next.bookmarks[slug] = theirs;
+		if ((ours?.on ?? false) !== theirs.on) report.bookmarks++;
+	}
+	for (const [slug, theirs] of Object.entries(incoming.notes)) {
+		const ours = local.notes[slug];
+		if (ours && (time(theirs.savedAt) <= time(ours.savedAt) || ours.text === theirs.text)) continue;
+		next.notes[slug] = theirs;
+		if ((ours?.text ?? '') !== theirs.text) report.notes++;
+	}
 	return { next, report };
 }
 
@@ -328,5 +389,7 @@ export function toFile(s: Snapshot, exportedAt: string, withSubmissions = true):
 		file.submissions = s.submissions;
 		file.customTests = s.customTests;
 	}
+	file.bookmarks = s.bookmarks;
+	file.notes = s.notes;
 	return file;
 }
