@@ -10,9 +10,11 @@ launch announcement is dropped: Yaksh, 2026-12-10, "ignore announcement part"; d
 before calling it live (a red CI never deploys; CI lessons below).
 
 **Current chunk: 10g, content batch** (PLAN → *Chunk 10g*): it starts with me proposing the
-list for Yaksh to approve (DML problems not taken, Yaksh 2026-12-10). **List proposed
-2026-12-10** (13 problems, `docs/brainstorming/interview-patterns.md` → *Batch 10g*): waiting on
-his approval or changes, then parallel writers as in 10f. **12j (activity calendar
+list for Yaksh to approve (DML problems not taken, Yaksh 2026-12-10). **List approved
+2026-12-10** (13 problems, `docs/brainstorming/interview-patterns.md` → *Batch 10g*; #11 swapped
+to UNION ALL, #12/#13 kept). **Next session: start the parallel writers** (Yaksh will ask), one
+per domain pair, each in its own `_w10g-<name>/` scratch folder, as in 10f; then review, merge,
+place in study plans, build, test, push 12j + 10g together and check CI. **12j (activity calendar
 and streaks) is built and committed locally, not pushed** (see its Done entry). Post-launch
 chunks 12b–12j and 10d–10f are done. 12h's first CI run failed in *Compile problems (quality gates)* (run 48490788589; passes
 locally, logs need sign-in, cause unconfirmed). Yaksh had 12i pushed early (2026-12-10) to re-run

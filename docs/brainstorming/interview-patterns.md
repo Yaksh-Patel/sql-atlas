@@ -137,7 +137,7 @@ on 8. Difficulty 5 Easy / 7 Medium / 3 Hard.
 Not in this batch: year-over-year change (partial via 0017), and more top-N practice (five
 problems already).
 
-## Batch 10g (13 problems, 0081–0093; proposed 2026-12-10, waiting on Yaksh)
+## Batch 10g (13 problems, 0081–0093; approved 2026-12-10)
 
 Year-over-year (the last partial row), the five thinnest categories brought to 4 each (cohorts,
 funnels, anti-joins, pivoting, JSON), one more each for set-ops, recursive CTEs and percentiles
@@ -158,11 +158,18 @@ finance, hr and social get two.
 | 8 | M | marketing | Answers per question from JSON survey responses | JSON (jsonb_each_text over an object). Keys differ between survey versions; blank strings and JSON null aren't answers |
 | 9 | M | logistics | Full location codes for warehouse bins | recursive CTE + strings: build "WH1-Z2-A07-S3-B12" from a parent tree. Path in root-to-leaf order; bins only (not every node); a node whose parent is missing is left out |
 | 10 | E | product-analytics | Page load at the median and 90th percentile | percentiles per release. PERCENTILE_CONT not DISC, not AVG; timeouts (NULL) left out |
-| 11 | E | finance | Customers reached by both email and post | set-ops (INTERSECT). Intersect on the customer only, not (customer, date); repeat contacts don't multiply |
+| 11 | E | finance | Contacts per customer across email and post | set-ops (UNION ALL, then count). The two tables have different column names; UNION silently drops repeat rows (two letters on the same day, or an email and a letter on the same day once the channel isn't selected) and undercounts; customers reached by one channel only still count |
 | 12 | M | social | Conversations from direct messages | sessions, 2nd scenario + unordered pairs. A new conversation after 60+ minutes of quiet in either direction; A→B and B→A are one pair (LEAST/GREATEST); the exact 60-minute boundary |
 | 13 | H | hr | Days on leave, overlaps counted once | merge intervals, 2nd scenario. Overlapping and back-to-back leave merged; inclusive day counts; leave crossing into 2026 clipped to 2025 |
 
 After it: cohorts 4, funnels 4, anti-joins 4, pivoting 4, JSON 4, set-ops 5, recursive 5,
-percentiles 5, subqueries 5. Study plans (placed after approval, blurb counts updated): likely
+percentiles 5, subqueries 5.
+
+**Approved by Yaksh 2026-12-10** with one change: #11 was "Customers reached by both email and
+post" (INTERSECT), swapped for the UNION ALL problem above (my recommendation; INTERSECT was too
+basic). #12 and #13 kept as proposed. Next session: parallel writers, one per domain pair, each
+in its own `_w10g-<name>/` scratch folder (PLAN 10g, as in 10f).
+
+Study plans (placed after approval, blurb counts updated): likely
 #5, #7, #10, #11 in *SQL basics*; #12 in *Window functions, start to finish*; #1, #2, #13 in
 *Dates and time*; #3, #8 in *Interview warm-up*; #2, #4, #6, #13 in *The Hard set*.
