@@ -18,8 +18,8 @@ CI: run **48536297737** (`e029a0f`, 12h + 12i) passed the quality gates, unit te
 check, then e2e and deploy: **CI green, 12h and 12i are live** (checked the live page for the
 star and Notes tab). If the gates fail again some day, it's not a one-off: ask Yaksh for the log. **Pushes are batched** (Yaksh,
 2026-12-10: each push runs Actions): commit each chunk locally, push every 2–3 chunks (sooner
-only for a major change); list unpushed commits here. **Unpushed:** `8952a73`, `8cf3176` (STATUS only) and **chunk 12j** (one commit, plus this
-STATUS). Push with the next chunk (10g), or sooner if Yaksh wants to see 12j live; then check the run. PLAN → Backlog holds the unordered
+only for a major change); list unpushed commits here. **Unpushed:** `8952a73`, `8cf3176` (STATUS only) and **chunk 12j** (`19f1634`, STATUS included).
+Push with the next chunk (10g), or sooner if Yaksh wants to see 12j live; then check the run. PLAN → Backlog holds the unordered
 extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
 Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
