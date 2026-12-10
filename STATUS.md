@@ -12,8 +12,9 @@ announcement is dropped (2026-12-10, "ignore announcement part"); don't raise it
 every push: check the run's result before calling it live (a red CI never deploys; CI lessons
 below).
 
-**Pushed 2026-12-10:** batch 10h and this close-out, together (CI result recorded just below
-once checked).
+**Pushed 2026-12-10:** batch 10h and the close-out, together (`1ab7802`). CI run
+**48604724204** green (about 37 min); live site checked (sitemap lists 107 problems, new problem
+pages load). **Unpushed:** this STATUS commit only (push with whatever comes next).
 
 **CI notes:** 12h's first CI
 run failed in *Compile problems (quality gates)* (run 48490788589; passes locally, logs need
