@@ -592,6 +592,20 @@ categories and adds Hard problems. **Proposed 2026-12-10** in
   add the new techniques as checklist rows; place the problems in the study plans.
 - **Done when:** the list is approved, the batch is built, CI green.
 
+
+### Chunk 10i: Content batch (~12–14 problems) · Needs Yaksh (approve the list)
+Same method as 10g/10h: I propose a list first (title, difficulty, domain, categories, the
+trap) in `docs/brainstorming/interview-patterns.md` → *Batch 10i*; Yaksh approves; then parallel
+writers, two problems each, each in its own `_w10i-<name>/` (the 10h brief is the model:
+scratch folder only, own domain files only, no git, gates checked before reporting).
+- **Candidates:** distinct users over a rolling 7 days (held back from 10h); the thin spots in
+  STATUS → *Coverage after 10h* (Hard filtering and subqueries, Medium filtering, Easy
+  gaps-islands and recursive CTEs, JSON at 4); techniques not yet on the checklist.
+- Keep the mix near a third each, every domain at least one; place the problems in the study
+  plans (blurb counts) and add checklist rows.
+- Keep each writer's spend in mind: seven Opus writers at once hit the 5-hour limit in 10h.
+- **Done when:** the list is approved, the batch is built, pushed with 10h, CI green.
+
 ---
 
 ## Phase 2 (after v1; detail these chunks when v1 is live)

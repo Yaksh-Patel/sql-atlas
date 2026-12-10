@@ -13,9 +13,10 @@ result before calling it live (a red CI never deploys; CI lessons below).
 **Unpushed:** the 10g/12j STATUS commit and batch 10h (push with the next chunk, or sooner if
 Yaksh asks; then check CI and the live site: 107 problems).
 
-**Next chunk:** none set. Chunk 10h is built; the next content batch (10i) would start with a
-proposed list for Yaksh (candidates: distinct users over a rolling 7 days; the thin spots under
-*Coverage after 10h*). Ask Yaksh what he wants next rather than starting one. Phase 2 stays parked. 12h's first CI
+**Current chunk: 10i, content batch** (Yaksh, 2026-12-10, "lets go with next chunk"; PLAN →
+*Chunk 10i*). Step 1: propose a list in `docs/brainstorming/interview-patterns.md` → *Batch 10i*
+and **wait for Yaksh's approval** before starting writers. After 10i is built, **push** (10h +
+10i + the STATUS commits make it a batch) and check CI and the live site. Phase 2 stays parked. 12h's first CI
 run failed in *Compile problems (quality gates)* (run 48490788589; passes locally, logs need
 sign-in); the rerun passed, so it looked like a one-off. If the gates fail again, it's not:
 ask Yaksh for the log. **Pushes are batched** (Yaksh, 2026-12-10: each push runs Actions):
