@@ -23,6 +23,11 @@ and batch 10d) stay in the backlog: Yaksh, 2026-12-09, "I am solving each proble
 reviewing them alongside"; apply his lists whenever he brings them. Unordered extras stay in
 PLAN → Backlog.
 
+**10f in progress (2026-12-10):** 12f CI green. Steps 1–2 done: the technique checklist is in
+`docs/brainstorming/interview-patterns.md` (coverage checked against the reference solutions),
+ending with a proposed 15-problem list (0066–0080). **Waiting on Yaksh to approve the list**;
+then parallel writers, one per domain, as in 10e.
+
 **Waiting on Yaksh (backlog, at his pace):** a try of the editor settings (12f: defaults and
 the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
