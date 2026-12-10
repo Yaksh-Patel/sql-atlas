@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProblemMeta } from './problems/types';
 import type { ProblemProgress, Submission } from './progress/types';
 import { highlightSql } from './sql-highlight';
-import { byCategory, byDifficulty, featured, nextUp, overall, recentActivity, timeAgo } from './stats';
+import { byCategory, byDifficulty, nextUp, overall, recentActivity, timeAgo } from './stats';
 
 const meta = (id: number, difficulty: ProblemMeta['difficulty'], categories: string[], added = '2026-12-01'): ProblemMeta => ({
 	id,
@@ -74,10 +74,6 @@ describe('progress summaries', () => {
 		expect(nextUp(problems, {})).toMatchObject({ kind: 'start', problem: { id: 1 } });
 		const all = Object.fromEntries(problems.map((x) => [x.slug, p('solved', '2026-12-01T00:00:00Z')]));
 		expect(nextUp(problems, all)).toEqual({ kind: 'done' });
-	});
-
-	it('features the newest problem of each difficulty', () => {
-		expect(featured(problems, difficulties).map((x) => x.id)).toEqual([4, 2, 3]);
 	});
 
 	it('merges submissions across problems, newest first', () => {

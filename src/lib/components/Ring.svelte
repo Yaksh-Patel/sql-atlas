@@ -1,12 +1,26 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	// A progress ring: `value` of `total`, drawn in `color` (a CSS colour, e.g. var(--easy)).
+	// `children` replaces the centre's "value/total" (the home page puts a percentage there);
+	// `caption: false` keeps the label for screen readers only.
 	let {
 		value,
 		total,
 		color = 'var(--accent)',
 		size = 92,
-		label
-	}: { value: number; total: number; color?: string; size?: number; label: string } = $props();
+		label,
+		caption = true,
+		children
+	}: {
+		value: number;
+		total: number;
+		color?: string;
+		size?: number;
+		label: string;
+		caption?: boolean;
+		children?: Snippet;
+	} = $props();
 
 	const R = 40;
 	const C = 2 * Math.PI * R;
@@ -26,9 +40,11 @@
 				stroke-dashoffset={C * (1 - frac)}
 			/>
 		</svg>
-		<span class="mid" aria-hidden="true"><b>{value}</b><span>/{total}</span></span>
+		<span class="mid" aria-hidden="true"
+			>{#if children}{@render children()}{:else}<b>{value}</b><span>/{total}</span>{/if}</span
+		>
 	</div>
-	<figcaption>{label}</figcaption>
+	<figcaption class:visually-hidden={!caption}>{label}</figcaption>
 </figure>
 
 <style>

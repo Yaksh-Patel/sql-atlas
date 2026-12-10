@@ -40,7 +40,7 @@ describe('plans', () => {
 
 	it('tallies progress and difficulty', () => {
 		const t = planTally(planSteps(plan, problems), { p1: st('solved'), p3: st('attempted'), p2: st('solved') });
-		expect(t).toEqual({ total: 3, solved: 1, attempted: 1, easy: 2, medium: 0, hard: 1 });
+		expect(t).toEqual({ total: 3, solved: 1, attempted: 1, easy: 2, medium: 0, hard: 1, solvedBy: { easy: 1, medium: 0, hard: 0 } });
 	});
 
 	it('continues at the first unsolved step in order, not the latest attempt', () => {

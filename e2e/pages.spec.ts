@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { CompiledProblem, ProblemIndex } from '../src/lib/problems/types';
-import { featured } from '../src/lib/stats';
+import { nextUp } from '../src/lib/stats';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -43,8 +43,8 @@ test('every v1 page is reachable from the nav and renders', async ({ page }) => 
 	const nav = page.getByRole('navigation', { name: 'Primary' });
 
 	await page.goto('');
-	await expect(page.locator('h1')).toContainText('Write SQL');
-	await expect(page.locator('.feat li')).toHaveCount(index.difficulties.filter((d) => byId.some((p) => p.difficulty === d.slug)).length);
+	await expect(page.locator('h1')).toHaveText('Practise PostgreSQL in your browser');
+	await expect(page.locator('[data-home-plans] [data-plan-bar]')).toHaveCount(index.plans.length);
 
 	await nav.getByRole('link', { name: 'Problems' }).click();
 	await expect(page).toHaveURL(/\/problems\/$/);
@@ -67,7 +67,7 @@ test('every v1 page is reachable from the nav and renders', async ({ page }) => 
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
 	await page.getByRole('link', { name: 'SQL Atlas home' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: /Write SQL/ })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: /Practise PostgreSQL/ })).toBeVisible();
 
 	const res = await page.goto('no-such-page/');
 	expect(res?.status()).toBe(404);
@@ -154,22 +154,22 @@ test('submissions are listed newest first and load back into the editor', async 
 	await expect.poll(async () => squash(await editorText(page))).toBe(squash(p.solution));
 });
 
-test('home: start, continue, featured and topics follow progress', async ({ page }) => {
+test('home: start, continue, the overall ring and topics follow progress', async ({ page }) => {
 	await page.goto('');
-	await expect(page.locator('[data-next="start"]')).toBeVisible();
+	// A first visit starts with the easiest problem.
+	const first = nextUp(index.problems, {});
+	if (first.kind !== 'start') throw new Error('the index has no problems');
+	const target = first.problem;
+	await expect(page.locator('[data-next="start"]')).toContainText(target.title);
 	await expect(page.locator('[data-home-solved] .big')).toHaveText('0');
+	await expect(page.locator('[data-home-pct]')).toHaveText('0%');
 
-	// The newest Easy problem is the one featured on the home page.
-	const target = featured(index.problems, index.difficulties)[0];
 	await open(page, target.slug);
 	await submit(page, 'SELECT 1', 'wrong');
 
 	await page.goto('');
 	const next = page.locator('[data-next="continue"]');
 	await expect(next).toContainText(target.title);
-	await expect(page.locator('.feat-card').filter({ hasText: target.title }).locator('.st')).toContainText(
-		'Attempted'
-	);
 
 	// A topic card opens the filtered list.
 	const cat = target.categories[0];
@@ -180,6 +180,28 @@ test('home: start, continue, featured and topics follow progress', async ({ page
 	await page.goto('');
 	await page.locator('[data-next="continue"]').click();
 	await expect(page.locator('.ws h1')).toContainText(target.title);
+});
+
+test('home: the ring shows the solved share rounded down, never 100% with a problem open', async ({ page }) => {
+	// Everything solved but the last problem: e.g. 79 of 80 is 98.75%, which reads 98%, not 99%.
+	const done = byId.slice(0, -1);
+	await page.goto('');
+	await page.evaluate((slugs) => {
+		const now = new Date().toISOString();
+		const progress = Object.fromEntries(
+			slugs.map((s) => [s, { status: 'solved', firstSolvedAt: now, lastAttemptAt: now, runs: 1, submits: 1 }])
+		);
+		localStorage.setItem('sql-atlas:v1:progress', JSON.stringify({ version: 1, progress }));
+	}, done.map((p) => p.slug));
+	await page.reload();
+
+	const share = Math.floor((done.length / byId.length) * 100);
+	await expect(page.locator('[data-home-solved] .big')).toHaveText(String(done.length));
+	await expect(page.locator('[data-home-solved]')).toContainText(`/ ${byId.length} solved`);
+	await expect(page.locator('[data-home-pct]')).toHaveText(`${share}%`);
+	expect(share).toBeLessThan(100);
+	await expect(page.locator('[data-next="start"]')).toContainText(byId[byId.length - 1].title);
+	await expect(page.getByRole('img', { name: `All problems: ${done.length} of ${byId.length} solved` })).toBeVisible();
 });
 
 test('progress page: rings, topics, recent submissions, and a typed reset', async ({ page }) => {

@@ -2,25 +2,22 @@
 
 ## Start here (handoff written 2026-12-10)
 
-**v1 is live** at https://yaksh-patel.github.io/sql-atlas/. **Batch 10f (0066–0080) is
-committed and pushed on 2026-12-10**, taking the site to 80 problems (25 Easy, 33 Medium, 22
-Hard, 8 per domain): check its CI run first, then open a few of the new problems and /plans/ on
-the live site. 12f (`31be43b`), 12e and 10e are CI green. Chunks 0–12 are done; chunk 12's only
-open item is **Yaksh announcing the launch**. Habit for every push: check the run's result
+**v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 80 problems (batch 10f CI green
+2026-12-10). **Chunk 12g (home page and plan tiles decluttered) is built and pushed on 2026-12-10**:
+check its CI run first, then it waits on **Yaksh's final look** at home, /plans/ and a plan page
+(the layout is my design; he said he'd give it the final look). Chunks 0–12 are done; chunk 12's
+only open item is **Yaksh announcing the launch**. Habit for every push: check the run's result
 before calling it live (a red CI never deploys; CI lessons below).
 
-**Post-launch chunks 12b–12f and 10d–10f are all done. Current chunk: 12g, home page and
-study-plan tiles decluttered** (PLAN → *Chunk 12g*; Yaksh, 2026-12-10: the hero copy goes, one
-Study plans tile on home, plan tiles as a small Easy/Medium/Hard/Total table with a
-difficulty-coloured bar, overall % in Your progress; the home layout is my design, he gives it the
-final look). PLAN → Backlog holds the unordered extras; `docs/brainstorming/interview-patterns.md`
-holds the technique checklist for any later content batch (every row covered bar
-year-over-year). Phase 2 (13 domain, 14–15 sign-in) is **parked** for a long while (Yaksh,
-2026-12-09), so don't propose it. Problem reviews (12c for the launch set, batches 10d–10f) stay
-in the backlog: Yaksh, 2026-12-09, "I am solving each problem at my pace and reviewing them
-alongside"; apply his lists whenever he brings them.
+**No current chunk after 12g.** Post-launch chunks 12b–12g and 10d–10f are all done. Next work
+comes from Yaksh: his look at 12g, his problem reviews, or a pick from PLAN → Backlog (unordered
+extras). `docs/brainstorming/interview-patterns.md` holds the technique checklist for any later
+content batch (every row covered bar year-over-year). Phase 2 (13 domain, 14–15 sign-in) is
+**parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
+the launch set, batches 10d–10f) stay in the backlog: Yaksh, 2026-12-09, "I am solving each
+problem at my pace and reviewing them alongside"; apply his lists whenever he brings them.
 
-**Waiting on Yaksh (backlog, at his pace):** his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
+**Waiting on Yaksh (backlog, at his pace):** his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
 the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
@@ -35,6 +32,36 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
+- **Chunk 12g, home page and plan tiles decluttered** (built in parallel: I wrote the shared
+  pieces, one agent did the plan tiles and pages, one the home page; then I merged, built, ran
+  everything and checked screenshots in both themes, empty and with progress).
+  - Shared: `DifficultyBar.svelte` (segmented Easy→Medium→Hard bar, `sm` 4 px / `md` 6 px), used
+    by the problems page header, the plan tiles, a plan's page and the home Study plans tile.
+    `planTally` gains `solvedBy` (solved per difficulty).
+  - **Plan tile** (`PlanCard.svelte`, `compact` variant gone, no blurb): title + →, one row per
+    difficulty the plan has (label in `--easy/--medium/--hard`, `solved / total` in tabular
+    figures, slashes aligned), a Total row (`[data-plan-solved]`, text `2 / 9`), the bar. Titles
+    that wrap push nothing: tables and bars line up across a row, so one-level plans (SQL
+    basics, Hard set) have space above their rows. **/plans/**: kicker and lede gone (lede is
+    the meta description), 3 tiles per row. **Plan page**: unchanged apart from a small
+    Easy/Medium/Hard `solved / total` list plus the bar on the right of the summary card (the
+    card was half empty).
+  - **Home**: one-line `h1` "Practise PostgreSQL in your browser" + Browse problems; three equal
+    tiles: Continue/Start (kicker "Start with" / "Up next", helper "6 hidden tests" / "Last
+    tried 3 h ago"), Your progress (Ring with the overall % in the centre, rounded down,
+    `[data-home-pct]`; `30 / 80 solved`, "n attempted", level bars as counts), Study plans
+    (`[data-home-plans]`: "5 plans" + one thin bar per plan, `[data-plan-bar][data-solved]`);
+    Practise by topic as compact chips. Hero copy, demo figure, plan band and Featured are gone
+    (`featured()` removed from `stats.ts`). About already said no sign-up / progress stays in
+    this browser, so nothing moved there. `Ring` gained an optional centre snippet and
+    `caption={false}` (visually hidden label); existing callers unchanged.
+  - Tests: unit 430 → 428 (featured's test removed, planTally's extended); Chrome e2e 340 → 342
+    (ring rounds down: 79/80 reads 98%; home focus order Browse → Start → progress → plans →
+    first topic). `npm run check` clean. An `aria-label` I tried on plan tiles failed axe
+    (`label-content-name-mismatch`), so the tile's link name is its full text.
+  - For Yaksh to judge: the gap between "5 plans" and its bars on the home tile (bars sit at the
+    bottom, level with the progress tile's bars); the empty space above one-level plan tiles;
+    the kickers and helper lines on the Continue tile.
 - **Chunk 10f, interview-pattern batch** (15 problems, 0066–0080; list approved by Yaksh
   2026-12-10). Step 1–2: the technique checklist (`docs/brainstorming/interview-patterns.md`),
   coverage checked against the reference solutions (no reference used `LEAD`, `STRING_AGG`,

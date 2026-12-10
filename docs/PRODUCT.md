@@ -21,22 +21,32 @@ What sets it apart from the sites it resembles:
 
 | Route | Page |
 |---|---|
-| `/` | Home: hero, progress summary, "continue where you left off", categories, featured problems |
+| `/` | Home: one-line title, three tiles (continue/start, progress, study plans), topics |
 | `/problems` | Problem list with filters |
 | `/problems/<slug>` | Problem workspace (statement + editor + results) |
-| `/plans` | Study plans: one card per plan (chunk 12e) |
+| `/plans` | Study plans: one tile per plan (chunk 12e; tiles redesigned in 12g) |
 | `/plans/<slug>` | One study plan: intro, progress ring, Continue, ordered steps under section headings |
 | `/progress` | Your progress: solved by difficulty and category, export/import, reset |
 | `/about` | What this is, how grading works, credits, feedback link (GitHub issues) |
 | `404` | Themed not-found page |
 
-*Home as built (chunk 9):* the hero, then two cards: **Pick up where you left off** (the unsolved
-problem worked on most recently, with Continue) or, with nothing in progress, **New here? Start
-with** / **Up next** (the easiest unsolved problem), and **Your progress** (solved of total, a bar
-per difficulty; links to `/progress`). Then **Featured problems** (the newest of each difficulty,
-with ✓ / ◐ status) and **Practise by topic** (one card per category that has problems, linking to
-the filtered list, with a solved bar). The prerendered page shows the first-visit view; progress
-fills in after mount. Rules in `src/lib/stats.ts`.
+*Home (chunk 9, decluttered in chunk 12g):* no hero copy. A small one-line `h1` ("Practise
+PostgreSQL in your browser") with **Browse problems** on the right; the meta description keeps
+the longer pitch. Then one row of three equal tiles:
+- **Continue / Start**: **Pick up where you left off** (the unsolved problem worked on most
+  recently: number, title, difficulty, "Last tried …", Continue) or, with nothing in progress,
+  **Start with** / **Up next** (the easiest unsolved problem, its hidden-test count, Start
+  solving); **All done** once everything is solved.
+- **Your progress** (links to `/progress`): a ring with the overall solved percentage in its
+  centre, rounded **down** (99.6 % reads 99 %, never 100 % with a problem open), `34 / 80 solved`
+  beside it (plus "n attempted"), and one bar per difficulty with counts only.
+- **Study plans** (links to `/plans`): "5 plans" and one thin bar per plan in index order, the
+  shared segmented `DifficultyBar` (Easy → Medium → Hard). No plan names or blurbs.
+
+Below, **Practise by topic**: compact chips (label, `solved/total`, thin bar), one per category
+that has problems, linking to the filtered list. No copy on home runs past one line; "No
+sign-up, progress stays in this browser" and how grading works live in About. The prerendered
+page shows the first-visit view; progress fills in after mount. Rules in `src/lib/stats.ts`.
 
 ## Problem list (`/problems`)
 
@@ -231,7 +241,11 @@ content). Plans live in `problems/_plans.yaml` (slug, title, blurb, sections of 
 the build rejects unknown slugs and repeats within a plan, and a problem may sit in several
 plans. Plan progress is the problems' progress: no storage of its own.
 
-- `/plans/`: a card per plan (title, blurb, problem count and difficulty mix, `k/N solved` bar).
+- `/plans/`: the `h1` and a grid of tiles, three a row at desktop widths (chunk 12g: no kicker or
+  lede; the pitch is the meta description). A tile (`PlanCard.svelte`) is the title with →, then a
+  small table: one row per difficulty the plan has (label in its difficulty colour, `solved / total`
+  right-aligned in tabular figures), a rule, a **Total** row, and the shared segmented
+  `DifficultyBar`. No blurb on the tile; it stays on the plan's own page.
 - `/plans/<slug>/`: back link, title and blurb, a summary card (a ring of `k/N` solved, then
   *Start the plan* or *Next up: step N, <title>* with **Continue**, or *Plan complete* when every
   step is solved), then the steps numbered through the whole plan, under section headings, with
@@ -242,8 +256,7 @@ plans. Plan progress is the problems' progress: no storage of its own.
   on the last step Next reads **Plan** and goes back to it. After an accepted Submit the button
   reads *Next in plan →* (or *Back to <plan> →*). Without `?plan`, or with a plan that doesn't
   include the problem, nav is by problem number as before.
-- Home has a **Study plans** band (compact cards) between the progress cards and Featured
-  problems; the header nav has **Study plans** between Problems and Progress.
+- Home has one **Study plans** tile (a thin bar per plan; see *Home* above); the header nav has **Study plans** between Problems and Progress.
 - First plans (Yaksh, 2026-12-10): SQL basics (14 Easy) · Window functions, start to finish (16) ·
   Dates and time (12) · Interview warm-up (15) · The Hard set (all 19 Hard). New batches get
   folded into the plans that fit.

@@ -10,8 +10,12 @@
 	import { nextStep, planSteps, planTally } from '#lib/plans.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import Ring from '#lib/components/Ring.svelte';
+	import DifficultyBar from '#lib/components/DifficultyBar.svelte';
 	import type { ProblemMeta } from '#lib/problems/types.js';
 	import type { PageProps } from './$types';
+
+	const LEVELS = ['easy', 'medium', 'hard'] as const;
+	const ZERO = { easy: 0, medium: 0, hard: 0 };
 
 	let { data }: PageProps = $props();
 	const index = $derived(data.index);
@@ -76,6 +80,15 @@
 				</p>
 				<a class="btn" href={`${resolve('/plans')}/`}>Pick another plan</a>
 			{/if}
+		</div>
+		<div class="mix" data-plan-mix>
+			{#each LEVELS.filter((d) => tally[d] > 0) as d (d)}
+				<span class="mix-row">
+					<span class="pill-text pill-text--{d}">{d}</span>
+					<span class="mix-n">{mounted ? tally.solvedBy[d] : 0} / {tally[d]}</span>
+				</span>
+			{/each}
+			<DifficultyBar solved={mounted ? tally.solvedBy : ZERO} total={tally.total} />
 		</div>
 	</div>
 
@@ -157,6 +170,36 @@
 		display: grid;
 		gap: 10px;
 		justify-items: start;
+	}
+	.mix {
+		display: grid;
+		gap: 6px;
+		width: 190px;
+		margin-left: auto;
+		font-size: 0.86rem;
+	}
+	.mix-row {
+		display: flex;
+		justify-content: space-between;
+	}
+	.pill-text {
+		text-transform: capitalize;
+	}
+	.pill-text--easy {
+		color: var(--easy);
+	}
+	.pill-text--medium {
+		color: var(--medium);
+	}
+	.pill-text--hard {
+		color: var(--hard);
+	}
+	.mix-n {
+		font-variant-numeric: tabular-nums;
+		color: var(--text-muted);
+	}
+	.mix :global(.bar) {
+		margin-top: 4px;
 	}
 	.next-line {
 		margin: 0;

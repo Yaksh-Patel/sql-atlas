@@ -4,9 +4,10 @@
 	import { resolve } from '$app/paths';
 	import { ms } from '#lib/motion.js';
 	import { progress, type ProblemProgress } from '#lib/progress/index.js';
-	import { byCategory, byDifficulty, featured, nextUp, overall, timeAgo } from '#lib/stats.js';
+	import { byCategory, byDifficulty, nextUp, overall, timeAgo } from '#lib/stats.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
-	import PlanCard from '#lib/components/PlanCard.svelte';
+	import Ring from '#lib/components/Ring.svelte';
+	import DifficultyBar from '#lib/components/DifficultyBar.svelte';
 	import { planSteps, planTally } from '#lib/plans.js';
 	import type { PageProps } from './$types';
 
@@ -24,17 +25,19 @@
 	});
 
 	const total = $derived(overall(problems, prog));
+	const solved = $derived(mounted ? total.solved : 0);
 	const levels = $derived(byDifficulty(problems, index.difficulties, prog));
 	const cats = $derived(byCategory(problems, index.categories, prog));
 	const next = $derived(nextUp(problems, prog));
-	const picks = $derived(featured(problems, index.difficulties));
 	const plans = $derived(index.plans.map((plan) => ({ plan, tally: planTally(planSteps(plan, problems), prog) })));
 	const started = $derived(mounted && total.solved + total.attempted > 0);
+	// Rounded down, so the ring never reads 100 % with a problem still open.
+	const overallPct = $derived(total.total ? Math.floor((solved / total.total) * 100) : 0);
+	const zeros = { easy: 0, medium: 0, hard: 0 };
 
 	const num = (id: number) => String(id).padStart(4, '0');
 	const problemHref = (slug: string) => `${resolve('/problems/[slug]', { slug })}/`;
 	const listHref = (query = '') => `${resolve('/problems')}/${query ? `?${query}` : ''}`;
-	const catLabel = $derived(new Map(index.categories.map((c) => [c.slug, c.label])));
 	const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 </script>
 
@@ -43,53 +46,15 @@
 	description="Free PostgreSQL practice problems, graded in your browser against strict hidden tests. No sign-up."
 />
 
-<section class="hero">
-	<div class="wrap inner">
-		<div class="copy">
-			<span class="kicker rise" style="--i: 0">PostgreSQL practice</span>
-			<h1 class="rise" style="--i: 1">Write SQL. Find out if it's <em>actually</em> right.</h1>
-			<p class="lede rise" style="--i: 2">
-				Interview-style problems on realistic data, graded against hidden test datasets full of
-				NULLs, ties and edge cases. It all runs in your browser. No sign-up.
-			</p>
-			<div class="actions rise" style="--i: 3">
-				<a class="btn btn--primary" href={`${resolve('/problems')}/`}>Browse problems</a>
-				<a class="btn" href={`${resolve('/about')}/#grading`}>How grading works</a>
-			</div>
-		</div>
-
-		<figure class="demo rise" style="--i: 2" aria-label="Example: a query and its verdict">
-			<pre class="sql"><code
-					><span class="k">SELECT</span> category,
-       <span class="f">count</span><span class="p">(*)</span> <span class="k">AS</span> orders
-<span class="k">FROM</span> orders
-<span class="k">WHERE</span> status <span class="o">=</span> <span class="s">'delivered'</span>
-<span class="k">GROUP BY</span> category
-<span class="k">ORDER BY</span> orders <span class="k">DESC</span><span class="p">;</span> <span
-						class="c">-- ties?</span
-					></code
-				></pre>
-			<div class="verdict">
-				<span class="pill pill--pass">Accepted</span>
-				<span class="tests">
-					{#each [0, 1, 2, 3, 4] as i (i)}
-						<span class="tick" style="--t: {i}" aria-hidden="true"></span>
-					{/each}
-					5 / 5 tests
-				</span>
-			</div>
-			<div class="levels" aria-hidden="true">
-				<span class="pill pill--easy">Easy</span>
-				<span class="pill pill--medium">Medium</span>
-				<span class="pill pill--hard">Hard</span>
-			</div>
-		</figure>
-	</div>
+<section class="wrap top">
+	<h1>Practise PostgreSQL in your browser</h1>
+	<a class="btn btn--primary" href={listHref()}>Browse problems</a>
 </section>
 
-<section class="wrap you" aria-labelledby="you-h">
-	<h2 id="you-h" class="visually-hidden">Your progress</h2>
-	<div class="next card">
+<section class="wrap tiles" aria-labelledby="you-h">
+	<h2 id="you-h" class="visually-hidden">Where you are</h2>
+
+	<div class="tile card next">
 		{#if next.kind === 'continue'}
 			<span class="kicker">Pick up where you left off</span>
 			<a class="next-link" href={problemHref(next.problem.slug)} data-next="continue">
@@ -98,107 +63,80 @@
 			</a>
 			<p class="meta">
 				<span class="pill pill--{next.problem.difficulty}">{next.problem.difficulty}</span>
-				Last worked on {timeAgo(next.at)}
+				Last tried {timeAgo(next.at)}
 			</p>
 			<a class="btn btn--primary go-btn" href={problemHref(next.problem.slug)}>Continue</a>
 		{:else if next.kind === 'start'}
-			<span class="kicker">{started ? 'Up next' : 'New here? Start with'}</span>
+			<span class="kicker">{started ? 'Up next' : 'Start with'}</span>
 			<a class="next-link" href={problemHref(next.problem.slug)} data-next="start">
 				<span class="num">{num(next.problem.id)}</span>
 				<span class="next-title">{next.problem.title}</span>
 			</a>
 			<p class="meta">
 				<span class="pill pill--{next.problem.difficulty}">{next.problem.difficulty}</span>
-				{next.problem.testCount} tests · no sign-up, progress stays in this browser
+				{next.problem.testCount} hidden tests
 			</p>
 			<a class="btn btn--primary go-btn" href={problemHref(next.problem.slug)}>Start solving</a>
 		{:else}
 			<span class="kicker">All done</span>
-			<p class="next-title" data-next="done">You've solved every problem. More are on the way.</p>
-			<p class="meta"><a href={`${resolve('/progress')}/`}>Back up your progress</a> to keep it safe.</p>
+			<p class="next-title" data-next="done">Every problem solved</p>
+			<p class="meta"><a href={`${resolve('/progress')}/`}>Back up your progress</a></p>
 		{/if}
 	</div>
 
-	<a class="stats card" href={`${resolve('/progress')}/`}>
-		<div class="stats-top">
+	<a class="tile card stats" href={`${resolve('/progress')}/`}>
+		<span class="tile-top">
 			<span class="kicker">Your progress</span>
 			<span class="go" aria-hidden="true">→</span>
+		</span>
+		<div class="overall">
+			<Ring value={solved} total={total.total} label="All problems" size={84} caption={false}>
+				<span class="ring-pct" data-home-pct>{overallPct}%</span>
+			</Ring>
+			<div class="solved" data-home-solved>
+				<span class="count"><span class="big">{solved}</span> <span class="of">/ {total.total} solved</span></span>
+				{#if started && total.attempted}
+					<span class="att" in:fade={{ duration: ms(160) }}>{total.attempted} attempted</span>
+				{/if}
+			</div>
 		</div>
-		<p class="solved" data-home-solved>
-			<span class="big">{mounted ? total.solved : 0}</span>
-			<span class="of">/ {total.total} solved</span>
-			{#if started && total.attempted}
-				<span class="att" in:fade={{ duration: ms(160) }}>· {total.attempted} attempted</span>
-			{/if}
-		</p>
-		<ul class="levels-bars">
+		<div class="levels-bars">
 			{#each levels as d (d.slug)}
-				<li>
+				<span class="lv-row">
 					<span class="lv lv--{d.slug}">{d.label}</span>
-					<span class="track"><span class="fill fill--{d.slug}" style:width="{pct(d.solved, d.total)}%"></span></span>
-					<span class="n">{d.solved}/{d.total}</span>
-				</li>
+					<span class="track" aria-hidden="true"
+						><span class="fill fill--{d.slug}" style:width="{mounted ? pct(d.solved, d.total) : 0}%"></span></span
+					>
+					<span class="n">{mounted ? d.solved : 0}/{d.total}</span>
+				</span>
 			{/each}
-		</ul>
+		</div>
+	</a>
+
+	<a class="tile card plans" data-home-plans href={`${resolve('/plans')}/`}>
+		<span class="tile-top">
+			<span class="kicker">Study plans</span>
+			<span class="go" aria-hidden="true">→</span>
+		</span>
+		<span class="plan-count">{plans.length} {plans.length === 1 ? 'plan' : 'plans'}</span>
+		<div class="plan-bars">
+			{#each plans as c (c.plan.slug)}
+				<span data-plan-bar={c.plan.slug} data-solved="{mounted ? c.tally.solved : 0}/{c.tally.total}"
+					><DifficultyBar size="sm" solved={mounted ? c.tally.solvedBy : zeros} total={c.tally.total} /></span
+				>
+			{/each}
+		</div>
 	</a>
 </section>
 
-{#if plans.length}
-	<section class="wrap block" aria-labelledby="plans-h">
-		<div class="block-head">
-			<h2 id="plans-h">Study plans</h2>
-			<a href={`${resolve('/plans')}/`}>All study plans →</a>
-		</div>
-		<ul class="plan-band">
-			{#each plans as c (c.plan.slug)}
-				<li><PlanCard plan={c.plan} tally={c.tally} {mounted} compact /></li>
-			{/each}
-		</ul>
-	</section>
-{/if}
-
-<section class="wrap block" aria-labelledby="feat-h">
-	<div class="block-head">
-		<h2 id="feat-h">Featured problems</h2>
-		<a href={listHref()}>All {problems.length} problems →</a>
-	</div>
-	<ul class="feat">
-		{#each picks as f (f.slug)}
-			{@const st = mounted ? prog[f.slug]?.status : undefined}
-			<li>
-				<a class="feat-card card" href={problemHref(f.slug)}>
-					<span class="feat-top">
-						<span class="pill pill--{f.difficulty}">{f.difficulty}</span>
-						{#if st}
-							<span class="st st--{st}" in:fade={{ duration: ms(160) }}
-								>{st === 'solved' ? '✓ Solved' : '◐ Attempted'}</span
-							>
-						{/if}
-					</span>
-					<span class="feat-title"><span class="num">{num(f.id)}</span> {f.title}</span>
-					<span class="feat-cats">{f.categories.map((c) => catLabel.get(c) ?? c).join(' · ')}</span>
-				</a>
-			</li>
-		{/each}
-	</ul>
-</section>
-
 <section class="wrap block" aria-labelledby="cat-h">
-	<div class="block-head">
-		<h2 id="cat-h">Practise by topic</h2>
-	</div>
+	<h2 id="cat-h">Practise by topic</h2>
 	<ul class="cats">
 		{#each cats as c (c.slug)}
 			<li>
 				<a class="cat card" href={listHref(`cat=${c.slug}`)}>
 					<span class="cat-label">{c.label}</span>
-					<span class="cat-n">
-						{#if mounted && c.solved}
-							<span class="cat-solved">{c.solved}/{c.total} solved</span>
-						{:else}
-							{c.total} {c.total === 1 ? 'problem' : 'problems'}
-						{/if}
-					</span>
+					<span class="cat-n">{mounted ? c.solved : 0}/{c.total}</span>
 					<span class="cat-track" aria-hidden="true"
 						><span style:width="{mounted ? pct(c.solved, c.total) : 0}%"></span></span
 					>
@@ -209,135 +147,27 @@
 </section>
 
 <style>
-	.hero {
-		position: relative;
-		padding: 96px 0 72px;
-		overflow: hidden;
-	}
-	/* Dot mesh, as on the personal site. */
-	.hero::before {
-		content: '';
-		position: absolute;
-		inset: -10% -10% 20% -10%;
-		background-image: radial-gradient(var(--mesh) 1px, transparent 1px);
-		background-size: 22px 22px;
-		mask-image: radial-gradient(ellipse 70% 60% at 30% 25%, #000 20%, transparent 75%);
-		pointer-events: none;
-	}
-	.inner {
-		position: relative;
-		display: grid;
-		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-		gap: 56px;
+	/* ---- Top line: a small title and the one call to action ---- */
+	.top {
+		display: flex;
 		align-items: center;
+		justify-content: space-between;
+		gap: 24px;
+		padding-top: 44px;
+		padding-bottom: 22px;
 	}
 	h1 {
-		margin: 14px 0 18px;
-		font-size: clamp(2.2rem, 4.2vw, 3.3rem);
-		max-width: 15ch;
-	}
-	h1 em {
-		font-style: normal;
-		color: var(--accent);
-	}
-	.lede {
-		max-width: 52ch;
-		color: var(--text-muted);
-		font-size: 1.08rem;
-	}
-	.actions {
-		display: flex;
-		gap: 12px;
-		margin-top: 28px;
-	}
-
-	.demo {
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
-		background: var(--surface);
-		box-shadow: 0 18px 50px -24px var(--shadow);
-		overflow: hidden;
-	}
-	.sql {
 		margin: 0;
-		padding: 20px 22px;
-		background: var(--code-bg);
-		border-bottom: 1px solid var(--border-soft);
-		font-size: 0.84rem;
-		line-height: 1.7;
-		color: var(--text);
-		overflow-x: auto;
-	}
-	.k {
-		color: var(--syn-keyword);
-		font-weight: 500;
-	}
-	.f {
-		color: var(--syn-function);
-	}
-	.s {
-		color: var(--syn-string);
-	}
-	.o {
-		color: var(--syn-operator);
-	}
-	.p {
-		color: var(--syn-punct);
-	}
-	.c {
-		color: var(--syn-comment);
-		font-style: italic;
-	}
-	.verdict,
-	.levels {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		padding: 14px 22px;
-	}
-	.levels {
-		gap: 8px;
-		border-top: 1px solid var(--border-soft);
-	}
-	.tests {
-		display: inline-flex;
-		align-items: center;
-		gap: 5px;
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		color: var(--text-muted);
-	}
-	.tick {
-		width: 8px;
-		height: 8px;
-		border-radius: 2px;
-		background: var(--pass);
-		animation: tick 0.35s var(--ease) both;
-		animation-delay: calc(700ms + var(--t) * 120ms);
-	}
-	.tests {
-		margin-left: auto;
+		font-size: 1.6rem;
+		letter-spacing: -0.015em;
 	}
 
-	/* Staggered entrance; off under prefers-reduced-motion (base.css). */
-	.rise {
-		animation: rise 0.7s var(--ease) both;
-		animation-delay: calc(var(--i) * 90ms);
+	/* ---- Three equal tiles ---- */
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 18px;
 	}
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: translateY(14px);
-		}
-	}
-	@keyframes tick {
-		from {
-			opacity: 0;
-			transform: scale(0.3);
-		}
-	}
-
-	/* ---- Below the hero ---- */
 	.card {
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
@@ -354,25 +184,36 @@
 		transform: translateY(-2px);
 		box-shadow: 0 12px 30px -20px var(--shadow);
 	}
+	.tile {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		min-height: 232px;
+		padding: 22px 24px;
+	}
+	.tile-top {
+		display: flex;
+		justify-content: space-between;
+	}
+	.go {
+		color: var(--text-faint);
+		transition: transform 0.18s var(--ease);
+	}
+	a.tile:hover .go {
+		color: var(--accent);
+		transform: translateX(3px);
+	}
+
+	/* Continue / Start */
+	.next {
+		border-color: var(--accent-line);
+		background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%);
+	}
 	.num {
 		font-family: var(--font-mono);
 		font-size: 0.78em;
 		font-weight: 500;
 		color: var(--text-muted);
-	}
-	.you {
-		display: grid;
-		grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-		gap: 18px;
-		position: relative;
-	}
-	.next {
-		display: grid;
-		align-content: start;
-		gap: 10px;
-		padding: 22px 24px;
-		border-color: var(--accent-line);
-		background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%);
 	}
 	.next-link {
 		display: flex;
@@ -386,9 +227,10 @@
 	.next-title {
 		margin: 0;
 		font-family: var(--font-display);
-		font-size: 1.45rem;
+		font-size: 1.35rem;
 		font-weight: 600;
 		letter-spacing: -0.01em;
+		line-height: 1.25;
 		transition: color 0.18s var(--ease);
 	}
 	.meta {
@@ -396,40 +238,36 @@
 		align-items: center;
 		gap: 10px;
 		margin: 0;
-		font-size: 0.88rem;
+		font-size: 0.86rem;
 		color: var(--text-muted);
+		white-space: nowrap;
 	}
 	.pill {
 		text-transform: capitalize;
 	}
 	.go-btn {
-		justify-self: start;
-		margin-top: 6px;
+		align-self: flex-start;
+		margin-top: auto;
 	}
-	.stats {
-		display: grid;
-		align-content: start;
-		gap: 12px;
-		padding: 20px 22px;
-	}
-	.stats-top {
+
+	/* Your progress */
+	.overall {
 		display: flex;
-		justify-content: space-between;
+		align-items: center;
+		gap: 18px;
 	}
-	.go {
-		color: var(--text-faint);
-		transition: transform 0.18s var(--ease);
-	}
-	.stats:hover .go {
-		color: var(--accent);
-		transform: translateX(3px);
+	.ring-pct {
+		font-size: 1.25rem;
+		font-weight: 600;
+		color: var(--text);
 	}
 	.solved {
-		display: flex;
-		align-items: baseline;
-		gap: 8px;
-		margin: 0;
+		display: grid;
+		gap: 4px;
 		color: var(--text-muted);
+	}
+	.count {
+		white-space: nowrap;
 	}
 	.big {
 		font-family: var(--font-display);
@@ -439,18 +277,16 @@
 		color: var(--text);
 	}
 	.att {
-		font-size: 0.9rem;
+		font-size: 0.84rem;
 	}
 	.levels-bars {
 		display: grid;
 		gap: 7px;
-		list-style: none;
-		padding: 0;
-		margin: 0;
+		margin-top: auto;
 	}
-	.levels-bars li {
+	.lv-row {
 		display: grid;
-		grid-template-columns: 62px minmax(0, 1fr) 44px;
+		grid-template-columns: 58px minmax(0, 1fr) 44px;
 		align-items: center;
 		gap: 10px;
 		font-size: 0.8rem;
@@ -466,6 +302,7 @@
 	}
 	.track,
 	.cat-track {
+		display: block;
 		height: 6px;
 		border-radius: 999px;
 		background: var(--bg-alt);
@@ -487,103 +324,66 @@
 	.fill--hard {
 		background: var(--hard);
 	}
-	.n {
-		font-family: var(--font-mono);
-		font-size: 0.74rem;
-		color: var(--text-muted);
-		text-align: right;
-	}
-	.block {
-		margin-top: 56px;
-	}
-	.block:last-child {
-		margin-bottom: 96px;
-	}
-	.block-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		margin-bottom: 16px;
-	}
-	.block-head h2 {
-		font-size: 1.45rem;
-	}
-	.block-head a {
-		font-size: 0.9rem;
-	}
-	.plan-band {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-		gap: 12px;
-		list-style: none;
-		padding: 0;
-		margin: 0;
-	}
-	.feat,
-	.cats {
-		display: grid;
-		gap: 14px;
-		list-style: none;
-		padding: 0;
-		margin: 0;
-	}
-	.feat {
-		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-	}
-	.feat-card {
-		display: grid;
-		gap: 10px;
-		height: 100%;
-		padding: 18px 20px;
-	}
-	.feat-top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	.st {
-		font-size: 0.78rem;
-		font-weight: 600;
-	}
-	.st--solved {
-		color: var(--pass);
-	}
-	.st--attempted {
-		color: var(--warn);
-	}
-	.feat-title {
-		font-family: var(--font-display);
-		font-size: 1.08rem;
-		font-weight: 600;
-		letter-spacing: -0.01em;
-	}
-	.feat-cats {
-		font-size: 0.82rem;
-		color: var(--text-muted);
-	}
-	.cats {
-		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-		gap: 12px;
-	}
-	.cat {
-		display: grid;
-		gap: 8px;
-		height: 100%;
-		padding: 14px 16px;
-	}
-	.cat-label {
-		font-weight: 500;
-	}
+	.n,
 	.cat-n {
 		font-family: var(--font-mono);
 		font-size: 0.74rem;
+		font-variant-numeric: tabular-nums;
 		color: var(--text-muted);
+		text-align: right;
 	}
-	.cat-solved {
-		color: var(--pass);
+
+	/* Study plans: one thin bar per plan, a glance at progress rather than a list */
+	.plan-count {
+		font-family: var(--font-display);
+		font-size: 2.1rem;
+		font-weight: 600;
+		line-height: 1;
+	}
+	.plan-bars {
+		display: grid;
+		gap: 10px;
+		margin-top: auto;
+	}
+	.plan-bars > span {
+		display: block;
+	}
+
+	/* ---- Practise by topic: compact chips ---- */
+	.block {
+		margin: 48px auto 96px;
+	}
+	.block h2 {
+		margin-bottom: 14px;
+		font-size: 1.2rem;
+	}
+	.cats {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+		gap: 10px;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.cat {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: baseline;
+		row-gap: 8px;
+		column-gap: 10px;
+		height: 100%;
+		padding: 11px 14px;
+	}
+	.cat-label {
+		overflow: hidden;
+		font-size: 0.9rem;
+		font-weight: 500;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.cat-track {
-		height: 4px;
+		grid-column: 1 / -1;
+		height: 3px;
 	}
 	.cat-track span {
 		background: var(--accent);

@@ -415,7 +415,7 @@ public). Instead:
    topics). Own scenarios, domains, data, wording and titles, as every batch.
 - **Done when:** the checklist is in the repo and the batch is live.
 
-### Chunk 12g: Home page and study-plan tiles, decluttered · Needs Yaksh (final look)
+### Chunk 12g: Home page and study-plan tiles, decluttered · Needs Yaksh (final look) · Built 2026-12-10
 Yaksh, 2026-12-10: the study-plan tiles and the whole home page look cluttered; cut the write-ups
 (the hero's "Write SQL. Find out if it's actually right." headline and its lede), replace the
 home's plan band with one big Study plans tile, redesign the plan tiles as a small table with a

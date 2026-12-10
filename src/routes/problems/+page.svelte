@@ -5,6 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import DifficultyBar from '#lib/components/DifficultyBar.svelte';
 	import MultiSelect from '#lib/components/MultiSelect.svelte';
 	import {
 		EMPTY_FILTERS,
@@ -48,6 +49,11 @@
 	);
 	const visible = $derived(applyFilters(index.problems, filters, prog, labels));
 	const summary = $derived(solvedSummary(index.problems, prog));
+	const solvedBy = $derived({
+		easy: summary.byDifficulty.easy.solved,
+		medium: summary.byDifficulty.medium.solved,
+		hard: summary.byDifficulty.hard.solved
+	});
 	const filtered = $derived(isFiltered(filters));
 
 	// Taxonomy order for each facet: lists stay in this order in the URL and the pills.
@@ -172,7 +178,6 @@
 			: [])
 	]);
 
-	const pct = (a: number, b: number) => (b ? (a / b) * 100 : 0);
 	const num = (id: number) => String(id).padStart(4, '0');
 	function modeKey(e: KeyboardEvent) {
 		if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
@@ -203,14 +208,8 @@
 				<span class="big">{summary.solved}</span>
 				<span class="of">/ {summary.total} solved</span>
 			</div>
-			<div class="bar" aria-hidden="true">
-				{#each index.difficulties as d (d.slug)}
-					{@const s = summary.byDifficulty[d.slug as Difficulty]}
-					<span
-						class="seg seg--{d.slug}"
-						style="width: {pct(s.solved, summary.total)}%"
-					></span>
-				{/each}
+			<div class="bar">
+				<DifficultyBar solved={solvedBy} total={summary.total} />
 			</div>
 			<ul class="by">
 				{#each index.difficulties as d (d.slug)}
@@ -459,25 +458,7 @@
 		font-size: 0.88rem;
 	}
 	.bar {
-		display: flex;
-		height: 6px;
 		margin: 10px 0 8px;
-		border-radius: 999px;
-		background: var(--bg-alt);
-		overflow: hidden;
-	}
-	.seg {
-		height: 100%;
-		transition: width 0.6s var(--ease);
-	}
-	.seg--easy {
-		background: var(--easy);
-	}
-	.seg--medium {
-		background: var(--medium);
-	}
-	.seg--hard {
-		background: var(--hard);
 	}
 	.by {
 		display: flex;

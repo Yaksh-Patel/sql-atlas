@@ -21,15 +21,27 @@ export interface PlanTally {
 	easy: number;
 	medium: number;
 	hard: number;
+	/** Solved steps per difficulty (they sum to `solved`). */
+	solvedBy: Record<'easy' | 'medium' | 'hard', number>;
 }
 
 export function planTally(steps: readonly ProblemMeta[], prog: Progress): PlanTally {
-	const t: PlanTally = { total: steps.length, solved: 0, attempted: 0, easy: 0, medium: 0, hard: 0 };
+	const t: PlanTally = {
+		total: steps.length,
+		solved: 0,
+		attempted: 0,
+		easy: 0,
+		medium: 0,
+		hard: 0,
+		solvedBy: { easy: 0, medium: 0, hard: 0 }
+	};
 	for (const p of steps) {
 		t[p.difficulty]++;
 		const s = prog[p.slug]?.status;
-		if (s === 'solved') t.solved++;
-		else if (s === 'attempted') t.attempted++;
+		if (s === 'solved') {
+			t.solved++;
+			t.solvedBy[p.difficulty]++;
+		} else if (s === 'attempted') t.attempted++;
 	}
 	return t;
 }

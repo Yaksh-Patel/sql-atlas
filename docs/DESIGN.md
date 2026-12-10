@@ -85,6 +85,12 @@ inner-join Venn mark in the personal site's dark tile. Final mark in chunk 11.
   chip (never an empty cell), horizontal scroll with edge fades (ML Atlas `.xs-l/.xs-r` idea).
   `ResultTable.svelte`: first 200 rows with a row-count footer; the scroller is focusable.
 - Statements and explanations: `.prose` (`src/lib/styles/prose.css`).
+- Progress bars by difficulty: one shared `DifficultyBar.svelte` (chunk 12g), used by the
+  problems page summary, the plan tiles and home's Study plans tile. Segments left to right are
+  Easy → Medium → Hard, each that level's solved count over the whole total, filled with `--easy`
+  / `--medium` / `--hard` on a `--bg-alt` track; 6 px (`md`) or 4 px (`sm`), `aria-hidden` (the
+  numbers beside it carry the meaning). Difficulty labels next to it use the same tokens as the
+  pills; counts use tabular figures.
 - Focus (chunk 11): every focusable element shows the accent ring from `:focus-visible` in
   `base.css`; never remove an outline without a replacement. Replacements in use: a splitter's
   line and grip turn accent (line 2 px), the editor draws a 1 px accent frame while focused, and

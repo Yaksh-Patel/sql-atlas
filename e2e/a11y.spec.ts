@@ -111,6 +111,8 @@ for (const theme of THEMES) {
 		test('home, about, 404 and progress, empty and with activity', async ({ page }) => {
 			await page.goto('');
 			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+			await expect(page.locator('[data-next="start"]')).toBeVisible();
+			await expect(page.locator('[data-home-plans] [data-plan-bar]')).toHaveCount(index.plans.length);
 			await scan(page, 'home (first visit)');
 			await page.goto('about/');
 			await scan(page, 'about');
@@ -128,6 +130,7 @@ for (const theme of THEMES) {
 			await scan(page, 'progress (with activity, reset armed)');
 			await page.goto('');
 			await expect(page.locator('[data-next="continue"]')).toBeVisible();
+			await expect(page.locator('[data-home-solved] .big')).toHaveText('1');
 			await scan(page, 'home (with activity)');
 		});
 
@@ -311,6 +314,24 @@ test('the skip link is the first stop and moves focus to the main content', asyn
 	// The next Tab lands inside main, not back in the header.
 	await page.keyboard.press('Tab');
 	expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(true);
+});
+
+test('home: Tab goes from the top line through the three tiles to the topics, in reading order', async ({ page }) => {
+	test.skip(tabSkipsControls(), 'Tab skips buttons and links in WebKit on macOS');
+	await page.goto('');
+	await expect(page.locator('[data-next="start"]')).toBeVisible();
+	await page.getByRole('link', { name: 'Browse problems', exact: true }).focus();
+	const order = [
+		page.locator('[data-next="start"]'),
+		page.getByRole('link', { name: 'Start solving', exact: true }),
+		page.locator('.tiles a[href$="/progress/"]'),
+		page.locator('[data-home-plans]'),
+		page.locator('.cats a').first()
+	];
+	for (const stop of order) {
+		await page.keyboard.press('Tab');
+		await expect(stop).toBeFocused();
+	}
 });
 
 test('every focusable element shows a visible focus indicator, in both themes', async ({ page }) => {

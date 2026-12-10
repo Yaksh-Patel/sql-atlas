@@ -83,16 +83,6 @@ export function nextUp(problems: ProblemMeta[], prog: Progress): NextUp {
 	return open.length ? { kind: 'start', problem: open[0] } : { kind: 'done' };
 }
 
-/** The newest problem of each difficulty (newest added, then highest number), easiest first. */
-export function featured(problems: ProblemMeta[], difficulties: TaxonomyEntry[]): ProblemMeta[] {
-	return difficulties.flatMap((d) => {
-		const pick = problems
-			.filter((p) => p.difficulty === d.slug)
-			.sort((a, b) => b.added.localeCompare(a.added) || b.id - a.id)[0];
-		return pick ? [pick] : [];
-	});
-}
-
 export interface Activity extends Submission {
 	problem: ProblemMeta;
 }

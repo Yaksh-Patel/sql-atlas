@@ -1,5 +1,6 @@
 <script lang="ts">
-	// Every study plan as a card (chunk 12e). Progress is read after mount, like every page.
+	// Every study plan as a tile (chunk 12e; decluttered in 12g: no kicker or lede, the pitch lives
+	// in the meta description). Progress is read after mount, like every page.
 	import { onMount } from 'svelte';
 	import { progress, type ProblemProgress } from '#lib/progress/index.js';
 	import { planSteps, planTally } from '#lib/plans.js';
@@ -23,16 +24,11 @@
 
 <PageMeta
 	title="Study plans · SQL Atlas"
-	description="Ordered paths through the SQL Atlas problems: SQL basics, window functions, dates and time, an interview warm-up and the Hard set."
+	description="Ordered paths through the SQL Atlas problems, each building on the one before: SQL basics, window functions, dates and time, an interview warm-up and the Hard set. Your progress counts in every plan a problem belongs to."
 />
 
 <article class="wrap plans" data-ready={mounted || undefined}>
-	<span class="kicker">Study plans</span>
 	<h1>Study plans</h1>
-	<p class="lede">
-		Paths through the problems in a sensible order, each building on the one before. Your progress
-		counts in every plan a problem belongs to, and nothing needs signing up for.
-	</p>
 
 	<ul class="grid">
 		{#each cards as c (c.plan.slug)}
@@ -47,19 +43,15 @@
 		padding-bottom: 96px;
 	}
 	h1 {
-		margin: 12px 0 16px;
+		margin: 0;
 		font-size: 2.5rem;
 	}
-	.lede {
-		max-width: var(--measure);
-		font-size: 1.05rem;
-		color: var(--text-muted);
-	}
+	/* Three tiles a row at desktop widths (≥ 1024 px leaves room for three 300 px tiles). */
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-		gap: 16px;
-		margin: 36px 0 0;
+		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		gap: 20px;
+		margin: 32px 0 0;
 		padding: 0;
 		list-style: none;
 	}

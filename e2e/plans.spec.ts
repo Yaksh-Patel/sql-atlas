@@ -1,5 +1,6 @@
-// Chunk 12e: study plans. /plans/, one plan's page, the home band, and a problem opened from a
-// plan (?plan=): the step chip, Prev/Next within the plan, and "Next in plan" after a solve.
+// Chunk 12e (tiles redesigned in 12g): study plans. /plans/ and its tiles, one plan's page, the
+// home page's Study plans tile (one bar per plan), and a problem opened from a plan (?plan=): the
+// step chip, Prev/Next within the plan, and "Next in plan" after a solve.
 // Each test gets a fresh browser context (empty storage).
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
@@ -29,9 +30,11 @@ async function seed(page: Page, entries: Record<string, 'solved' | 'attempted'>)
 	}, entries);
 }
 
-test('the plans page lists every plan, linked from the nav and the home band', async ({ page }) => {
+test('the plans page lists every plan, linked from the nav and the home tile', async ({ page }) => {
 	await page.goto('');
-	await expect(page.locator('.plan-band [data-plan]')).toHaveCount(index.plans.length);
+	const homeTile = page.locator('[data-home-plans]');
+	await expect(homeTile.locator('[data-plan-bar]')).toHaveCount(index.plans.length);
+	await expect(homeTile).toHaveAttribute('href', /\/plans\/$/);
 	await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Study plans' }).click();
 	await expect(page).toHaveURL(/\/plans\/$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Study plans' })).toBeVisible();
@@ -39,7 +42,7 @@ test('the plans page lists every plan, linked from the nav and the home band', a
 	await expect(cards).toHaveCount(index.plans.length);
 	for (const [i, p] of index.plans.entries()) {
 		await expect(cards.nth(i)).toContainText(p.title);
-		await expect(cards.nth(i)).toContainText(`${planSteps(p, index.problems).length} problems`);
+		await expect(cards.nth(i).locator('[data-plan-solved]')).toHaveText(`0 / ${planSteps(p, index.problems).length}`);
 	}
 	await cards.first().click();
 	await expect(page).toHaveURL(new RegExp(`/plans/${plan.slug}/$`));
@@ -72,11 +75,14 @@ test('a plan page shows its steps in order, its progress and where to continue',
 	await expect(page.locator(`[data-step="${steps[2].slug}"]`)).toHaveClass(/next/);
 	await expect(page.getByRole('img', { name: `Solved: 2 of ${steps.length} solved` })).toBeVisible();
 
-	// The same progress shows on the plans page and the home band.
+	// The same progress shows on the plans page's tile and the home page's Study plans tile.
 	await page.goto('plans/');
-	await expect(page.locator(`.grid [data-plan="${plan.slug}"] [data-plan-solved]`)).toHaveText(`2/${steps.length} solved`);
+	await expect(page.locator(`.grid [data-plan="${plan.slug}"] [data-plan-solved]`)).toHaveText(`2 / ${steps.length}`);
 	await page.goto('');
-	await expect(page.locator(`.plan-band [data-plan="${plan.slug}"] [data-plan-solved]`)).toHaveText(`2/${steps.length} solved`);
+	await expect(page.locator(`[data-home-plans] [data-plan-bar="${plan.slug}"]`)).toHaveAttribute(
+		'data-solved',
+		`2/${steps.length}`
+	);
 
 	// Every step solved: the plan says so.
 	await seed(page, Object.fromEntries(steps.map((s) => [s.slug, 'solved' as const])));
