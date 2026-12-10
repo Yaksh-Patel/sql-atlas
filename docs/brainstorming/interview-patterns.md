@@ -136,3 +136,33 @@ on 8. Difficulty 5 Easy / 7 Medium / 3 Hard.
 
 Not in this batch: year-over-year change (partial via 0017), and more top-N practice (five
 problems already).
+
+## Batch 10g (13 problems, 0081–0093; proposed 2026-12-10, waiting on Yaksh)
+
+Year-over-year (the last partial row), the five thinnest categories brought to 4 each (cohorts,
+funnels, anti-joins, pivoting, JSON), one more each for set-ops, recursive CTEs and percentiles
+(and subqueries via #7), and a second scenario for two much-practised patterns that have one
+problem each (sessions from an event stream, merging overlapping intervals). Difficulty 5 Easy /
+4 Medium / 4 Hard, pulling the site from 25 / 33 / 22 towards a third each. Every domain gets one;
+finance, hr and social get two.
+
+| # | Diff | Domain | Working title | Technique and trap |
+|---|---|---|---|---|
+| 1 | M | finance | Card spend against the same month last year | YoY by month. LAG(…, 12) is wrong when a month has no spend; a month with nothing last year gives NULL, not a division error |
+| 2 | H | streaming | New subscriptions year to date against the same days last year | YoY on a partial year, per plan tier. Cut-off = latest date in the data, not the full last year or CURRENT_DATE; a tier with none in one year still shows (0, growth NULL); a 29 Feb cut-off |
+| 3 | E | e-commerce | New and returning buyers each month | cohorts. First order taken over all time, not within the month; a buyer with several orders in a month counts once |
+| 4 | H | gaming | Monthly retention triangle by install month | cohorts + pivoting (months 0–3 as columns). Month gap across a year end (not EXTRACT(MONTH) subtraction); observed but zero = 0.0, not yet observable = NULL |
+| 5 | E | social | Onboarding checklist drop-off | funnels. Repeated events counted once per member; a step nobody reached still shows with 0 |
+| 6 | H | healthcare | Referral to treatment, in order and on time | funnels + dates. Steps must happen in order within windows (assessment ≤ 14 days after referral, treatment ≤ 28 after assessment); counted per referral, not per patient; out-of-order rows don't count |
+| 7 | E | hr | Staff missing mandatory training | anti-joins + subqueries. NOT IN against a list holding a NULL (contractor rows) returns nothing; completions of other courses don't count |
+| 8 | M | marketing | Answers per question from JSON survey responses | JSON (jsonb_each_text over an object). Keys differ between survey versions; blank strings and JSON null aren't answers |
+| 9 | M | logistics | Full location codes for warehouse bins | recursive CTE + strings: build "WH1-Z2-A07-S3-B12" from a parent tree. Path in root-to-leaf order; bins only (not every node); a node whose parent is missing is left out |
+| 10 | E | product-analytics | Page load at the median and 90th percentile | percentiles per release. PERCENTILE_CONT not DISC, not AVG; timeouts (NULL) left out |
+| 11 | E | finance | Customers reached by both email and post | set-ops (INTERSECT). Intersect on the customer only, not (customer, date); repeat contacts don't multiply |
+| 12 | M | social | Conversations from direct messages | sessions, 2nd scenario + unordered pairs. A new conversation after 60+ minutes of quiet in either direction; A→B and B→A are one pair (LEAST/GREATEST); the exact 60-minute boundary |
+| 13 | H | hr | Days on leave, overlaps counted once | merge intervals, 2nd scenario. Overlapping and back-to-back leave merged; inclusive day counts; leave crossing into 2026 clipped to 2025 |
+
+After it: cohorts 4, funnels 4, anti-joins 4, pivoting 4, JSON 4, set-ops 5, recursive 5,
+percentiles 5, subqueries 5. Study plans (placed after approval, blurb counts updated): likely
+#5, #7, #10, #11 in *SQL basics*; #12 in *Window functions, start to finish*; #1, #2, #13 in
+*Dates and time*; #3, #8 in *Interview warm-up*; #2, #4, #6, #13 in *The Hard set*.
