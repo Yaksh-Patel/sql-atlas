@@ -9,10 +9,11 @@ home, /plans/ and a plan page (the layout is my design; he said he'd give it the
 only open item is **Yaksh announcing the launch**. Habit for every push: check the run's result
 before calling it live (a red CI never deploys; CI lessons below).
 
-**No current chunk after 12g.** Post-launch chunks 12b–12g and 10d–10f are all done. Next work
-comes from Yaksh: his look at 12g, his problem reviews, or a pick from PLAN → Backlog (unordered
-extras). `docs/brainstorming/interview-patterns.md` holds the technique checklist for any later
-content batch (every row covered bar year-over-year). Phase 2 (13 domain, 14–15 sign-in) is
+**Current chunk: 12h, "explain this error" helper** (PLAN → *Chunk 12h*). Then 12i bookmarks and
+notes → 12j activity calendar and streaks → 10g content batch (Yaksh, 2026-12-10; DML problems
+not taken). Post-launch chunks 12b–12g and 10d–10f are done. PLAN → Backlog holds the unordered
+extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
+Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
 the launch set, batches 10d–10f) stay in the backlog: Yaksh, 2026-12-09, "I am solving each
 problem at my pace and reviewing them alongside"; apply his lists whenever he brings them.

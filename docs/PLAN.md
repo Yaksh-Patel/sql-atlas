@@ -39,8 +39,9 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 12 | Launch v1 ✅ (bar Yaksh's announcement) | haiku/sonnet | ✅ go-live |
 
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
-chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → 12f editor extras ✅ → **10f**; reviews
-run as Yaksh solves problems). Phase 2 (domain, sign-in) is parked; see the end.
+chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → 12f editor extras ✅ → 10f ✅ →
+12g home declutter ✅ → **12h error helper** → 12i bookmarks and notes → 12j activity calendar →
+10g content; reviews run as Yaksh solves problems). Phase 2 (domain, sign-in) is parked; see the end.
 
 ---
 
@@ -478,6 +479,104 @@ checked by eye, empty and with progress.
 - **Done when:** the new home and plan tiles are live, e2e + axe green in both themes, and Yaksh
   has had his look.
 
+### Order from here (Yaksh, 2026-12-10)
+**12h → 12i → 12j → 10g**, one per session (or several in one go if he asks). Problem reviews
+still run in the background at his pace; Phase 2 stays parked. Not taken: DML problems graded on
+table state (Yaksh said no on 2026-12-10; it stays in the Backlog).
+
+### Chunk 12h: "Explain this error" helper
+When a query fails, a plain-English line under Postgres's own message says what it means and
+what to try. Everything stays in the browser (a static catalogue; no model, no server).
+- **Catalogue** `src/lib/errors/explain.ts`: entries keyed on SQLSTATE (the engine already
+  passes `err.code`; `session.ts` `QueryError`) plus a message pattern where one code covers
+  several mistakes. Each entry: a one-line *meaning* and a one-line *try*, with the names from
+  the message filled in (`column "amount"` → "add `amount` to GROUP BY, or wrap it in an
+  aggregate such as SUM"). Start with the ~20 a learner hits most, e.g.:
+  - 42803 column must appear in GROUP BY · aggregate in WHERE (→ HAVING)
+  - 42703 unknown column, with a "did you mean `order_date`?" from the problem's schema (edit
+    distance), and the alias-used-in-WHERE case (an alias from SELECT isn't visible in WHERE)
+  - 42P01 unknown table (did you mean, from the schema) · 42702 ambiguous column (qualify it)
+  - 42601 syntax error near …: trailing comma before FROM, missing comma, a reserved word used
+    as a name (`order`, `user`: quote it or rename it), unclosed quote or bracket
+  - 42883 no function/operator for these types (cast with `::date`, `::numeric`) · 42804
+    type mismatch in CASE / UNION / COALESCE branches · 42P10 ORDER BY not in a SELECT
+    DISTINCT list · 42P20 window function in WHERE (wrap it in a subquery or CTE)
+  - 21000 subquery returned more than one row (use IN, or LIMIT 1 with ORDER BY) · 22012
+    division by zero (NULLIF) · 22P02 invalid input for a type · 22008 date out of range ·
+    2201B bad regex · each UNION query needs the same number of columns · recursive CTE
+    without UNION / stack depth (no stopping condition)
+  - No entry → nothing extra shows (Postgres's message stays as it is today).
+- **Where it shows**: `RunOutput.svelte` under the error box for Run, a Submit that ends in an
+  error, and custom tests; and as the check-as-you-type underline's hover text (12f) where the
+  check has the same error. One line each for meaning and try; no wall of text. The SQL names
+  in it in code style.
+- **Tests**: every catalogue entry carries a sample query, and a unit test runs each sample in
+  PGlite and asserts the entry matches the real error, so a PGlite upgrade that rewords a
+  message fails the test instead of silently dropping the hint. e2e: GROUP BY and unknown
+  column (with did-you-mean) on a real problem; axe in both themes.
+- **For Yaksh**: the wording of the catalogue (a list in STATUS to skim).
+- **Done when:** live, unit + e2e + axe green.
+
+### Chunk 12i: Bookmarks and notes
+A star to save a problem for later, and a private note per problem, both in this browser.
+- **Store** (through `ProgressStore` only, non-negotiable 5): `bookmarked(slug)`,
+  `bookmarks()`, `setBookmark(slug, on)`, `note(slug)`, `saveNote(slug, text)`. Keys
+  `sql-atlas:v1:bookmarks` (slug → savedAt) and `sql-atlas:v1:note:<slug>` (`{ text, savedAt }`,
+  one key per note, as drafts are). Export file gains optional `bookmarks` and `notes` (no
+  version bump, as `customTests`); merge: newest `savedAt` wins per problem, an un-bookmark
+  keeps a dated tombstone so an import doesn't bring it back. Transfer links carry bookmarks,
+  not notes (length). Reset clears both.
+- **Workspace**: a star toggle beside the problem title (`aria-pressed`, keyboard shortcut in the
+  shortcut sheet); a **Notes** tab in the left pane after Submissions: a plain textarea
+  (monospace, not rendered as markdown), saved as you type (debounced, like drafts), a quiet
+  "Saved" mark, 5,000-character cap with a counter near the cap.
+- **Problem list**: a small star on bookmarked rows and a note mark on rows with a note;
+  **Bookmarked** as a filter option (in the Status filter group, kept in the URL like the
+  others). `/progress`: a "Bookmarked" count linking to that filter.
+- **Tests**: store unit tests (save, toggle, merge with tombstones, export/import, reset); e2e
+  star + filter + note survives reload; axe in both themes.
+- **For Yaksh**: where the star sits, and whether notes belong in transfer links.
+- **Done when:** live, unit + e2e + axe green.
+
+### Chunk 12j: Activity calendar and streaks on /progress
+A GitHub-style grid of the last 53 weeks on `/progress`, a cell per day shaded by activity, with
+the current and longest streak beside it.
+- **Data**: runs aren't timestamped today and submissions keep only the last 20 per problem, so
+  the store gains a per-day log: `sql-atlas:v1:activity`, `{ "2026-12-10": { runs, submits,
+  solved } }`, keyed on the browser's **local** date, written by `recordRun` / `recordSubmit`.
+  Back-filled once from what exists (submission times, `firstSolvedAt`, `lastAttemptAt`), so
+  past activity isn't blank on first view. Export/merge: per day, the larger of each count.
+  Reset clears it. Store API: `activity()`.
+- **Streaks**: an active day = at least one Submit (a Run alone doesn't count, so the streak
+  means real attempts; Yaksh can flip that). Current streak still counts today until midnight
+  if yesterday was active. Pure helpers in `src/lib/stats.ts` (unit-tested, incl. month and
+  year edges and DST days).
+- **UI**: the grid in the `/progress` page under the rings (month labels, weekday labels Mon /
+  Wed / Fri, 4 shades of the accent + empty, `--bg-alt` for no activity); hover/focus shows
+  "3 submissions, 1 solved · Thu 4 Dec"; the grid is one image to screen readers with a text
+  summary ("Active on 23 days in the last year; current streak 3 days, longest 9"). Home gets
+  nothing new unless Yaksh asks (12g just decluttered it).
+- **Tests**: helpers unit-tested; e2e with a seeded log (grid cells, streak numbers, tooltip);
+  axe; screenshots in both themes, empty and with a year of seeded activity.
+- **For Yaksh**: what counts as an active day, and the shades.
+- **Done when:** live, unit + e2e + axe green.
+
+### Chunk 10g: Content batch (~12 problems) · Needs Yaksh (approve the list; review at his pace)
+Same method as 10e/10f: I propose a list first (title, difficulty, domain, category, the trap),
+Yaksh approves, then parallel writers, one per domain pair, each in its own `_w10g-<name>/`
+scratch folder, reviewed and merged here.
+- **Year-over-year** (the only technique left uncovered in
+  `docs/brainstorming/interview-patterns.md`): one Medium, one Hard (a year with no data, a
+  partial current year).
+- **Thinnest categories** (counts at 80 problems: cohorts & retention 2, funnels & conversion 2,
+  anti-joins 3, pivoting 3, JSON 3, UNION/INTERSECT 4, recursive CTEs 4, medians &
+  percentiles 4, subqueries 4): bring each of the first five to 4+, then the next ones.
+- **A second scenario** for the most-practised interview patterns where only one problem has
+  it (from the checklist).
+- Keep the Easy/Medium/Hard mix near a third each; update the checklist and add the new
+  problems to the study plans where they fit (blurb counts).
+- **Done when:** the list is approved, the batch is live, CI green.
+
 ---
 
 ## Phase 2 (after v1; detail these chunks when v1 is live)
@@ -511,8 +610,8 @@ name, and the site says nothing leaves the browser; decide with him if he wants 
 personal site's root `robots.txt` next to SQL Atlas's. ·
 **Mobile and tablet support** (layouts, touch editor, and a real-phone check of engine memory:
 see `docs/spikes/engine.md` → Memory) ·
-bookmarks and notes · playground per domain · DML problems
-graded on table state · "explain this error" helper · streak calendar ·
+playground per domain · DML problems graded on table state (Yaksh: not now, 2026-12-10) ·
+(bookmarks and notes, "explain this error", streak calendar moved to 12h–12j on 2026-12-10) ·
 GitHub Discussions link per problem · **MySQL** (no in-browser engine: needs a hosted database,
 which could cost money; or start with per-problem "In MySQL" notes; see
 `docs/brainstorming/decisions.md`) · second dialect (DuckDB or SQLite) toggle · a pull
