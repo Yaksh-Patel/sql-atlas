@@ -13,7 +13,8 @@ before calling it live (a red CI never deploys; CI lessons below).
 streaks → 10g content batch (Yaksh, 2026-12-10; DML problems
 not taken). Post-launch chunks 12b–12h and 10d–10f are done. **12h (explain this error) is built and
 pushed** (see its Done entry; check that push's CI run first). **Pushes are batched** (Yaksh,
-2026-12-10: each push runs Actions): commit as you go, push once at the end of a chunk. PLAN → Backlog holds the unordered
+2026-12-10: each push runs Actions): commit each chunk locally, push every 2–3 chunks (sooner
+only for a major change); list unpushed commits here. PLAN → Backlog holds the unordered
 extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
 Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
