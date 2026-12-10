@@ -52,3 +52,21 @@ these tables and conventions; a problem declares only the tables and columns it 
   in rotation. Any mode can be played on any map; a NULL `map_id` only occurs in `custom` mode.
 - Session ids start at 50001 and are not in time order. A session can run past midnight; its
   play day is the date of `started_at`. A player can have several sessions on one day.
+
+## Added tables and columns (2026-12-09)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `guild_members` | one row per player in a guild | `player_id int PK`, `guild_id int`, `season_xp int`, `joined_at timestamp` |
+| `sessions` (extra column) | | `platform text`; `player_id` may be NULL |
+| `match_log` | one row per line of an arena match's server log | `match_id bigint`, `line_no int`, `line text`; PK (`match_id`, `line_no`) |
+
+- A player belongs to at most one guild; guild ids are small integers from 1. `season_xp` is
+  tallied nightly: NULL means not tallied yet (joined since the last tally), `0` means tallied
+  with nothing earned.
+- `sessions.platform`: `pc`, `console`, `mobile` (lower case). Guest sessions, played without
+  signing in, have a NULL `player_id`.
+- `match_log.line` starts with the match clock `[mm:ss]` and a space. Kill lines read
+  `<killer> eliminated <victim>[ with <weapon>][ (assist: <handle>)]`; other lines are system
+  messages, chat (`<handle>: <message>`) or lines the logger cut off. Handles in the log are
+  case-insensitive (written as typed in the lobby); a player eliminating themselves is a fall.

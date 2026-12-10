@@ -11,7 +11,8 @@ tables and columns it needs.
 | `depots` | one row per depot | `depot_id int PK`, `name text`, `city text` |
 | `drivers` | one row per driver | `driver_id int PK`, `full_name text`, `hired_on date`, `home_depot_id int` |
 | `runs` | one row per delivery run (one driver, one van, one depot, one day) | `run_id int PK`, `driver_id int`, `depot_id int`, `run_date date`, `stops int`, `distance_km numeric(6,1)` |
-| `shipments` | one row per consignment | `shipment_id int PK`, `origin_depot_id int`, `service text`, `promised_date date`, `picked_up_at timestamp`, `delivered_at timestamp`, `parcels jsonb` (optional) |
+| `shipments` | one row per consignment | `shipment_id int PK`, `origin_depot_id int`, `service text`, `promised_date date`, `picked_up_at timestamp`, `delivered_at timestamp`, `parcels jsonb` (optional), `driver_id int` (optional) |
+| `parcel_scans` | one row per scan of one parcel at one depot or hub | `scan_id int PK`, `parcel_id int`, `location_id int`, `scanned_at timestamp` |
 | `trunk_links` | one row per scheduled one-way trunk (depot-to-depot lorry) link | `from_depot_id int`, `to_depot_id int`, `hours numeric(4,1)`; PK (`from_depot_id`, `to_depot_id`) |
 
 ## Conventions
@@ -29,8 +30,14 @@ tables and columns it needs.
   (the return trunk, if any, is its own row, often with different hours). The network has loops.
   `hours` is the scheduled driving time, 0.5 to 12.0, always positive. Besides depots 1 to 8, the
   trunk network has sorting hubs 9 Kestrel Park, 10 Saltmarsh, 11 Brindle Gate, 12 Upper Fold;
-  hubs appear only in `trunk_links` (never as a run's or shipment's depot).
+  hubs appear only in `trunk_links` and as a scan's `location_id` in `parcel_scans` (never as a run's or shipment's depot).
 - `shipments.parcels` (`jsonb`, only in problems that need it): an array with one small object
   per parcel, keys in snake case: `weight_kg` (JSON number, 0.1 to 30.0, at most two decimals;
   missing or `null` until the parcel is weighed) and `fragile` (JSON boolean; missing means not
   fragile). The array is `[]` when a booking is made before its parcels are scanned.
+- `shipments.driver_id` (only in problems that need it): the driver who takes the shipment out for
+  delivery, one driver per shipment, set when it is allocated. A shipment belongs to a month by its
+  `promised_date`; on time means delivered on or before the promised date, at any time of day.
+- `parcel_scans`: parcel ids from 700000; `location_id` is a depot (1 to 8) or a sorting hub (9 to
+  12), so hubs do appear here. Scanners upload in batches and `scan_id` is given out on upload, so
+  **`scan_id` is not in time order**. Two scans of one parcel can share a `scanned_at`.

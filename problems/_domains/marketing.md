@@ -49,3 +49,24 @@ the tables and columns it needs.
 - `site_events.event_type` is one of `ad_click`, `signup`, `purchase`, `page_view`,
   `basket_add` (lower case). Event ids start from 1. A visitor can repeat any event, and nothing
   forces the steps to happen in funnel order.
+
+## Added 2026-12-09
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `newsletter_signups` | one row per newsletter form submission | `signup_id int PK`, `email text`, `source text`, `signed_up_at timestamp` |
+| `customers` | one row per shop customer account | `customer_id int PK`, `email text`, `country text`, `is_vip boolean`, `marketing_opt_in boolean`, `unsubscribed_at timestamp`, `last_order_at timestamp` |
+| `suppression_list` | one row per do-not-email entry | `suppression_id int PK`, `customer_id int`, `reason text`, `added_at timestamp` |
+
+- `newsletter_signups.email` is stored exactly as typed: any case, possibly padded with spaces,
+  possibly with a `+tag` before the `@`; NULL, empty or all spaces when the form was sent blank.
+  Signup ids start from 1. `source` is one of `footer`, `checkout`, `popup`, `quiz` (lower case,
+  never NULL). Email domains end in `.example` (`leafmail.example`, `post.example`,
+  `inbox.example`, `greenhouse.example`).
+- Customer ids start from 5000. `customers.country` is an upper-case ISO code (`GB`, `IE`, `NL`,
+  `DE`, `FR`, `BE`, `US`), never NULL. `is_vip` is never NULL. `marketing_opt_in` is NULL when
+  the customer was never asked. `unsubscribed_at` is NULL unless they unsubscribed;
+  `last_order_at` is NULL for a customer who has never ordered.
+- `suppression_list.reason` is one of `complaint`, `bounced`, `legal_request`. Its
+  `customer_id` is NULL when the address couldn't be matched to a customer, so a NOT IN over it
+  needs care. Suppression ids start from 1.

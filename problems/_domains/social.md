@@ -44,3 +44,24 @@ conventions; a problem declares only the tables and columns it needs.
   Numbers verified before they were stored are NULL, `''` or only spaces. Every number comes from
   the UK ranges set aside for films and TV (`07700 900xxx`, `0113 496 0xxx`, `0161 496 0xxx`,
   `020 7946 0xxx`), so none is real. Verification ids from 810001.
+
+## Added for later problems (2026-12-09)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `communities` | one row per hobby community (a topic space people post into) | `community_id int PK`, `name text`, `created_at timestamp` |
+| `reports` | one row per report a member files about a post, for the community's moderators | `report_id bigint PK`, `community_id int`, `post_id bigint`, `reported_by int`, `reason text`, `reported_at timestamp`, `resolved_at timestamp` |
+
+- Community ids from 201; report ids from 920001. Community names are short and plain
+  (`Allotment Growers`, `Sourdough Circle`); names are unique but can change, so key on
+  `community_id`.
+- `posts.community_id int`: the community the post was made in. Every post, reply and reshare is
+  made in exactly one community (never NULL).
+- `posts.reactions jsonb`: the post's reaction tallies, one key per reaction type with how many
+  people reacted that way, e.g. `{"like": 12, "laugh": 3}`. Keys are lower-case reaction names
+  (`like`, `love`, `laugh`, `wow`, `sad`, `helpful`); a post with no reactions has `{}` (never SQL
+  NULL). A tally is normally a whole JSON number (0 or more), but an older app version wrote some
+  as JSON strings of digits (`"4"`, meaning 4), and a tally that failed to load is JSON `null`.
+- `reports.community_id` is the community of the reported post. `resolved_at` is NULL while the
+  report is open and is set when a moderator closes it (whatever the outcome); it is never before
+  `reported_at`. `reports.reason`: `spam`, `abuse`, `off_topic`, `other`.

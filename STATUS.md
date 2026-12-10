@@ -1,19 +1,21 @@
 # Status
 
-## Start here (handoff written 2026-12-09)
+## Start here (handoff written 2026-12-10)
 
-**v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 53 problems (17 Easy, 22 Medium,
-14 Hard). Batch 10d (`5d25347`) is CI green and checked live, 2026-12-07. Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
+**v1 is live** at https://yaksh-patel.github.io/sql-atlas/. **Batch 10e (12 problems, 0054–0065)
+is committed and pushed on 2026-12-10**, giving 65 problems (20 Easy, 26 Medium, 19 Hard). Check
+its CI run first: if it is green, the batch is live (open one new problem on the live site to
+confirm). Before 10e: 53 problems; batch 10d (`5d25347`) is CI green and checked live, 2026-12-07. Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
 **Everything is pushed and live**: 12b custom tests (`d6f30fb`, `45656ed`), 10d (`5d25347`) and
 12d *Correct, but too slow* (`fc40cea`), all CI green and checked on the live site. The commit
 that wrote this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
-**Chunk 12d is done** (slow but correct answers, 2026-12-09; see Done below). Post-launch
-chunks 12b–12d are done. **Current chunk: 10e**, a content batch for the thinnest spots (PLAN → *Chunk 10e*). Show
-Yaksh the planned problem list before any writing starts. Then, in order (Yaksh, 2026-12-09):
-**12e study plans → 12f editor extras → 10f interview-pattern batch**. 10f was his "scrape
+**Chunk 10e is done** (2026-12-10; see Done below). Post-launch chunks 12b–12d and 10e are
+done. **Current chunk: 12e, study plans** (PLAN → *Chunk 12e*; Yaksh picks the plans' names
+and order). Then, in order (Yaksh, 2026-12-09): **12f editor extras → 10f interview-pattern
+batch**. 10f was his "scrape
 LeetCode" ask, reshaped to fit the originality rules (a technique checklist plus original
 problems, no scraping or copying); the plan says why. Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for the launch set,
@@ -21,7 +23,7 @@ and batch 10d) stay in the backlog: Yaksh, 2026-12-09, "I am solving each proble
 reviewing them alongside"; apply his lists whenever he brings them. Unordered extras stay in
 PLAN → Backlog.
 
-**Waiting on Yaksh (backlog, at his pace):** his review of batch 10d (judgment calls under *Batch 10d*); his look at the
+**Waiting on Yaksh (backlog, at his pace):** his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
 below).
@@ -33,6 +35,29 @@ thin spots. Step list in PLAN 10d.
 
 **Machine move:** Yaksh is giving up this Mac. Everything needed is in the repo; the README has
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
+
+### Done on 2026-12-10
+- **Chunk 10e, content batch** (12 problems, 0054–0065; list approved by Yaksh 2026-12-09,
+  written by five parallel writers, one per domain, each in its own scratch problems folder,
+  then reviewed and merged here). 0054 rank within guild (E, RANK + NULLS LAST) · 0055 members
+  by posting activity (E, CTE) · 0056 time since previous scan (E, LAG) · 0057 unique newsletter
+  subscribers (M, strings) · 0058 win-back offer (M, filtering) · 0059 drivers with a perfect
+  month (M, having) · 0060 PC and console, never mobile (M, set-op precedence) · 0061 kill feed
+  from match logs (H, regex strings) · 0062 healthy moderation record (H, having + NULLs) · 0063
+  reconcile lab exports (H, EXCEPT ALL) · 0064 top reaction per community (H, json) · 0065 ward
+  occupancy at shift change (H, range join). Every explanation meets rule 8 (trimmed 0055 and
+  0060); every trap is caught by a hidden test; slowest reference/alt on a generated test is
+  about 43 ms. Full build 65/0 errors, `npm run check` clean, unit 377, Chrome e2e 281.
+  - House styles extended: gaming (`guild_members`, `sessions.platform`, `match_log`), social
+    (`communities`, `reports`, `posts.community_id`, `posts.reactions`), healthcare (lab exports,
+    an inpatient unit: `wards`, `stays`, `report_period`; intro reworded, since it said "no
+    clinical details": bare lab numbers only), marketing (`newsletter_signups`, `customers`,
+    `suppression_list`), logistics (`parcel_scans`, `shipments.driver_id`).
+  - The gaming writer ran into the weekly limit just before it reported back; its three
+    problems were complete and built clean, so I reviewed them, wrote its house-style section and
+    merged them.
+  - Not looked at by eye: how 0061's log lines and 0063's two exports read in the Tables tab
+    (axe and the render e2e pass). Worth a glance on the live site.
 
 ### Done on 2026-12-09
 - **Chunk 12d, slow but correct answers** (option 3, Yaksh's pick). On Submit, a test that goes
@@ -281,6 +306,37 @@ in the build, since the browser stops a query at 3 s. It caught a correct-but-qu
 - 0039: quickest by hours, then legs, then depot ids as numbers; hints are generous (they name
   the `hours::numeric` cast the recursive CTE needs).
 - 0040: touching slots merge into one block; cancelled slots ignored.
+
+**Batch 10e judgment calls** (for Yaksh's review):
+- 0054: NULL XP (not tallied yet) ranks below 0 XP, all NULLs share the last position; ordered.
+- 0055: members = active and joined before 1 Nov; only non-empty groups get a row (not always
+  three); deleted posts never count; replies count.
+- 0056: unordered; same-moment scans → smaller scan_id first (gap `00:00:00`); AGE() is a trap.
+- 0057: first-source attribution only (every-source is a trap); ties → lower signup_id; the
+  `+tag` runs to the `@`; dots kept; added a `quiz` source.
+- 0058: report moment 2026-07-01 00:00; window 2 Jan–2 Apr inclusive; NULL opt-in = not asked =
+  not eligible; GB/IE or VIP; NULL suppression rows suppress nobody.
+- 0059: N = 5; month by `promised_date`; on time = delivered on or before the promised date (any
+  time that day), matching 0010/0027; undelivered June shipments count as late.
+- 0060: season 2503; guest sessions (NULL player) ignored; mobile in other seasons doesn't count.
+- 0061: handles case-insensitive, output lower case; a fall is a death, no kill, never an assist;
+  rank by kills then assists (RANK); 7 traps (one over the usual 6).
+- 0062: Q3 2025, cut-off 2025-10-02; ≥ 5 reports; exact 90% and exact 24 h / 72 h pass; open
+  reports count as not quick and wait to the cut-off; ordered by the rounded percentage.
+- 0063: `upper(trim())` on code and unit (so `mU/L` shows as `MU/L`); NULL matches NULL; one row
+  per missing copy; can be empty. Some overlap in spirit with 0045 (different lesson).
+- 0064: string tallies count, JSON null adds nothing; ties all shown; only totals > 0; no period.
+- 0065: shift changes 07:00/15:00/23:00 from a one-row `report_period`; half-open stays; moves
+  are back-to-back stays; zeros shown; no capacity column.
+
+**Coverage after 10e** (E/M/H): aggregation 9/7/7 · anti-joins 1/1/1 · case-when 3/2/0 · cohorts
+0/1/1 · ctes 1/4/7 · data-cleaning 2/2/1 · dates 3/11/5 · dedup 4/3/0 · filtering 4/1/0 · funnels
+0/1/1 · gaps-islands 0/0/3 · having 1/2/1 · joins 3/7/1 · json 1/1/1 · lag-lead 1/3/1 · nulls
+6/3/4 · percentiles 0/1/2 · pivoting 1/1/1 · ranking 1/4/4 · recursive-ctes 0/0/4 ·
+running-totals 0/2/2 · self-joins 1/2/3 · set-ops 1/2/1 · strings 3/1/1 · subqueries 1/2/0 ·
+window-functions 2/9/6. Domains 6–7 each. Thin for a later batch: Hard case-when, dedup,
+subqueries, filtering; Easy running totals, percentiles, funnels/cohorts; Medium
+gaps-islands (would repeat 0003's trick).
 
 **Batch 10d judgment calls** (for Yaksh's review):
 - 0041: JSON keys are camelCase (`latencyMs`); a latency sent as a JSON string counts as the

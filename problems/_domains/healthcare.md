@@ -1,8 +1,10 @@
 # Healthcare: house style
 
 **Willowbank Health**, an invented network of outpatient clinics offering routine check-ups,
-physiotherapy and dental care. Its tables cover bookings and scheduling only: no diagnoses,
-treatments or other clinical details, and every person in the data is invented. A problem
+physiotherapy and dental care, with a small inpatient unit at one site (recovery and rehab
+wards). Its tables cover bookings, scheduling, ward stays and the bare numbers of routine
+check-up lab results: no diagnoses, treatments, reference ranges or other clinical details, and
+every person in the data is invented. A problem
 declares only the tables and columns it needs.
 
 ## Tables
@@ -46,3 +48,41 @@ declares only the tables and columns it needs.
 - `shelf` is a letter and a digit (`A1` to `F6`). An item can have several lines in one stock
   take (several shelves or boxes); its quantity is the total of its lines.
 - `quantity` is a whole number of units; NULL (left blank on the sheet) means none were found.
+
+## Lab result exports (added 2026-12-09)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `lab_export`, `record_export` (or any `<system>_export`) | one line of one system's nightly export of lab results | `line_no int PK`, `patient_id int`, `test_code text`, `taken_on date`, `value numeric`, `unit text` |
+
+- Blood tests from routine check-ups only, as bare numbers: no reference ranges, flags,
+  interpretations or diagnoses. Codes and units: `HBA1C` (`mmol/mol`), `CHOL` and `GLU`
+  (`mmol/L`), `FERR` (`ug/L`), `VITD` (`nmol/L`), `TSH` (`mU/L`), `B12` (`ng/L`), and `INR`,
+  a ratio with no unit (`unit` NULL).
+- `line_no` numbers the lines of one export file from 1; it never identifies a result across
+  exports.
+- `test_code` and `unit` can be typed differently by each system (lower case, stray spaces at
+  either end); they are compared after `upper(trim(…))`. A unit is never an empty string.
+- `value` is NULL when the sample couldn't be analysed. The same result can legitimately appear
+  on several lines (repeat samples on the same day).
+
+## Inpatient unit (added 2026-12-09)
+
+One Willowbank site has a small inpatient unit for patients recovering after day surgery or on
+intensive rehabilitation.
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `wards` | one row per ward | `ward_id int PK`, `name text` |
+| `stays` | one patient's spell on one ward | `stay_id int PK`, `patient_id int`, `ward_id int`, `admitted_at timestamp`, `discharged_at timestamp` |
+
+- Ward ids from 10; ward names are trees (`Larch`, `Rowan`, `Hazel`, `Alder`, `Birch`, …).
+  Stay ids from 20000.
+- `discharged_at` is NULL while the patient is still on the ward, and otherwise later than
+  `admitted_at`. A stay covers the half-open interval [`admitted_at`, `discharged_at`).
+- A move to another ward ends one stay and starts a new one at the same moment, so a patient's
+  stays never overlap.
+- Nurses hand over at 07:00, 15:00 and 23:00. Stays run round the clock (unlike appointments,
+  they cross midnight) and are recorded to the minute.
+- A reporting window is given as a one-row `report_period (first_day date, last_day date)`,
+  both days included.

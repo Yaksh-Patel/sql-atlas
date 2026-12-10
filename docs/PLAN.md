@@ -348,7 +348,9 @@ of a plain timeout. Small chunk; can share a session with another.
 in the background as Yaksh solves problems at his own pace; apply his lists whenever he brings
 them. Phase 2 stays parked.
 
-### Chunk 10e: Content batch, thinnest spots (~12 problems) · Needs Yaksh (review, at his pace)
+### Chunk 10e: Content batch, thinnest spots (~12 problems) · Needs Yaksh (review, at his pace) · **Built 2026-12-10**
+Built: 12 problems, 0054–0065 (list approved by Yaksh 2026-12-09). Judgment calls and the
+coverage table for the next batch are in STATUS under *Batch 10e*.
 Same process as 10d: plan the list first and show it to Yaksh before writing (he asked to see
 it), then parallel writers, review against CONTENT.md (original, rule 8, rule 9, 3–6 traps each
 caught by a hidden test, gate 10), full matrix and e2e green, push, check CI and the live site.
