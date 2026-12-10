@@ -14,10 +14,10 @@ batch (Yaksh, 2026-12-10; DML problems not taken). Post-launch chunks 12b–12i 
 done. 12h's first CI run failed in *Compile problems (quality gates)* (run 48490788589; passes
 locally, logs need sign-in, cause unconfirmed). Yaksh had 12i pushed early (2026-12-10) to re-run
 CI: run **48536297737** (`e029a0f`, 12h + 12i) passed the quality gates, unit tests and type
-check; e2e and deploy were still running at handoff, so **check that run's result first**. If
-the gates fail again, it's not a one-off: ask Yaksh for the log. **Pushes are batched** (Yaksh,
+check, then e2e and deploy: **CI green, 12h and 12i are live** (checked the live page for the
+star and Notes tab). If the gates fail again some day, it's not a one-off: ask Yaksh for the log. **Pushes are batched** (Yaksh,
 2026-12-10: each push runs Actions): commit each chunk locally, push every 2–3 chunks (sooner
-only for a major change); list unpushed commits here. **Unpushed:** this STATUS update only. PLAN → Backlog holds the unordered
+only for a major change); list unpushed commits here. **Unpushed:** STATUS updates only (`8952a73` and the next). PLAN → Backlog holds the unordered
 extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
 Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
