@@ -11,16 +11,13 @@ before calling it live (a red CI never deploys; CI lessons below).
 
 **Current chunk: 12j, activity calendar and streaks** (PLAN → *Chunk 12j*). Then 10g content
 batch (Yaksh, 2026-12-10; DML problems not taken). Post-launch chunks 12b–12i and 10d–10f are
-done. **12h's CI run FAILED** (run 48490788589, `70fb018`): the *Compile problems (quality
-gates)* step failed after 42 s (the last green run took 33 s), so 12h is **not live**. Nothing
-12h changed is imported by the problem build, and `npm run build:problems` passed four times
-locally, so it looks intermittent (a gate-10 timing blip on a slow runner is my guess), but job
-logs need sign-in (the API gives 403, and `gh` is off-limits), so the cause is unconfirmed. Asked
-Yaksh (2026-12-10) to read the log or press *Re-run failed jobs* on github.com, or to let me push
-12i now (that re-runs CI and deploys 12h + 12i if green). **Pushes are batched** (Yaksh,
+done. 12h's first CI run failed in *Compile problems (quality gates)* (run 48490788589; passes
+locally, logs need sign-in, cause unconfirmed). Yaksh had 12i pushed early (2026-12-10) to re-run
+CI: run **48536297737** (`e029a0f`, 12h + 12i) passed the quality gates, unit tests and type
+check; e2e and deploy were still running at handoff, so **check that run's result first**. If
+the gates fail again, it's not a one-off: ask Yaksh for the log. **Pushes are batched** (Yaksh,
 2026-12-10: each push runs Actions): commit each chunk locally, push every 2–3 chunks (sooner
-only for a major change); list unpushed commits here. **Unpushed:** the STATUS commit `6bb4335`
-and chunk 12i. PLAN → Backlog holds the unordered
+only for a major change); list unpushed commits here. **Unpushed:** this STATUS update only. PLAN → Backlog holds the unordered
 extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
 Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
@@ -42,7 +39,7 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
-- **Chunk 12i, bookmarks and notes** (built by me, no agents; not pushed yet).
+- **Chunk 12i, bookmarks and notes** (built by me, no agents; pushed as `e029a0f`).
   - **Store** (`ProgressStore` only): `isBookmarked`, `bookmarks()` (slug → savedAt),
     `setBookmark(slug, on)`, `note(slug)` ('' when none), `notedSlugs()`, `saveNote(slug,
     text)`. Keys `sql-atlas:v1:bookmarks` (`{ slug: { on, at } }`, kept parsed like the
