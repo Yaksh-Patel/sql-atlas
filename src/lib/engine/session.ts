@@ -149,6 +149,11 @@ export function checkQueryShape(sql: string): string | null {
 	return word && ['SELECT', 'WITH', 'VALUES', 'TABLE'].includes(word) ? null : NOT_A_QUERY;
 }
 
+/** The 1-based position of the first thing after leading spaces and comments (the first keyword). */
+export function queryStart(sql: string): number {
+	return sql.length - stripLeadingComments(sql).length + 1;
+}
+
 function stripLeadingComments(sql: string): string {
 	let s = sql.trimStart();
 	for (;;) {
@@ -190,6 +195,26 @@ export async function runInSchema(session: Session, schema: string, sql: string)
 		return { columns: r.fields.map((f) => ({ name: f.name, type: f.dataTypeID })), rows: r.rows };
 	} catch (e) {
 		throw toQueryError(e);
+	} finally {
+		await db.exec('ROLLBACK');
+	}
+}
+
+/**
+ * Parses and analyses `sql` against `schema`'s tables without running it (Postgres's Parse and
+ * Describe, the extended protocol's steps before Execute), for the editor's check as you type
+ * (chunk 12f). Catches syntax errors and unknown tables, columns and functions, at the position
+ * Postgres reports; a query that would loop or sleep returns at once. Throws a QueryError, as
+ * `runInSchema` does. About 1–3 ms per call.
+ */
+export async function checkInSchema(session: Session, schema: string, sql: string): Promise<void> {
+	assertSchemaName(schema);
+	const { db } = session;
+	await db.exec(`BEGIN READ ONLY; SET LOCAL search_path TO ${schema};`);
+	try {
+		await db.describeQuery(sql);
+	} catch (e) {
+		throw toQueryError(e, 0);
 	} finally {
 		await db.exec('ROLLBACK');
 	}

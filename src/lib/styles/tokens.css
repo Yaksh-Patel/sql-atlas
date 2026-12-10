@@ -89,6 +89,13 @@
 	--syn-operator: #b8373a;
 	--syn-punct: #56676f;
 	--syn-comment: #5f6f78;
+	/* Nested brackets, by depth (chunk 12f): kept apart from the token hues above. */
+	--syn-bracket-1: #2b5bd1;
+	--syn-bracket-2: #a63080;
+	--syn-bracket-3: #786200;
+	/* Indentation guides, and the one around the cursor's block. Decorative, so below text. */
+	--indent-guide: #d6dde2;
+	--indent-guide-active: #a3b0b8;
 }
 
 [data-theme='dark'] {
@@ -144,4 +151,9 @@
 	--syn-operator: #f2777a;
 	--syn-punct: #94a3ac;
 	--syn-comment: #7d8e96;
+	--syn-bracket-1: #72a7ff;
+	--syn-bracket-2: #e67fcb;
+	--syn-bracket-3: #d6c15a;
+	--indent-guide: #253037;
+	--indent-guide-active: #4b5b64;
 }

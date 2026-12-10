@@ -20,17 +20,26 @@
 		type TestState
 	} from '#lib/verdict.js';
 	import { DEADLINE_MS, SLOW_CHECK_MS, engine, type RunOutcome } from '#lib/engine/client.svelte.js';
+	import type { CheckFn } from '#lib/editor/check.js';
 	import { CUSTOM_TEST_NAME, exampleInput, testInput } from '#lib/custom-test.js';
 	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
 	import SchemaCard from '#lib/components/SchemaCard.svelte';
 	import SqlBlock from '#lib/components/SqlBlock.svelte';
 	import ShortcutsSheet from '#lib/components/ShortcutsSheet.svelte';
+	import EditorSettingsMenu from '#lib/components/EditorSettings.svelte';
 	import { timeAgo } from '#lib/stats.js';
 	import type { Verdict as VerdictKind } from '#lib/progress/index.js';
 	import Splitter from '#lib/components/Splitter.svelte';
 	import { ms } from '#lib/motion.js';
-	import { EDITOR_FONT, editorFontSize, readPrefs, writePrefs } from '#lib/prefs.js';
+	import {
+		EDITOR_FONT,
+		editorFontSize,
+		editorSettings,
+		readPrefs,
+		writePrefs,
+		type EditorSettings
+	} from '#lib/prefs.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import type { PageProps } from './$types';
 
@@ -101,6 +110,7 @@
 		focus = saved?.focus === true;
 		fontSize = editorFontSize(readPrefs());
 		wrap = readPrefs().editorWrap === true;
+		settings = editorSettings(readPrefs());
 		mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 		// Same query as the CSS below: narrow or touch-only screens get the notice, not the
 		// workspace, so they must not download and boot a ~400 MB engine.
@@ -339,6 +349,8 @@
 	let customTimer: ReturnType<typeof setTimeout> | undefined;
 	let pendingCustom: { slug: string; input: string } | null = null;
 	let wrap = $state(false);
+	/** Vim, coloured brackets, indentation guides (the gear menu). Defaults until mount. */
+	let settings = $state<EditorSettings>(editorSettings({}));
 	let formatting = $state(false);
 	let editorNote = $state('');
 	let editorNoteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -383,6 +395,14 @@
 			confirmReset = false;
 			announcement = '';
 		}
+	});
+
+	// Check as you type skips while the engine starts or loads this problem; check once it can
+	// (after the load job itself has finished: the check never goes ahead of queued work).
+	$effect(() => {
+		const ed = editor;
+		if (engine.status.state !== 'ready' || engine.loadedProblem !== m.slug || !ed) return;
+		void engine.whenIdle().then(() => ed.recheck());
 	});
 
 	const waiting = $derived.by(() => {
@@ -685,6 +705,18 @@
 	function toggleWrap() {
 		wrap = !wrap;
 		writePrefs({ editorWrap: wrap });
+	}
+	const SETTING_PREF = {
+		vim: 'editorVim',
+		brackets: 'editorBrackets',
+		guides: 'editorGuides',
+		check: 'editorCheck'
+	} as const;
+	/** Check as you type: parse and analyse in the engine; undefined when it skipped (busy). */
+	const checkQuery: CheckFn = async (sql) => (await engine.check(sql, m.slug))?.result;
+	function changeSetting(key: keyof EditorSettings, on: boolean) {
+		settings = { ...settings, [key]: on };
+		writePrefs({ [SETTING_PREF[key]]: on });
 	}
 	const insertName = (name: string) => editor?.insert(name);
 
@@ -1091,6 +1123,7 @@
 							<span class="visually-hidden">Keyboard shortcuts</span>
 							<span aria-hidden="true" class="q">?</span>
 						</button>
+						<EditorSettingsMenu {settings} onchange={changeSetting} />
 					</div>
 					<button
 						type="button"
@@ -1118,6 +1151,10 @@
 						tables={p.tables}
 						{fontSize}
 						{wrap}
+						vim={settings.vim}
+						brackets={settings.brackets}
+						guides={settings.guides}
+						oncheck={settings.check ? checkQuery : undefined}
 						onchange={onEdit}
 						onrun={run}
 						onsubmit={submit}
@@ -1305,6 +1342,9 @@
 										doc={customInput}
 										tables={p.tables}
 										{fontSize}
+										vim={settings.vim}
+										brackets={settings.brackets}
+										guides={settings.guides}
 										label="Custom test rows"
 										onchange={onCustomEdit}
 										onrun={runOnCustom}

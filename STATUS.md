@@ -3,19 +3,19 @@
 ## Start here (handoff written 2026-12-10)
 
 **v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 65 problems (20 Easy, 26 Medium,
-19 Hard). Batch 10e (`183889d`) is CI green and checked live, 2026-12-10. **Chunk 12e (study
-plans) is committed and pushed on 2026-12-10**: check its CI run first, then open `/plans/` on the
-live site. Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
+19 Hard). Batch 10e (`183889d`) and 12e study plans (`69b02b0`) are CI green, 2026-12-10.
+**Chunk 12f (editor extras) is committed and pushed on 2026-12-10**: check its CI run first, then
+try the gear menu on the live site. Chunks 0–12 are done; chunk 12's only open item is **Yaksh
+announcing the launch**.
 
 **Everything is pushed and live**: 12b custom tests (`d6f30fb`, `45656ed`), 10d (`5d25347`) and
 12d *Correct, but too slow* (`fc40cea`), all CI green and checked on the live site. The commit
 that wrote this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
-**Chunks 10e and 12e are done** (2026-12-10; see Done below). Post-launch chunks 12b–12e and
-10e are done. **Current chunk: 12f, editor extras** (PLAN → *Chunk 12f*). Then **10f
-interview-pattern batch** (Yaksh, 2026-12-09); when 10f lands, fold its problems into the study
-plans (CONTENT §5). 10f was his "scrape
+**Chunks 10e, 12e and 12f are done** (2026-12-10; see Done below). Post-launch chunks 12b–12f
+and 10e are done. **Current chunk: 10f, interview-pattern batch** (PLAN → *Chunk 10f*; Yaksh,
+2026-12-09); when 10f lands, fold its problems into the study plans (CONTENT §5). 10f was his "scrape
 LeetCode" ask, reshaped to fit the originality rules (a technique checklist plus original
 problems, no scraping or copying); the plan says why. Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for the launch set,
@@ -23,7 +23,8 @@ and batch 10d) stay in the backlog: Yaksh, 2026-12-09, "I am solving each proble
 reviewing them alongside"; apply his lists whenever he brings them. Unordered extras stay in
 PLAN → Backlog.
 
-**Waiting on Yaksh (backlog, at his pace):** a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
+**Waiting on Yaksh (backlog, at his pace):** a try of the editor settings (12f: defaults and
+the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
 below).
@@ -37,6 +38,41 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
+- **Chunk 12f, editor extras** (all four built). A **gear** in the editor toolbar
+  (`EditorSettings.svelte`, MultiSelect's open/close rules) opens four switches, saved in prefs
+  (`editorSettings()` in `prefs.ts` fills defaults) and passed to both editors:
+  - **Check as you type** (on): the investigation found it cheap, so it was built. PGlite's
+    `describeQuery` = Parse + Describe: Postgres parses and resolves names without executing
+    (`pg_sleep(5)` and an endless recursive CTE return at once), ≈ 1.7 ms with the transaction.
+    Worker `check` message → `checkInSchema` (session.ts) on t0; `engine.check()` is not queued
+    and skips (null) unless the engine is ready, idle and on this problem, so Run is never
+    delayed; a skipped check keeps the old underline. Editor: `src/lib/editor/check.ts`
+    (`@codemirror/lint`, 750 ms, wavy `--fail` underline, message on hover; `errorRange` picks
+    the word, quoted name, or last character at end of input). A query that parses but isn't a
+    SELECT gets Run's message on its first keyword (`queryStart`). Found on the way: a check made
+    while the engine boots is skipped and nothing re-ran it; the page now re-checks after
+    `engine.whenIdle()` (`forceLinting` alone does nothing then; `recheck()` dispatches an
+    effect the linter's `needsRefresh` reacts to). Main editor only, not the custom-test rows.
+  - **Coloured brackets** (on): `src/lib/editor/brackets.ts`, depth from the syntax tree (so
+    strings and comments don't count), three tokens `--syn-bracket-1..3` (blue, magenta, gold),
+    same contrast bars as the other syntax colours. The highlighter's punctuation span sits
+    inside the mark, so the theme colours `.cm-bracket-N *` too.
+  - **Indentation guides** (on): `@replit/codemirror-indentation-markers`, first level shown,
+    cursor's block darker, tokens `--indent-guide(-active)` (decorative; tested to show and stay
+    below `--text-faint`). This exposed that CodeMirror's `indentUnit` was never set: Tab and
+    auto-indent used 2 spaces while the formatter writes 4. Now 4 everywhere.
+  - **Vim** (off): `@replit/codemirror-vim`, a separate 122 KB chunk fetched on first use
+    (`src/lib/editor/vim.ts`), block cursor in the accent, mode line under the editor. Run,
+    Submit, Format, Wrap still win (Prec.highest); the wrap-selection-in-brackets keys stand
+    down outside insert mode (`(` and `"` are Vim motions and registers); Escape arms
+    CodeMirror's Escape-then-Tab itself so keyboard users can still leave.
+  - Tests: unit 387 → 430 (brackets, errorRange, checkInSchema, queryStart, prefs, tokens); e2e
+    287 → 295 (`editor-extras.spec.ts`: menu focus rules, each switch on/off and remembered, Vim
+    modes + Run + Escape-Tab, the check incl. after boot, axe with menu, underline and mode line
+    in both themes). The two editor specs also pass in Firefox and WebKit. Screenshots checked
+    by eye in both themes.
+  - For Yaksh to judge: the defaults (check, brackets, guides on; Vim off), and whether the
+    check's underline while mid-typing feels noisy (it waits 750 ms after the last key).
 - **Chunk 12e, study plans** (five plans, approved as drafted by Yaksh). `problems/_plans.yaml`
   (checked by the build: unknown slugs, repeats in a plan, duplicate plan slugs), compiled into
   `index.json` as `plans` (`DATA_VERSION` 4). Pages: `/plans/` (cards) and `/plans/<slug>/`

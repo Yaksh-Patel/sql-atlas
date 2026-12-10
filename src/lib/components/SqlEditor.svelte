@@ -3,7 +3,10 @@
 	// tables, columns and built-in functions, hover help, find/replace, multiple cursors and
 	// formatting, coloured from the theme tokens (CSS variables, so a theme switch needs no
 	// reconfiguration). Mod-Enter runs; Mod-Shift-Enter submits. Shortcuts: editor/shortcuts.ts.
+	// Settings that switch at runtime (wrap, Vim, coloured brackets, indentation guides) each
+	// live in a Compartment; Vim's code loads only when it is first switched on.
 	import { onMount } from 'svelte';
+	import { indentationMarkers } from '@replit/codemirror-indentation-markers';
 	import {
 		autocompletion,
 		closeBrackets,
@@ -19,6 +22,7 @@
 		HighlightStyle,
 		LanguageSupport,
 		bracketMatching,
+		indentUnit,
 		indentOnInput,
 		syntaxHighlighting
 	} from '@codemirror/language';
@@ -54,12 +58,19 @@
 		sqlHover,
 		withoutFunctionKeywords
 	} from '#lib/editor/sql-tools.js';
+	import { colouredBrackets } from '#lib/editor/brackets.js';
+	import { recheck as recheckNow, sqlCheck, type CheckFn } from '#lib/editor/check.js';
+	import { loadVim, vimInsertMode } from '#lib/editor/vim.js';
 
 	let {
 		doc,
 		tables,
 		fontSize = 14,
 		wrap = false,
+		vim = false,
+		brackets = true,
+		guides = true,
+		oncheck,
 		onchange,
 		onrun,
 		onsubmit,
@@ -74,6 +85,14 @@
 		fontSize?: number;
 		/** Wrap long lines. */
 		wrap?: boolean;
+		/** Vim key bindings. */
+		vim?: boolean;
+		/** Colour brackets by nesting depth. */
+		brackets?: boolean;
+		/** Indentation guides. */
+		guides?: boolean;
+		/** Check as you type: set to underline what Postgres would reject; unset turns it off. */
+		oncheck?: CheckFn;
 		onchange?: (text: string) => void;
 		onrun?: () => void;
 		onsubmit?: () => void;
@@ -162,6 +181,67 @@
 		const on = wrap;
 		view?.dispatch({ effects: wrapping.reconfigure(on ? EditorView.lineWrapping : []) });
 	});
+
+	const bracketColours = new Compartment();
+	$effect(() => {
+		const on = brackets;
+		view?.dispatch({ effects: bracketColours.reconfigure(on ? colouredBrackets : []) });
+	});
+
+	// Guides drawn at the text's left edge (the line has 6px of padding; the package assumes 2px).
+	// Colours are tokens, so both of the package's light/dark slots take the same variable.
+	const guideExtension = indentationMarkers({
+		highlightActiveBlock: true,
+		hideFirstIndent: false,
+		markerType: 'fullScope',
+		thickness: 1,
+		colors: {
+			light: 'var(--indent-guide)',
+			dark: 'var(--indent-guide)',
+			activeLight: 'var(--indent-guide-active)',
+			activeDark: 'var(--indent-guide-active)'
+		}
+	});
+	const indentGuides = new Compartment();
+	$effect(() => {
+		const on = guides;
+		view?.dispatch({ effects: indentGuides.reconfigure(on ? guideExtension : []) });
+	});
+
+	// Check as you type: the linter is present only while `oncheck` is set.
+	const checking = new Compartment();
+	const checkExtension = sqlCheck(() => oncheck);
+	$effect(() => {
+		const on = !!oncheck;
+		view?.dispatch({ effects: checking.reconfigure(on ? checkExtension : []) });
+	});
+
+	// Vim: placed first in the extensions (so its keys win over the default keymaps; Run, Submit
+	// and the other Prec.highest keys still win over Vim). Its code is fetched on first use.
+	const vimMode = new Compartment();
+	let vimLoaded = $state(false);
+	$effect(() => {
+		const on = vim;
+		if (!view) return;
+		if (!on) {
+			view.dispatch({ effects: vimMode.reconfigure([]) });
+			vimLoaded = false;
+			return;
+		}
+		let stale = false;
+		loadVim().then((ext) => {
+			if (stale || !view) return;
+			view.dispatch({ effects: vimMode.reconfigure(ext) });
+			vimLoaded = true;
+		});
+		return () => {
+			stale = true;
+		};
+	});
+	/** Checks the query now (check as you type), e.g. once the engine is ready. */
+	export function recheck(): void {
+		if (view && oncheck) recheckNow(view);
+	}
 	/** Marks the line Postgres pointed at, until the text changes. `null` clears it. */
 	export function markError(line: number | null): void {
 		view?.dispatch({ effects: setErrorLine.of(line) });
@@ -270,6 +350,56 @@
 			outline: '1px solid var(--accent-line)'
 		},
 		'.cm-nonmatchingBracket': { color: 'var(--fail)' },
+		// Coloured brackets by depth (editor/brackets.ts). The highlighter's punctuation span can
+		// sit inside the mark, so colour it too. A non-matching bracket stays red.
+		'.cm-bracket-1, .cm-bracket-1 *': { color: 'var(--syn-bracket-1)' },
+		'.cm-bracket-2, .cm-bracket-2 *': { color: 'var(--syn-bracket-2)' },
+		'.cm-bracket-3, .cm-bracket-3 *': { color: 'var(--syn-bracket-3)' },
+		'.cm-indent-markers::before': { left: '6px' },
+		// ---- Check as you type: a wavy underline in the theme's fail colour, message on hover ----
+		'.cm-lintRange-error': {
+			backgroundImage: 'none',
+			textDecoration: 'underline wavy var(--fail)',
+			textDecorationSkipInk: 'none',
+			textUnderlineOffset: '3px'
+		},
+		'.cm-tooltip-lint': { padding: '0' },
+		'.cm-diagnostic': {
+			padding: '6px 10px 6px 9px',
+			marginLeft: '0',
+			fontSize: '0.8rem',
+			lineHeight: '1.5',
+			color: 'var(--text)'
+		},
+		'.cm-diagnostic-error': { borderLeft: '3px solid var(--fail)' },
+		'.cm-diagnosticSource': { color: 'var(--text-muted)', opacity: '1', fontSize: '0.74rem' },
+		// ---- Vim: block cursor and the mode line ----
+		'.cm-fat-cursor': {
+			background: 'var(--accent) !important',
+			color: 'var(--on-accent) !important',
+			outline: 'none !important'
+		},
+		'&:not(.cm-focused) .cm-fat-cursor': {
+			background: 'none !important',
+			outline: '1px solid var(--accent) !important',
+			color: 'transparent !important'
+		},
+		'.cm-panels-bottom': { borderTop: '1px solid var(--border)' },
+		'.cm-vim-panel': {
+			minHeight: '24px',
+			padding: '3px 12px',
+			fontFamily: 'var(--font-mono)',
+			fontSize: '0.74rem',
+			color: 'var(--text-muted)'
+		},
+		'.cm-vim-panel input': {
+			border: 'none',
+			outline: 'none',
+			backgroundColor: 'transparent',
+			color: 'var(--text)',
+			fontFamily: 'var(--font-mono)',
+			fontSize: '0.74rem'
+		},
 		'.cm-placeholder': { color: 'var(--text-faint)', fontStyle: 'italic' },
 		'.cm-tooltip': {
 			border: '1px solid var(--border)',
@@ -447,6 +577,8 @@
 		// and Edge, 2026-12-05). Empty selections still go through closeBrackets.
 		const wrapWith = (ch: string) => (v: EditorView) => {
 			if (v.composing || v.state.selection.ranges.every((r) => r.empty)) return false;
+			// In Vim's normal and visual modes these keys are motions and registers, not text.
+			if (vimInsertMode(v) === false) return false;
 			const tr = insertBracket(v.state, ch);
 			if (!tr) return false;
 			v.dispatch(tr);
@@ -458,6 +590,7 @@
 			state: EditorState.create({
 				doc,
 				extensions: [
+					vimMode.of([]),
 					lineNumbers(),
 					highlightActiveLineGutter(),
 					highlightSpecialChars(),
@@ -489,6 +622,9 @@
 					}),
 					sqlHover(tables),
 					wrapping.of(wrap ? EditorView.lineWrapping : []),
+					bracketColours.of(brackets ? colouredBrackets : []),
+					indentGuides.of(guides ? guideExtension : []),
+					checking.of(oncheck ? checkExtension : []),
 					indentOnInput(),
 					bracketMatching(),
 					closeBrackets(),
@@ -500,9 +636,23 @@
 					theme,
 					errorLine,
 					EditorState.tabSize.of(4),
+					// Four spaces, as the formatter writes (Tab, auto-indent and the guides follow it;
+					// CodeMirror's default was two).
+					indentUnit.of('    '),
 					// Typing over a selection that spans lines: the browser's own replacement left
 					// a stray empty line behind (Chrome and Edge, e.g. after Select All). Replace
 					// the selection in the editor instead.
+					// Escape then Tab leaves the editor (keyboard users, CodeMirror's focus escape).
+					// CodeMirror arms that in its own Escape handler, which Vim's key handling can
+					// pre-empt; arm it here first. Vim still sees the Escape (back to normal mode).
+					Prec.highest(
+						EditorView.domEventHandlers({
+							keydown(e, v) {
+								if (e.key === 'Escape') v.setTabFocusMode(2000);
+								return false;
+							}
+						})
+					),
 					EditorView.domEventHandlers({
 						beforeinput(e, v) {
 							if (e.inputType !== 'insertText' || typeof e.data !== 'string' || v.composing) return false;
@@ -572,7 +722,12 @@
 	});
 </script>
 
-<div class="sql-editor" bind:this={host} style:--editor-font-size="{fontSize}px"></div>
+<div
+	class="sql-editor"
+	bind:this={host}
+	style:--editor-font-size="{fontSize}px"
+	data-vim={vim && vimLoaded ? 'on' : undefined}
+></div>
 
 <style>
 	.sql-editor {

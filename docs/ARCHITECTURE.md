@@ -105,6 +105,17 @@ and reasoning: `docs/spikes/engine.md`. DuckDB-WASM and sql.js were not needed.
   only when they changed (and again after any restart or problem change), runs the user's query,
   then the reference solution, each with the usual 3 s deadline, in `tcustom`. Loading a new
   problem drops `tcustom`.
+- **Check as you type (chunk 12f, 2026-12-10)**: a `check` message runs `checkInSchema` in
+  `session.ts`: `BEGIN READ ONLY; SET LOCAL search_path TO t0`, PGlite's `describeQuery` (the
+  extended protocol's Parse + Describe, so Postgres parses, resolves names and types, and never
+  executes: `pg_sleep` and endless recursive CTEs return at once), then `ROLLBACK`. ≈ 1–3 ms.
+  The first error comes back as data, its position already in the user's text (no cursor
+  prefix). `engine.check(sql, slug)` is **not queued**: it returns null (skipped) unless the
+  engine is ready, has no queued job or pending request, and holds that problem's tests, so it
+  can never hold up a Run or Submit. Empty editors aren't checked; a query that parses but fails
+  `checkQueryShape` gets that message at `queryStart(sql)`. The page re-checks once the engine
+  is ready and idle (`engine.whenIdle()`), since checks made while it booted were skipped. The
+  editor side is `src/lib/editor/check.ts` (`@codemirror/lint`, 750 ms after the last edit).
 - The worker bundle also gets its own copies of the engine files (PGlite's `new URL(…)`
   references), ≈ 16 MB extra on Pages. Browsers never download them, because the client passes
   the compiled modules in.
@@ -244,7 +255,9 @@ interface ProgressStore {
   `sql-atlas:v1:subs:<slug>` (last 20 submissions), `sql-atlas:v1:custom:<slug>` (custom tests,
   `[{ name, input, savedAt }]`, at most 10, each at most 512 KB so a copied generated test fits;
   the page uses one, named "Custom test"),
-  `sql-atlas:v1:prefs` (theme, pane sizes, font size, last filters).
+  `sql-atlas:v1:prefs` (theme, pane sizes, font size, wrap, last filters, and the editor
+  settings `editorCheck`, `editorBrackets`, `editorGuides`, `editorVim`; `prefs.ts`
+  `editorSettings` fills in the defaults).
 - **As built (chunk 8)**: interface `src/lib/progress/types.ts`; pages import the one store from
   `src/lib/progress/index.ts` = `createLocalStore` (`local.ts`). Pure rules (cleaning untrusted
   data, migrations, merge) are in `merge.ts`; transfer links in `transfer.ts`. The progress blob

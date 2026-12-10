@@ -25,6 +25,32 @@ export interface Prefs {
 	editorFontSize?: number;
 	/** Wrap long lines in the editor (Alt-Z). */
 	editorWrap?: boolean;
+	/** Vim key bindings in the editor (off unless chosen). */
+	editorVim?: boolean;
+	/** Colour brackets by nesting depth (on unless turned off). */
+	editorBrackets?: boolean;
+	/** Indentation guides (on unless turned off). */
+	editorGuides?: boolean;
+	/** Check the query as you type (on unless turned off). */
+	editorCheck?: boolean;
+}
+
+/** The editor's on/off settings, with their defaults filled in. */
+export interface EditorSettings {
+	vim: boolean;
+	brackets: boolean;
+	guides: boolean;
+	check: boolean;
+}
+
+/** Reads the editor settings: Vim is opt-in; the rest are on unless turned off. */
+export function editorSettings(prefs: Prefs): EditorSettings {
+	return {
+		vim: prefs.editorVim === true,
+		brackets: prefs.editorBrackets !== false,
+		guides: prefs.editorGuides !== false,
+		check: prefs.editorCheck !== false
+	};
 }
 
 export const EDITOR_FONT = { min: 11, max: 22, default: 14 } as const;

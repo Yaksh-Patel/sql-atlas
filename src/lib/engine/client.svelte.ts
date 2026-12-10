@@ -15,10 +15,10 @@
 import pgliteWasmUrl from '@electric-sql/pglite/pglite.wasm?url';
 import pgliteDataUrl from '@electric-sql/pglite/pglite.data?url';
 import initdbWasmUrl from '@electric-sql/pglite/initdb.wasm?url';
-import type { InitResult, Request, ResultFor, Response, WireError } from './protocol';
+import type { CheckResult, InitResult, Request, ResultFor, Response, WireError } from './protocol';
 import { lineColumn } from './position';
 import { checkTestInput } from '../custom-test';
-import { PGLITE_VERSION, checkQueryShape, type ResultSet } from './session';
+import { PGLITE_VERSION, checkQueryShape, queryStart, type ResultSet } from './session';
 
 /** Per-query deadline (ARCHITECTURE §3, §5). */
 export const DEADLINE_MS = 3000;
@@ -155,10 +155,16 @@ class Engine {
 	private conn: Connection | null = null;
 	private bootP: Promise<Connection> | null = null;
 	private problem: ProblemData | null = null;
-	private loadedSlug: string | null = null;
+	private loadedSlug: string | null = $state(null);
+	/** The problem whose tests the running worker holds (reactive; check as you type waits on it). */
+	get loadedProblem(): string | null {
+		return this.loadedSlug;
+	}
 	/** The custom test input loaded in the running worker, if any. */
 	private customInput: string | null = null;
 	private queue: Promise<unknown> = Promise.resolve();
+	/** Queued jobs not yet finished (the check as you type only goes ahead when this is 0). */
+	private jobs = 0;
 
 	/** Starts downloading and booting, if not already under way. Safe to call repeatedly. */
 	start(): void {
@@ -185,6 +191,35 @@ class Engine {
 			}
 			return this.query(conn, sql, test, deadlineMs);
 		});
+	}
+
+	/**
+	 * Parses and analyses `sql` against the loaded problem's tables without running it, for the
+	 * editor's check as you type (chunk 12f). Never waits: it is skipped (null) unless the engine
+	 * is ready, idle and holding `slug`'s tests, so it can't hold up a Run or Submit. A query that
+	 * parses but isn't a SELECT (`DELETE …`) gets Run's message on its first keyword; an empty
+	 * editor gets nothing.
+	 */
+	async check(sql: string, slug: string): Promise<{ result: CheckResult } | null> {
+		const conn = this.conn;
+		if (!conn || conn.dead || conn.busy || this.jobs > 0) return null;
+		if (this.status.state !== 'ready' || this.loadedSlug !== slug) return null;
+		const shape = checkQueryShape(sql);
+		if (shape === checkQueryShape('')) return { result: null }; // empty: nothing to underline
+		try {
+			const found = await conn.call({ type: 'check', sql }, DEADLINE_MS);
+			if (found || !shape) return { result: found };
+			return { result: { message: shape, position: queryStart(sql) } };
+		} catch (e) {
+			// Parse and analyse can't loop, but a worker that stops answering must not stay.
+			if (e instanceof TimeoutError && this.conn === conn) this.lost(conn);
+			return null;
+		}
+	}
+
+	/** Resolves once every request queued so far has finished. */
+	whenIdle(): Promise<void> {
+		return this.queue.then(() => {});
 	}
 
 	/**
@@ -269,7 +304,8 @@ class Engine {
 	}
 
 	private enqueue<T>(job: () => Promise<T>): Promise<T> {
-		const next = this.queue.then(job, job);
+		this.jobs++;
+		const next = this.queue.then(job, job).finally(() => this.jobs--);
 		this.queue = next.catch(() => {});
 		return next;
 	}

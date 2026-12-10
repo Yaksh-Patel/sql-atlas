@@ -62,7 +62,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
 		// Not editor keys, but the workspace's keyboard paths (chunk 11).
 		group: 'Keyboard only',
 		items: [
-			{ keys: ['Escape Tab', 'Escape Shift-Tab'], does: 'Leave the editor (Tab alone indents)' },
+			{ keys: ['Escape Tab', 'Escape Shift-Tab'], does: 'Leave the editor (Tab alone indents; in Vim too)' },
 			{ keys: ['ArrowLeft', 'ArrowRight'], does: 'Previous / next tab, on a tab' },
 			{ keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], does: 'Move a focused pane divider (Shift: bigger steps)' },
 			{ keys: ['Home', 'End'], does: 'First / last tab, or a divider to its limit' },

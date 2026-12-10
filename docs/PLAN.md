@@ -39,7 +39,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 12 | Launch v1 ✅ (bar Yaksh's announcement) | haiku/sonnet | ✅ go-live |
 
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
-chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → **12f editor extras → 10f**; reviews
+chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → 12f editor extras ✅ → **10f**; reviews
 run as Yaksh solves problems). Phase 2 (domain, sign-in) is parked; see the end.
 
 ---
@@ -380,7 +380,10 @@ content). Sketch for the session to refine:
 - Prerendered like every route; e2e + axe for the new pages, both themes.
 - **Done when:** the plans page and at least four plans are live.
 
-### Chunk 12f: Editor extras (chunk 9b tier 3 leftovers)
+### Chunk 12f: Editor extras (chunk 9b tier 3 leftovers) · **Built 2026-12-10**
+All four built, behind a gear menu in the editor toolbar (PRODUCT → *Editor settings*). The live
+check turned out cheap (PGlite's `describeQuery`: parse + analyse, never execute, ≈ 1–3 ms,
+skipped while the engine is busy), so it was built rather than parked (ARCHITECTURE §3).
 - **Vim key bindings** toggle (`@replit/codemirror-vim`), saved in prefs, in the editor's
   settings; Escape must still leave the editor for keyboard users (check the a11y focus rules).
 - **Coloured nested brackets** (helps with nested subqueries) and **indentation guides**, both

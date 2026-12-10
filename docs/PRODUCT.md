@@ -147,7 +147,21 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   and fill numbered placeholders to Tab through (`DATE_TRUNC('month', source)`, window functions
   add `OVER ()`). **Click to insert**: table and column names in the schema cards insert at the
   cursor. **Wrap** toggle (icon, `⌥Z`, remembered as `prefs.editorWrap`). **`?`** opens the
-  shortcuts sheet (`src/lib/editor/shortcuts.ts`, ⌘ or Ctrl per platform).
+  shortcuts sheet (`src/lib/editor/shortcuts.ts`, ⌘ or Ctrl per platform). Tab, auto-indent and
+  the formatter all indent by 4 spaces (CodeMirror's default of 2 was changed in chunk 12f).
+- *Editor settings (chunk 12f):* a gear in the editor toolbar opens four switches, each
+  remembered in prefs and applied to both the query editor and the custom-test editor (the check
+  is on the query editor only). **Check as you type** (`editorCheck`, on): 750 ms after typing
+  stops, the engine parses and analyses the query against test 0's tables without running it
+  and underlines Postgres's first complaint (syntax, unknown table, column or function), message
+  on hover; a query that parses but isn't a SELECT gets Run's "Only SELECT queries" on its first
+  keyword. Skipped whenever the engine is busy, so it never delays Run. **Coloured brackets**
+  (`editorBrackets`, on): matched pairs cycle through three colours by depth; brackets in
+  strings and comments don't count. **Indentation guides** (`editorGuides`, on): a faint line
+  per 4-space level, the cursor's block darker. **Vim key bindings** (`editorVim`, off;
+  `@replit/codemirror-vim`, fetched only when first switched on): block cursor and a mode line
+  under the editor; Run, Submit, Format and Wrap keys still win; Escape then Tab still leaves the
+  editor.
 - Drafts autosave per problem as you type (debounced). Reset restores the starter code after a
   confirm (built as a two-step button: "Click again to reset", which lapses after 4 s).
 - The Run and Submit buttons carry their shortcut inside the button as a key cap (`Run ⌘↵`,

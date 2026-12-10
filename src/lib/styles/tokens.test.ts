@@ -55,6 +55,9 @@ function contrast(a: Rgb, b: Rgb): number {
 	return (x + 0.05) / (y + 0.05);
 }
 
+/** Every syntax colour, bracket depths included. */
+const SYN = ['keyword', 'string', 'number', 'function', 'operator', 'punct', 'comment', 'bracket-1', 'bracket-2', 'bracket-3'];
+
 /** [foreground, background, minimum ratio]. Backgrounds that are translucent sit on --surface. */
 const pairs: [string, string, number][] = [
 	['--text', '--bg', 7],
@@ -83,7 +86,7 @@ const pairs: [string, string, number][] = [
 	['--text', '--diff-extra-bg', 7],
 	['--text', '--diff-changed-bg', 7],
 	// Editor and code blocks.
-	...['keyword', 'string', 'number', 'function', 'operator', 'punct', 'comment'].map(
+	...SYN.map(
 		(k): [string, string, number] => [`--syn-${k}`, '--code-bg', 4.5]
 	)
 ];
@@ -103,7 +106,7 @@ describe('theme tokens meet WCAG AA', () => {
 describe("syntax colours stay readable on the editor's current line", () => {
 	// --active-line is translucent and sits on --code-bg (not --surface) inside the editor.
 	for (const [name, theme] of themes) {
-		for (const k of ['keyword', 'string', 'number', 'function', 'operator', 'punct', 'comment']) {
+		for (const k of SYN) {
 			it(`${name}: --syn-${k} on the current line ≥ 4.5`, () => {
 				const line = colour(theme, '--active-line', colour(theme, '--code-bg'));
 				const ratio = contrast(colour(theme, `--syn-${k}`, line), line);
@@ -119,7 +122,7 @@ describe('syntax colours stay legible on a selection', () => {
 	// is 3:1, the large-text minimum. It caps how strong the selection can get: it was raised to
 	// this after Yaksh found one-word selections hard to see (2026-12-06).
 	for (const [name, theme] of themes) {
-		for (const k of ['keyword', 'string', 'number', 'function', 'operator', 'punct', 'comment']) {
+		for (const k of SYN) {
 			it(`${name}: --syn-${k} on --selection ≥ 3`, () => {
 				const sel = colour(theme, '--selection', colour(theme, '--code-bg'));
 				const ratio = contrast(colour(theme, `--syn-${k}`, sel), sel);
@@ -157,6 +160,22 @@ describe('difficulty colours stay apart from the accent', () => {
 			};
 			const gap = Math.abs(hue(colour(theme, '--easy')) - hue(colour(theme, '--accent')));
 			expect(gap).toBeGreaterThanOrEqual(20);
+		});
+	}
+});
+
+describe('indentation guides', () => {
+	// Guides are decorative (the indentation itself shows the structure), so WCAG 1.4.11's 3:1
+	// doesn't bind them. They must still show on the editor background, the block around the
+	// cursor must stand out from the rest, and neither may compete with faint text.
+	for (const [name, theme] of themes) {
+		const bg = colour(theme, '--code-bg');
+		const ratio = (k: string) => contrast(colour(theme, k, bg), bg);
+		it(`${name}: guide visible, active guide stronger, both below --text-faint`, () => {
+			expect(ratio('--indent-guide')).toBeGreaterThanOrEqual(1.15);
+			expect(ratio('--indent-guide-active')).toBeGreaterThanOrEqual(1.8);
+			expect(ratio('--indent-guide-active')).toBeGreaterThan(ratio('--indent-guide') + 0.4);
+			expect(ratio('--indent-guide-active')).toBeLessThan(ratio('--text-faint'));
 		});
 	}
 });

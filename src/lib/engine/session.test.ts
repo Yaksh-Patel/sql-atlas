@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkQueryShape, loadCustomSchema, loadSchema, openSession, QueryError, runInSchema, START_PARAMS, type Session } from './session';
+import { checkInSchema, checkQueryShape, queryStart, loadCustomSchema, loadSchema, openSession, QueryError, runInSchema, START_PARAMS, type Session } from './session';
 
 describe('checkQueryShape', () => {
 	it.each([
@@ -16,6 +16,15 @@ describe('checkQueryShape', () => {
 		['DELETE FROM orders', 'Only SELECT queries are graded. Start with SELECT or WITH.'],
 		['selectx 1', 'Only SELECT queries are graded. Start with SELECT or WITH.']
 	])('%j → %j', (sql, out) => expect(checkQueryShape(sql)).toBe(out));
+});
+
+describe('queryStart', () => {
+	it.each([
+		['SELECT 1', 1],
+		['  \n  DELETE FROM t', 6],
+		['-- note\nSELEC 1', 9],
+		['/* a /* b */ c */ TABLE t', 19]
+	])('%j → %i', (sql, at) => expect(queryStart(sql)).toBe(at));
 });
 
 describe('runInSchema (the browser engine rules)', () => {
@@ -99,3 +108,53 @@ describe('runInSchema (the browser engine rules)', () => {
 		});
 	});
 });
+
+describe('checkInSchema (check as you type: parse and analyse, never run)', () => {
+	let s: Session;
+	beforeAll(async () => {
+		s = await openSession(new PGlite({ startParams: START_PARAMS }));
+		await loadSchema(s, 't0', 'CREATE TABLE orders (id int PRIMARY KEY, amount numeric(10,2));', 'INSERT INTO orders VALUES (1, 2.50);');
+	});
+	afterAll(() => s.db.close());
+
+	const problem = async (sql: string) => {
+		try {
+			await checkInSchema(s, 't0', sql);
+			return null;
+		} catch (e) {
+			expect(e).toBeInstanceOf(QueryError);
+			const q = e as QueryError;
+			return { message: q.message, position: q.position };
+		}
+	};
+
+	it('passes a good query, a trailing semicolon included', async () => {
+		expect(await problem('SELECT id, amount FROM orders ORDER BY id')).toBeNull();
+		expect(await problem('SELECT 1;')).toBeNull();
+	});
+
+	it('reports syntax errors and unknown names at their position in the user text', async () => {
+		expect(await problem('SELEC 1')).toEqual({ message: 'syntax error at or near "SELEC"', position: 1 });
+		expect(await problem('SELECT nope FROM orders')).toEqual({ message: 'column "nope" does not exist', position: 8 });
+		expect(await problem('SELECT * FROM nope')).toMatchObject({ position: 15 });
+		expect(await problem('SELECT * FROM orders WHERE (')).toMatchObject({ position: 29 });
+	});
+
+	it('never executes: a sleep and an endless recursion return at once', async () => {
+		const t0 = performance.now();
+		expect(await problem('SELECT pg_sleep(5)')).toBeNull();
+		expect(await problem('WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT * FROM r')).toBeNull();
+		expect(performance.now() - t0).toBeLessThan(1000);
+	});
+
+	it('leaves no transaction open, and the tests still run after a failed check', async () => {
+		await problem('SELEC 1');
+		const r = await runInSchema(s, 't0', 'SELECT amount FROM orders');
+		expect(r.rows).toEqual([['2.50']]);
+	});
+
+	it('gives no position for two statements', async () => {
+		expect(await problem('SELECT 1; SELECT 2')).toMatchObject({ position: null });
+	});
+});
+

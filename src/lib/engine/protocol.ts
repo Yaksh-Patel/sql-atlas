@@ -39,7 +39,13 @@ export interface RunRequest {
 	sql: string;
 }
 
-export type Request = InitRequest | LoadRequest | CustomRequest | RunRequest;
+/** Parse and analyse only, never execute, against test 0's tables (check as you type, 12f). */
+export interface CheckRequest {
+	type: 'check';
+	sql: string;
+}
+
+export type Request = InitRequest | LoadRequest | CustomRequest | RunRequest | CheckRequest;
 
 export interface InitResult {
 	/** Set on a first boot: the clean data directory, dumped before any test was loaded. */
@@ -56,7 +62,12 @@ export type ResultFor<R extends Request> = R extends InitRequest
 	? InitResult
 	: R extends RunRequest
 		? RunResult
-		: null;
+		: R extends CheckRequest
+			? CheckResult
+			: null;
+
+/** The first problem Postgres found, or null when the query parses and every name resolves. */
+export type CheckResult = { message: string; position: number | null } | null;
 
 export interface WireError {
 	message: string;

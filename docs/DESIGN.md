@@ -49,6 +49,8 @@ the test can read them.
 | `--diff-extra-bg` | red 13% | red 16% | Row you returned that isn't expected |
 | `--diff-changed-bg` | amber 13% | amber 16% | Same row, a cell differs |
 | `--syn-*` | | | Editor and code: keyword purple, string amber, number cyan, function accent, operator red, punctuation muted, comment (italic) |
+| `--syn-bracket-1/2/3` | `#2b5bd1` `#a63080` `#786200` | `#72a7ff` `#e67fcb` `#d6c15a` | Coloured brackets by depth (blue, magenta, gold); same contrast bars as the other syntax colours |
+| `--indent-guide` / `--indent-guide-active` | `#d6dde2` / `#a3b0b8` | `#253037` / `#4b5b64` | Indentation guides, the cursor's block darker. Decorative: tested to show, and to stay below `--text-faint` |
 | `--on-accent`, `--header-bg`, `--shadow`, `--header-h` | | | Text on accent buttons, translucent header, card shadow, 62 px header |
 
 The syntax colours follow ML Atlas's Prism theme (keywords **purple**, not accent), slightly

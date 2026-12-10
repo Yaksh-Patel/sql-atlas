@@ -7,10 +7,11 @@
  */
 import { PGlite } from '@electric-sql/pglite';
 import { checkTestInput } from '../custom-test';
-import type { InitRequest, InitResult, Request, Response, RunResult, WireError } from './protocol';
+import type { CheckResult, InitRequest, InitResult, Request, Response, RunResult, WireError } from './protocol';
 import {
 	START_PARAMS,
 	QueryError,
+	checkInSchema,
 	dropSchema,
 	loadCustomSchema,
 	loadSchema,
@@ -78,6 +79,19 @@ async function run(test: number | 'custom', sql: string): Promise<RunResult> {
 	return { result, ms: performance.now() - t0 };
 }
 
+/** Problems are answers, not exceptions: a QueryError comes back as data. */
+async function check(sql: string): Promise<CheckResult> {
+	const s = need();
+	if (!loaded) return null;
+	try {
+		await checkInSchema(s, 't0', sql);
+		return null;
+	} catch (e) {
+		if (e instanceof QueryError) return { message: e.message, position: e.position };
+		throw e;
+	}
+}
+
 function need(): Session {
 	if (!session) throw new Error('Engine not started');
 	return session;
@@ -93,6 +107,8 @@ function handle(req: Request): Promise<unknown> {
 			return custom(req.input, req.tables);
 		case 'run':
 			return run(req.test, req.sql);
+		case 'check':
+			return check(req.sql);
 	}
 }
 
