@@ -61,3 +61,19 @@ needs.
   The same cheque is sometimes recorded twice (a clearing file loaded twice, or a re-presented
   cheque), so `(account_id, cheque_number)` is not unique. `cheque_number` is NULL when the
   scanner couldn't read it.
+
+## Customer contact (added 2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `customer_emails` | one row per email sent to a customer | `email_id bigint PK`, `customer_id int`, `sent_at timestamp`, `template text`, `bounced boolean` |
+| `letters` | one row per letter posted to a customer | `letter_id bigint PK`, `recipient_id int`, `posted_on date`, `letter_type text` |
+
+- The two come from different systems: `letters.recipient_id` is a customer id, the same thing
+  as `customer_emails.customer_id`, and a letter has only a posting date, no time.
+- Email ids from 410001, letter ids from 650001.
+- `customer_emails.template` is lower snake case: `statement_ready`, `payment_reminder`,
+  `rate_change`, `card_expiry`. `bounced` is true when the email was rejected and never reached
+  the customer.
+- `letters.letter_type` is lower snake case: `statement`, `arrears_notice`, `rate_change`,
+  `card_expiry`, `annual_summary`. Several letters can be posted to one customer on the same day.

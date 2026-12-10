@@ -7,7 +7,7 @@ plans:
   - slug: sql-basics
     title: SQL basics
     blurb: >-
-      Seventeen Easy problems, one idea at a time: filter and sort, group and count, join tables,
+      Twenty-one Easy problems, one idea at a time: filter and sort, group and count, join tables,
       then clean and combine. Start here if you're new to SQL or coming back to it.
     sections:
       - title: Filter and sort
@@ -23,6 +23,8 @@ plans:
           - no-show-rate-by-provider
           - daily-active-users-by-platform
           - cast-list-in-billing-order
+          - onboarding-checklist-drop-off
+          - page-load-median-and-p90
       - title: Join tables
         problems:
           - unique-viewers-per-title
@@ -30,11 +32,13 @@ plans:
           - employees-and-their-managers
           - accounts-quiet-in-march
           - every-clinic-every-visit-type
+          - mandatory-training-still-to-do
       - title: Clean and combine
         problems:
           - unique-patients-per-clinic
           - drivers-at-two-depots
           - credits-and-debits-per-account
+          - contacts-across-email-and-post
 
   - slug: window-functions
     title: Window functions, start to finish
@@ -55,6 +59,7 @@ plans:
           - back-after-two-weeks
           - missing-cheque-number-ranges
           - first-round-pairings-by-seed
+          - conversations-from-direct-messages
       - title: Running totals
         problems:
           - parcels-that-fit-on-the-first-van
@@ -78,8 +83,8 @@ plans:
   - slug: dates-and-time
     title: Dates and time
     blurb: >-
-      Fourteen problems on the part of SQL that trips everyone up: day boundaries, half-open
-      ranges, calendar gaps, weekly cohorts and moments in time, from Easy to Hard.
+      Seventeen problems on the part of SQL that trips everyone up: day boundaries, half-open
+      ranges, calendar gaps, weekly cohorts, year-on-year comparisons and moments in time, from Easy to Hard.
     sections:
       - problems:
           - late-deliveries
@@ -88,6 +93,7 @@ plans:
           - second-order-within-30-days
           - monthly-plays-by-device
           - monthly-revenue-year-to-date
+          - card-spend-year-on-year
           - seven-day-average-of-debits
           - drivers-with-a-perfect-month
           - dm-reply-rate-without-bans
@@ -95,13 +101,15 @@ plans:
           - weekly-cohort-retention
           - ward-occupancy-at-shift-change
           - provider-busy-blocks
+          - leave-days-overlaps-counted-once
+          - new-subscriptions-against-same-days-last-year
           - revenue-retention-by-cohort
 
   - slug: interview-warm-up
     title: Interview warm-up
     blurb: >-
-      Nineteen problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
-      value, top N per group, ties, deduplication, relational division, growth every month,
+      Twenty-one problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
+      value, top N per group, ties, deduplication, relational division, growth every month, JSON,
       funnels, retention, streaks and recursion. Mostly Medium.
     sections:
       - problems:
@@ -120,7 +128,9 @@ plans:
           - pc-and-console-not-mobile
           - second-order-within-30-days
           - features-that-grew-every-month
+          - survey-answer-rates
           - note-sharing-funnel
+          - new-and-returning-buyers-each-month
           - weekly-cohort-retention
           - longest-activity-streak
           - organisation-size-per-manager
@@ -129,7 +139,7 @@ plans:
     title: The Hard set
     blurb: >-
       Every Hard problem on the site, grouped by the pattern you need to spot: streaks and islands,
-      recursion, medians and cohorts, overlapping joins, and messy data.
+      recursion, medians, funnels, cohorts and growth, overlapping joins, and messy data.
     sections:
       - title: Streaks and islands
         problems:
@@ -137,18 +147,22 @@ plans:
           - longest-winning-streak
           - overdraft-spells
           - provider-busy-blocks
+          - leave-days-overlaps-counted-once
       - title: Recursion
         problems:
           - organisation-size-per-manager
           - quickest-trunk-routes
           - reshare-chains
           - nested-gift-bundle-prices
-      - title: Medians, funnels and cohorts
+      - title: Medians, funnels, cohorts and growth
         problems:
           - daily-session-stats
           - median-time-between-funnel-steps
           - median-from-watch-time-histogram
+          - referral-to-first-session-on-time
           - revenue-retention-by-cohort
+          - retention-triangle-by-join-month
+          - new-subscriptions-against-same-days-last-year
       - title: Joins and overlaps
         problems:
           - follow-suggestions

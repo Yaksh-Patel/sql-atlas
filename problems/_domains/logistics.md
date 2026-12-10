@@ -47,3 +47,20 @@ tables and columns it needs.
   in batches off the sorting belt, so several can share a `queued_at`; loading order is
   `queued_at`, then `parcel_id`. Parcel ids are labels and say nothing about queue order. The
   first van out of each depot each morning is a small electric city van with a 150 kg load limit.
+
+## Added 2026-12-10 (storage warehouses)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `storage_nodes` | one row per place in a storage warehouse's layout tree | `node_id int PK`, `parent_id int`, `kind text`, `num int` |
+
+- Tarnway rents out storage space in warehouses at some depots. `kind` (lower case) is
+  `warehouse`, `zone`, `aisle`, `shelf` or `bin`; levels go in that order, but zones and shelves
+  can be skipped (a small warehouse has no zones; floor bins sit straight in an aisle). Bins are
+  always the bottom level. Some nodes are empty.
+- `parent_id` is NULL only for warehouses. When a node is deleted its descendants can be left
+  behind pointing at the missing id (orphans). No cycles. Node ids are labels and say nothing about
+  depth.
+- `num` is the node's number within its parent: warehouses 1 to 9, aisles and bins 1 to 99.
+  A bin's location code is `WH1-Z2-A07-S3-B12`: prefixes `WH`, `Z`, `A`, `S`, `B`, with aisle and
+  bin numbers written as two digits.

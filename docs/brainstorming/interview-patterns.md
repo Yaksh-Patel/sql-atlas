@@ -7,7 +7,7 @@ was scraped, copied or paraphrased from LeetCode, DataLemur, StrataScratch or an
 domain, data, wording and title.
 
 Status: **covered** (problem ids), **partial** (touched, but not the main lesson of any problem),
-**missing**. After batch 10f every row is covered except year-over-year change (partial). Coverage was first checked against the reference solutions of 0001–0065, not only the
+**missing**. After batch 10f every row is covered except year-over-year change (partial); batch 10g covered that too, so every row is now covered. Coverage was first checked against the reference solutions of 0001–0065, not only the
 category tags (for example, no reference then used `LEAD`, `STRING_AGG`, `FIRST_VALUE`,
 `ROLLUP`, `GREATEST`/`LEAST` or `SUM() OVER ()`).
 
@@ -34,7 +34,7 @@ first.
 | Next row (LEAD) | covered | 0071, 0075 |
 | Pair or swap adjacent rows (1 with 2, 3 with 4, odd one out) | covered | 0075 |
 | Strictly growing every period (no dips, missing periods count as 0) | covered | 0077 |
-| Period-over-period change | covered (month); year-over-year partial | 0017 |
+| Period-over-period change | covered (month; year-over-year by month and on a partial year) | 0017, 0081, 0082 |
 
 ## Sequences, runs and intervals
 
@@ -42,9 +42,9 @@ first.
 |---|---|---|
 | Consecutive runs, N or more in a row | covered, most-practised | 0003, 0034, 0076 |
 | Missing numbers in a sequence, reported as ranges | covered | 0071 |
-| Merge overlapping intervals | covered | 0040 |
+| Merge overlapping intervals | covered | 0040, 0093 |
 | Peak concurrency | covered | 0038 |
-| Sessions from an event stream | covered | 0036 |
+| Sessions from an event stream | covered | 0036, 0092 |
 | Date spine with gaps filled | covered | 0017, 0021, 0026, 0065 |
 
 ## Running totals and shares
@@ -137,7 +137,7 @@ on 8. Difficulty 5 Easy / 7 Medium / 3 Hard.
 Not in this batch: year-over-year change (partial via 0017), and more top-N practice (five
 problems already).
 
-## Batch 10g (13 problems, 0081–0093; approved 2026-12-10)
+## Batch 10g (13 problems, 0081–0093; approved and built 2026-12-10)
 
 Year-over-year (the last partial row), the five thinnest categories brought to 4 each (cohorts,
 funnels, anti-joins, pivoting, JSON), one more each for set-ops, recursive CTEs and percentiles
@@ -167,9 +167,11 @@ percentiles 5, subqueries 5.
 
 **Approved by Yaksh 2026-12-10** with one change: #11 was "Customers reached by both email and
 post" (INTERSECT), swapped for the UNION ALL problem above (my recommendation; INTERSECT was too
-basic). #12 and #13 kept as proposed. Next session: parallel writers, one per domain pair, each
-in its own `_w10g-<name>/` scratch folder (PLAN 10g, as in 10f).
+basic). #12 and #13 kept as proposed. **Built 2026-12-10** by seven parallel writers as
+0081–0093 in list order (#1 → 0081 … #13 → 0093); final titles and judgment calls are in STATUS
+under *Batch 10g*. Site after it: 93 problems, 30 Easy / 37 Medium / 26 Hard.
 
-Study plans (placed after approval, blurb counts updated): likely
+Study plans (placed as planned, blurb counts updated; #4 and #6 in the Hard set's renamed
+*Medians, funnels, cohorts and growth*, #13 also under its *Streaks and islands*):
 #5, #7, #10, #11 in *SQL basics*; #12 in *Window functions, start to finish*; #1, #2, #13 in
 *Dates and time*; #3, #8 in *Interview warm-up*; #2, #4, #6, #13 in *The Hard set*.

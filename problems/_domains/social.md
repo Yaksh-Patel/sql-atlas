@@ -80,3 +80,19 @@ conventions; a problem declares only the tables and columns it needs.
   Bans are never lifted. A ban is often backdated to when the abuse started, so a banned account
   can have activity after its `banned_at`. A user is banned for an event at or after
   `banned_at`.
+
+## Onboarding checklist (added 2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `onboarding_steps` | one row per item on the new-member checklist as it is today | `step_no int PK`, `step_name text` |
+| `checklist_events` | one row per thing a member did with a checklist item | `event_id bigint PK`, `user_id int`, `step_no int`, `action text`, `occurred_at timestamp` |
+
+- `step_no` is the order the app shows the items (1, 2, 3, …). Step names are short imperatives
+  (`Add a profile photo`, `Join a community`). Checklist event ids from 1400001.
+- `checklist_events.action`: `completed`, `dismissed` (the member hid the item with "not for
+  me"). Items can be done in any order; completing an item again (a new photo, a second
+  community) logs another `completed` event, and a member can dismiss an item and complete it
+  later, or the other way round.
+- Items taken off the checklist keep their old events, so `checklist_events.step_no` can be a
+  number that is no longer in `onboarding_steps` (there is no foreign key).

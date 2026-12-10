@@ -561,7 +561,9 @@ the current and longest streak beside it.
 - **For Yaksh**: what counts as an active day, and the shades.
 - **Done when:** live, unit + e2e + axe green.
 
-### Chunk 10g: Content batch (~12 problems) · Needs Yaksh (approve the list; review at his pace)
+### Chunk 10g: Content batch (~12 problems) · Needs Yaksh (review at his pace) · **Built 2026-12-10**
+Built: 13 problems, 0081–0093 (list approved by Yaksh 2026-12-10). Judgment calls in STATUS under
+*Batch 10g*.
 Same method as 10e/10f: I propose a list first (title, difficulty, domain, category, the trap),
 Yaksh approves, then parallel writers, one per domain pair, each in its own `_w10g-<name>/`
 scratch folder, reviewed and merged here.

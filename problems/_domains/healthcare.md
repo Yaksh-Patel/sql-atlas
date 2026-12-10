@@ -103,3 +103,21 @@ intensive rehabilitation.
   data.
 - Clinic names are short place names (`Harbourside`, `Eastgate`, `Millbrook`), in invented
   towns (`Kestwick`, `Brantley`, `Hollins Cross`).
+
+## Physiotherapy referrals (added 2026-12-10)
+
+A GP check-up can end in a referral to physiotherapy. The physiotherapy team first sees the
+patient for an assessment, then books a course of sessions.
+
+| Table / column | Meaning |
+|---|---|
+| `referrals` | one row per referral: `referral_id int PK` (from 40000), `patient_id int`, `referred_on date` (the day the referral was received) |
+| `appointments.referral_id int` | the referral an appointment was booked under; NULL for an appointment booked without one |
+
+- Referral appointments use the visit types `physio_assessment` (label `Physiotherapy
+  assessment`) and `physio_session`. A referral can have several of each (a missed slot is
+  rebooked, a repeat assessment is booked), and a patient can have several referrals, each with
+  its own appointments.
+- Appointments are recorded against a referral by hand, so now and then one is dated before the
+  referral was received, or a session before the assessment.
+- Promises are counted in calendar days, by `scheduled_at::date`, never in 24-hour periods.

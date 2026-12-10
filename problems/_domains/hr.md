@@ -59,3 +59,21 @@ these tables and conventions; a problem declares only the tables and columns it 
   `https://files.example/cv/…` and `https://portfolio.example/…`; phones are UK-style
   `07700 9xxxxx`. `created_at` is a plain `timestamp` in 2025; records imported in one batch
   share a `created_at`.
+
+### Added for training records (2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `courses` | one row per course in the training catalogue | `course_code text PK`, `title text`, `mandatory boolean` |
+| `training_completions` | one row each time someone finishes a course | `completion_id int PK`, `employee_id int`, `contractor_name text`, `course_code text`, `completed_on date` |
+
+- `courses.course_code` is a short upper-case code with a number: `HS-101` (Health and safety
+  at work), `DP-101` (Data protection basics), `EQ-101` (Equality and inclusion), `FA-201`
+  (First aid at work), `CAD-310`, `PM-220`, `FIRE-01`, `PRES-150`. `mandatory` is never NULL;
+  a mandatory course is required of every current employee.
+- `training_completions`: contractors take courses alongside staff. Their rows have
+  `employee_id` NULL and their name in `contractor_name`; a staff row has `contractor_name`
+  NULL (exactly one of the two is set). Contractors are not in `employees`. A course can be
+  completed more than once by the same person; any completion counts.
+- `absences.ends_on` can fall in early 2026 (leave booked across the new year), the one
+  exception to dates ending in 2025.

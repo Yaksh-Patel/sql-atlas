@@ -38,3 +38,14 @@ stream plus a users table. A problem declares only the tables and columns it nee
   `quick_capture`, `graph_view`, `reminders`, `pdf_annotate`, `link_preview`, `focus_mode`,
   `shared_spaces`, `version_history`, `calendar_sync`. There is no features table; a feature
   "exists" in a problem through its uses. One user can use a feature many times a day.
+
+## Added 2026-12-10
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `page_loads` | one row per time the web app was opened | `load_id bigint PK`, `user_id int`, `release text`, `loaded_at timestamp`, `load_ms int` |
+
+- `release` is the web app version served, as text such as `5.4.1` or `5.6.0-rc` (text order is
+  not release order: `'5.10.0' < '5.9.0'`). Load ids from 1.
+- `load_ms` is the time until the page was usable, whole milliseconds, typically 300 to 3,000 with
+  a long tail. The browser gives up at 20 seconds and records `load_ms` NULL (a timeout).

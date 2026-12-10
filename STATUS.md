@@ -2,35 +2,32 @@
 
 ## Start here (handoff written 2026-12-10)
 
-**v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 80 problems (batch 10f CI green
-2026-12-10). **Chunk 12g (home page and plan tiles decluttered) is live** (`cb05639` and the Study plans
-tile revision `d177c73`, both CI green 2026-12-10). It waits only on **Yaksh's final look** at
-home, /plans/ and a plan page (the layout is my design; he said he'd give it the final look). Chunks 0–12 are done (the
-launch announcement is dropped: Yaksh, 2026-12-10, "ignore announcement part"; don't raise it). Habit for every push: check the run's result
-before calling it live (a red CI never deploys; CI lessons below).
+**v1 is live** at https://yaksh-patel.github.io/sql-atlas/. **Batch 10g (13 problems, 0081–0093)
+and chunk 12j (activity calendar) are built and pushed together** (2026-12-10; the CI result is
+recorded just below). That makes **93 problems** (30 Easy / 37 Medium / 26 Hard). **Chunk 12g
+(home page and plan tiles decluttered) is live** and waits only on **Yaksh's final look** at
+home, /plans/ and a plan page. Chunks 0–12 are done (the launch announcement is dropped: Yaksh,
+2026-12-10, "ignore announcement part"; don't raise it). Habit for every push: check the run's
+result before calling it live (a red CI never deploys; CI lessons below).
 
-**Current chunk: 10g, content batch** (PLAN → *Chunk 10g*): it starts with me proposing the
-list for Yaksh to approve (DML problems not taken, Yaksh 2026-12-10). **List approved
-2026-12-10** (13 problems, `docs/brainstorming/interview-patterns.md` → *Batch 10g*; #11 swapped
-to UNION ALL, #12/#13 kept). **Next session: start the parallel writers** (Yaksh will ask), one
-per domain pair, each in its own `_w10g-<name>/` scratch folder, as in 10f; then review, merge,
-place in study plans, build, test, push 12j + 10g together and check CI. **12j (activity calendar
-and streaks) is built and committed locally, not pushed** (see its Done entry). Post-launch
-chunks 12b–12j and 10d–10f are done. 12h's first CI run failed in *Compile problems (quality gates)* (run 48490788589; passes
-locally, logs need sign-in, cause unconfirmed). Yaksh had 12i pushed early (2026-12-10) to re-run
-CI: run **48536297737** (`e029a0f`, 12h + 12i) passed the quality gates, unit tests and type
-check, then e2e and deploy: **CI green, 12h and 12i are live** (checked the live page for the
-star and Notes tab). If the gates fail again some day, it's not a one-off: ask Yaksh for the log. **Pushes are batched** (Yaksh,
-2026-12-10: each push runs Actions): commit each chunk locally, push every 2–3 chunks (sooner
-only for a major change); list unpushed commits here. **Unpushed:** `8952a73`, `8cf3176` (STATUS only) and **chunk 12j** (`19f1634`, STATUS included).
-Push with the next chunk (10g), or sooner if Yaksh wants to see 12j live; then check the run. PLAN → Backlog holds the unordered
-extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
+**CI for the 10g + 12j push:** see the line added after the push (if missing, check the latest
+run of `deploy.yml` first thing).
+
+**No current chunk.** The ordered post-launch list (12h → 12i → 12j → 10g) is finished. Next is
+Yaksh's pick: another content batch (10h, same method: I propose a list, he approves, parallel
+writers), something from PLAN → Backlog, or his review lists. Phase 2 stays parked. 12h's first CI
+run failed in *Compile problems (quality gates)* (run 48490788589; passes locally, logs need
+sign-in); the rerun passed, so it looked like a one-off. If the gates fail again, it's not:
+ask Yaksh for the log. **Pushes are batched** (Yaksh, 2026-12-10: each push runs Actions):
+commit each chunk locally, push every 2–3 chunks (sooner only for a major change); list unpushed
+commits here. PLAN → Backlog holds the unordered
+extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for later batches.
 Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
 the launch set, batches 10d–10f) stay in the backlog: Yaksh, 2026-12-09, "I am solving each
 problem at my pace and reviewing them alongside"; apply his lists whenever he brings them.
 
-**Waiting on Yaksh (backlog, at his pace):** 12j's two questions (what counts as an active day; the shades and their steps; see its Done entry); 12i's two questions (where the star sits; whether notes belong in transfer links: they don't today) and its key choice (see its Done entry); a skim of the 12h wording (list in its Done entry); his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
+**Waiting on Yaksh (backlog, at his pace):** his review of batch 10g (judgment calls under *Batch 10g*); 12j's two questions (what counts as an active day; the shades and their steps; see its Done entry); 12i's two questions (where the star sits; whether notes belong in transfer links: they don't today) and its key choice (see its Done entry); a skim of the 12h wording (list in its Done entry); his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
 the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
@@ -45,8 +42,29 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
-- **Chunk 12j, activity calendar and streaks** (built by me, no agents; committed locally, **not
-  pushed**).
+- **Chunk 10g, content batch** (13 problems, 0081–0093; list approved by Yaksh 2026-12-10).
+  Seven parallel writers, each in its own `_w10g-<name>/` (finance, hr, social, streaming,
+  gaming, e-commerce + healthcare, marketing + logistics + product analytics), domain files
+  touched only by their writer (appended sections dated 2026-12-10), reviewed and merged here.
+  0081 card spend vs the same month last year (M, YoY by month) · 0082 new subscriptions year to
+  date vs the same days last year (H, partial-year YoY, leap days) · 0083 new and returning
+  buyers each month (E, cohorts) · 0084 monthly retention triangle by join month (H, cohorts +
+  pivot) · 0085 onboarding checklist drop-off (E, funnels) · 0086 referral to first session, in
+  order and on time (H, funnel with windows) · 0087 mandatory training still to do (E,
+  anti-join, NOT IN + NULL) · 0088 how often each survey question gets an answer (M, JSON
+  `jsonb_each_text`) · 0089 full location codes for warehouse bins (M, recursive CTE + strings)
+  · 0090 page load at the median and p90 (E, PERCENTILE_CONT) · 0091 contacts per customer
+  across email and post (E, UNION ALL) · 0092 conversations from direct messages (M, sessions +
+  unordered pairs) · 0093 days on leave in 2025, overlaps counted once (H, merge intervals).
+  Full build 93/0 errors/0 warnings; every trap caught by a hidden test. One fix at merge:
+  0084's generated test was 578 KB, over the 512 KB custom-test limit (the unit test "accepts a
+  copy of every compiled test" caught it), so its sessions per active month went 1–6 → 1–4
+  (426 KB; every trap still caught). Unit 588, Chrome e2e 361 → 400 (per-problem specs),
+  `npm run check` clean. Study plans: basics +4 (21), windows +1, dates +3 (17), interview
+  warm-up +2 (21, blurb adds JSON), Hard set +4 (section renamed *Medians, funnels, cohorts and
+  growth*; 0093 under *Streaks and islands*). 0089 is in no plan. Checklist: every row now
+  covered (YoY by 0081/0082; second scenarios 0092 sessions, 0093 merging).
+- **Chunk 12j, activity calendar and streaks** (built by me, no agents; `19f1634`, pushed with batch 10g).
   - **Store**: new key `sql-atlas:v1:activity` = `{ "2026-12-10": { runs, submits, solved } }`
     on the browser's local date; `solved` = problems solved for the first time that day (a
     re-solve or a slow answer isn't). `recordRun` / `recordSubmit` add to it; `activity()`
@@ -539,6 +557,55 @@ in the build, since the browser stops a query at 3 s. It caught a correct-but-qu
 - 0039: quickest by hours, then legs, then depot ids as numbers; hints are generous (they name
   the `hours::numeric` cast the recursive CTE needs).
 - 0040: touching slots merge into one block; cancelled slots ignored.
+
+**Batch 10g judgment calls** (for Yaksh's review):
+- 0081: 2025 months only, compared with 2024 only (2023 never stands in); a 2025 month with no
+  card spend has no row; `spend_year_before` 0 (not NULL) when 2024 had none, `growth_pct` NULL
+  then; card purchase as in 0067. Reference is a self-join; `lag-lead` is tagged because the
+  LAG(…, 12) trap is the lesson (an alt uses LAG over a calendar).
+- 0082: cut-off = date of the latest `started_at`, whole day counted; a 29 Feb cut-off compares
+  with last year through 28 Feb (Postgres's `- interval '1 year'`), not 1 Mar; last year's 29 Feb
+  counts only from a March cut-off; counts subscriptions, not viewers; every plan shows (0, 0,
+  NULL); ordered by tier (`screen_limit`, not an output column).
+- 0083: every order counts (no status); 2025 months only, a month with no orders has no row.
+- 0084: renamed "install" → "join" month (`players.joined_at`); a month is observable only once
+  it has ended by the cut-off (0052 counts a started month: deliberate contrast); month 0 is a
+  real share, not 100; never-played players are in the cohort; linked guest sessions before
+  `joined_at` don't count; 7 traps (one over the 3–6 aim).
+- 0085: each step counted on its own, not a strict funnel (checklist items go in any order);
+  counts only, no percentages; retired steps' events ignored; a step needs a `completed` event
+  (dismissed doesn't count).
+- 0086: "first session" instead of "treatment" (house style stays administrative); completed
+  appointments only; windows inclusive in calendar days; the earliest in-time assessment
+  starts the 28-day clock (a repeat assessment doesn't restart it: the call most likely to be
+  questioned); a session must be after the assessment's timestamp; by referral month. Index on
+  `appointments.referral_id` (as 0074) keeps the alts fast.
+- 0087: one row per current employee per missing mandatory course (CROSS JOIN, then anti-join),
+  so the NULL trap is a correlated NOT IN, different from 0006; top of Easy; mandatory read
+  from `courses.mandatory`; any completion, however old, counts.
+- 0088: a present key means shown; JSON null, `""` or spaces-only are skips; `false` is an
+  answer; `{}` allowed; unordered.
+- 0089: zones and shelves can be skipped; aisles and bins padded to two digits, the rest not
+  (`S10` tested); an orphaned bin is left out entirely; unordered (text order would put WH10
+  before WH2).
+- 0090: an all-timeout release still has a row (0 timed, NULL percentiles); 1 decimal; extra
+  `timeouts` column; close in theme to 0025 but the Easy single-table version.
+- 0091: Q3 2025 window and a `last_contact_on` date column (gives UNION a reason to drop rows);
+  bounced emails aren't contacts; customers with no contact have no row; hint 3 sketches both
+  branches.
+- 0092: exactly 60 minutes of quiet starts a new conversation (0036 is the other way round:
+  deliberate); no date window; same-second messages stay together. Medium, though CONTENT files
+  sessionisation under Hard (one row per conversation, no stats on top).
+- 0093: Friday and Monday leave are two spells (weekend gaps separate); all absence kinds count;
+  year fixed to 2025; output adds `spells` and `longest_spell_days`.
+
+**Coverage after 10g** (93 problems, E/M/H): aggregation 16/9/9 · anti-joins 2/1/1 · case-when
+3/3/0 · cohorts 1/1/2 · ctes 1/5/10 · data-cleaning 2/2/2 · dates 5/16/9 · dedup 4/3/1 ·
+filtering 4/1/0 · funnels 1/1/2 · gaps-islands 0/3/4 · having 1/3/1 · joins 7/8/3 · json 1/2/1 ·
+lag-lead 1/8/1 · nulls 9/6/6 · percentiles 1/1/3 · pivoting 1/1/2 · ranking 2/4/5 ·
+recursive-ctes 0/1/4 · running-totals 1/2/3 · self-joins 1/5/3 · set-ops 2/2/1 · strings 4/2/1 ·
+subqueries 3/2/0 · window-functions 4/14/8. Domains: finance, hr, social 10; the rest 9. Thin for
+a later batch: Hard case-when, filtering and subqueries; Easy gaps-islands and recursive CTEs.
 
 **Batch 10f judgment calls** (for Yaksh's review):
 - 0066: dramas 2021–2023; a title with no credits gets NULL `cast_list`; billing positions can

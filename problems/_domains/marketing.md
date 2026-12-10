@@ -86,3 +86,22 @@ the tables and columns it needs.
   days with no charges at all.
 - `daily_spend` (one row per campaign per day) is the already-summed view of the same money; a
   problem uses one or the other, never both.
+
+## Added 2026-12-10 (post-purchase survey)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `survey_responses` | one row per submitted post-purchase survey | `response_id int PK`, `customer_id int`, `survey_version smallint`, `submitted_at timestamp`, `answers jsonb` |
+
+- Response ids start from 1; `customer_id` is a `customers` id (from 5000). `survey_version` is
+  1, 2 or 3.
+- `answers` is a JSON object with one key per question **shown**, in lower snake case:
+  `delivery_rating` and `packaging_rating` (JSON numbers 1 to 5), `plant_condition` (`perfect`,
+  `minor damage`, `damaged`), `heard_from` (`friend`, `search`, `instagram`, `podcast`,
+  `newsletter`), `would_recommend` (JSON boolean) and `comments` (free text). Version 1 asks
+  `delivery_rating`, `plant_condition`, `comments`; version 2 adds `packaging_rating` and
+  `heard_from`; version 3 drops `plant_condition` and adds `would_recommend`. `heard_from` is only
+  shown on a first order. A missing key means the question wasn't shown.
+- A skipped question is JSON `null` (version 2, and ratings in every version) or a string that is
+  empty or only spaces (text questions in versions 1 and 3). `{}` is a survey closed before any
+  question was shown.

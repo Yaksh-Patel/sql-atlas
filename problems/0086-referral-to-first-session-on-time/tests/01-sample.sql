@@ -1,0 +1,40 @@
+-- name: Sample
+-- checks: The example from the statement.
+INSERT INTO referrals VALUES
+    (40001, 1001, '2025-01-06'),
+    (40002, 1002, '2025-01-09'),
+    (40003, 1003, '2025-01-20'),
+    (40004, 1004, '2025-01-28'),
+    (40005, 1001, '2025-02-03'),
+    (40006, 1005, '2025-02-11'),
+    (40007, 1006, '2025-02-17'),
+    (40008, 1009, '2025-02-20'),
+    (40009, 1007, '2025-02-27'),
+    (40010, 1008, '2025-03-04'),
+    (40011, 1002, '2025-03-10');
+
+INSERT INTO appointments VALUES
+    (5001, 1001, 40001, 'physio_assessment', 'completed', '2025-01-13 10:00:00'),
+    (5002, 1001, 40001, 'physio_session',    'completed', '2025-01-20 09:00:00'),
+    (5003, 1001, 40001, 'physio_session',    'completed', '2025-01-27 09:00:00'),
+    (5004, 1002, 40002, 'physio_assessment', 'cancelled', '2025-01-16 11:30:00'),
+    (5005, 1002, 40002, 'physio_assessment', 'completed', '2025-01-23 14:30:00'),
+    (5006, 1002, 40002, 'physio_session',    'completed', '2025-02-03 15:00:00'),
+    (5007, 1003, 40003, 'physio_assessment', 'completed', '2025-02-10 08:45:00'),
+    (5008, 1003, 40003, 'physio_session',    'completed', '2025-02-12 08:45:00'),
+    (5009, 1004, 40004, 'physio_assessment', 'completed', '2025-02-04 11:00:00'),
+    (5010, 1004, 40004, 'physio_session',    'completed', '2025-03-10 11:00:00'),
+    (5011, 1004, NULL,  'physio_session',    'completed', '2025-02-18 17:15:00'),
+    (5012, 1001, 40005, 'physio_assessment', 'no_show',   '2025-02-10 13:00:00'),
+    (5013, 1001, 40005, 'physio_assessment', 'completed', '2025-02-14 09:15:00'),
+    (5014, 1001, 40005, 'physio_session',    'completed', '2025-03-12 09:15:00'),
+    (5015, 1006, 40007, 'physio_assessment', 'completed', '2025-02-24 16:00:00'),
+    (5016, 1006, 40007, 'physio_session',    'no_show',   '2025-03-03 16:00:00'),
+    (5017, 1006, 40007, 'physio_session',    'completed', '2025-03-31 16:00:00'),
+    (5018, 1009, 40008, 'physio_assessment', 'completed', '2025-02-21 12:15:00'),
+    (5019, 1009, 40008, 'physio_session',    'completed', '2025-02-28 12:15:00'),
+    (5020, 1007, 40009, 'physio_assessment', 'completed', '2025-03-12 16:00:00'),
+    (5021, 1007, 40009, 'physio_session',    'completed', '2025-03-12 16:45:00'),
+    (5022, 1008, 40010, 'physio_assessment', 'completed', '2025-03-14 10:30:00'),
+    (5023, 1008, 40010, 'physio_session',    'scheduled', '2025-03-25 10:30:00'),
+    (5024, 1002, NULL,  'gp_checkup',        'completed', '2025-03-11 09:00:00');

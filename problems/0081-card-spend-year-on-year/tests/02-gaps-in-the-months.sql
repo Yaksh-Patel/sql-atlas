@@ -1,0 +1,25 @@
+-- name: Gaps in the months
+-- checks: 2024 has no card purchases in March or August and 2025 none in July, so counting twelve rows back lands on the wrong month; March and August 2025 have nothing a year earlier.
+INSERT INTO transactions VALUES
+    (70101, 5011, 'debit', 100.00, '2024-01-15 10:00:00', 'groceries',     'Harlow Fresh Market'),
+    (70102, 5012, 'debit', 110.00, '2024-02-15 11:00:00', 'dining',        'Saffron Yard'),
+    (70103, 5013, 'debit', 130.00, '2024-04-15 12:00:00', 'fuel',          'Ridgeway Services'),
+    (70104, 5014, 'debit', 140.00, '2024-05-15 13:00:00', 'groceries',     'Pennyfield Grocers'),
+    (70105, 5011, 'debit', 150.00, '2024-06-15 14:00:00', 'online_retail', 'Parcelbird'),
+    (70106, 5012, 'debit', 160.00, '2024-07-15 15:00:00', 'travel',        'Coastline Rail'),
+    (70107, 5013, 'debit', 180.00, '2024-09-15 16:00:00', 'dining',        'Lantern Noodle Bar'),
+    (70108, 5014, 'debit', 190.00, '2024-10-15 17:00:00', 'health',        'Greenleaf Pharmacy'),
+    (70109, 5011, 'debit', 200.00, '2024-11-15 18:00:00', 'entertainment', 'Moorgate Cinema'),
+    (70110, 5012, 'debit', 210.00, '2024-12-15 19:00:00', 'groceries',     'Harlow Fresh Market'),
+    (70111, 5013, 'debit', 120.00, '2025-01-15 10:30:00', 'groceries',     'Pennyfield Grocers'),
+    (70112, 5014, 'debit',  99.00, '2025-02-15 11:30:00', 'dining',        'The Copper Spoon'),
+    (70113, 5011, 'debit',  75.00, '2025-03-15 12:30:00', 'fuel',          'Northgate Fuel'),
+    (70114, 5012, 'debit', 143.00, '2025-04-15 13:30:00', 'groceries',     'Harlow Fresh Market'),
+    (70115, 5013, 'debit', 140.00, '2025-05-15 14:30:00', 'online_retail', 'Parcelbird'),
+    (70116, 5014, 'debit', 165.00, '2025-06-15 15:30:00', 'travel',        'Bluewing Air'),
+    (70117, 5011, 'debit',  50.00, '2025-08-15 16:30:00', 'dining',        'Saffron Yard'),
+    (70118, 5012, 'debit', 162.00, '2025-09-15 17:30:00', 'health',        'Greenleaf Pharmacy'),
+    (70119, 5013, 'debit', 285.00, '2025-10-15 18:30:00', 'entertainment', 'Moorgate Cinema'),
+    (70120, 5014, 'debit', 250.00, '2025-11-15 19:30:00', 'groceries',     'Pennyfield Grocers'),
+    (70121, 5011, 'debit', 105.00, '2025-12-15 20:30:00', 'travel',        'Coastline Rail'),
+    (70122, 5012, 'debit', 640.00, '2025-07-02 09:00:00', NULL,            'Transfer to savings');

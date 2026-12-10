@@ -82,3 +82,9 @@ these tables and conventions; a problem declares only the tables and columns it 
 - `seed` is fixed when entries close: 1 is the best, and seeds are unique within a cup. A player
   who pulls out keeps their row with the time in `withdrawn_at` (NULL while still in the cup), and
   seeds are not renumbered, so the remaining seeds can have gaps.
+
+## Added conventions (2026-12-10, retention)
+
+- When a guest makes an account, the game links that device's earlier guest sessions to the new
+  `player_id`, so a player can have `sessions` that started before their `joined_at`. A player
+  can also have an account and no sessions at all.

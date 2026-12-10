@@ -1,0 +1,38 @@
+-- name: Sample
+-- checks: The example from the statement: members who complete a step twice, steps done out of order, dismissals (one followed by a completion), events for a retired step 7, and a last step that only has dismissals, so it shows 0.
+INSERT INTO onboarding_steps VALUES
+    (1, 'Add a profile photo'),
+    (2, 'Pick your hobbies'),
+    (3, 'Join a community'),
+    (4, 'Follow three members'),
+    (5, 'Write your first post'),
+    (6, 'Invite a friend');
+INSERT INTO checklist_events VALUES
+    (1400001, 4001, 1, 'completed', '2025-03-03 09:12:00'),
+    (1400002, 4001, 2, 'completed', '2025-03-03 09:14:30'),
+    (1400003, 4001, 3, 'completed', '2025-03-03 09:20:05'),
+    (1400004, 4001, 1, 'completed', '2025-03-05 18:40:00'),
+    (1400005, 4001, 4, 'completed', '2025-03-06 12:02:10'),
+    (1400006, 4001, 5, 'completed', '2025-03-08 20:15:00'),
+    (1400007, 4001, 6, 'dismissed', '2025-03-08 20:16:44'),
+    (1400008, 4002, 1, 'completed', '2025-03-04 07:30:00'),
+    (1400009, 4002, 2, 'completed', '2025-03-04 07:31:12'),
+    (1400010, 4002, 3, 'completed', '2025-03-04 07:45:00'),
+    (1400011, 4002, 3, 'completed', '2025-03-10 21:05:33'),
+    (1400012, 4002, 4, 'dismissed', '2025-03-04 07:46:20'),
+    (1400013, 4003, 1, 'completed', '2025-03-04 13:00:00'),
+    (1400014, 4003, 2, 'completed', '2025-03-04 13:02:00'),
+    (1400015, 4003, 6, 'dismissed', '2025-03-04 13:02:40'),
+    (1400016, 4004, 2, 'completed', '2025-03-05 10:10:10'),
+    (1400017, 4004, 1, 'completed', '2025-03-05 10:25:00'),
+    (1400018, 4004, 3, 'completed', '2025-03-06 08:00:00'),
+    (1400019, 4004, 7, 'completed', '2025-03-06 08:01:15'),
+    (1400020, 4005, 1, 'completed', '2025-03-06 16:45:00'),
+    (1400021, 4006, 1, 'dismissed', '2025-03-07 11:00:00'),
+    (1400022, 4006, 2, 'completed', '2025-03-07 11:01:30'),
+    (1400023, 4006, 3, 'completed', '2025-03-07 11:09:00'),
+    (1400024, 4006, 4, 'completed', '2025-03-09 19:20:00'),
+    (1400025, 4006, 1, 'completed', '2025-03-12 08:30:00'),
+    (1400026, 4007, 7, 'completed', '2025-03-08 22:00:00'),
+    (1400027, 4007, 1, 'completed', '2025-03-08 22:03:00'),
+    (1400028, 4008, 2, 'dismissed', '2025-03-09 06:50:00');
