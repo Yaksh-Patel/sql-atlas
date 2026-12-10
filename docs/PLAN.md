@@ -538,7 +538,7 @@ A star to save a problem for later, and a private note per problem, both in this
 - **For Yaksh**: where the star sits, and whether notes belong in transfer links.
 - **Done when:** live, unit + e2e + axe green.
 
-### Chunk 12j: Activity calendar and streaks on /progress
+### Chunk 12j: Activity calendar and streaks on /progress · **Built 2026-12-10**
 A GitHub-style grid of the last 53 weeks on `/progress`, a cell per day shaded by activity, with
 the current and longest streak beside it.
 - **Data**: runs aren't timestamped today and submissions keep only the last 20 per problem, so

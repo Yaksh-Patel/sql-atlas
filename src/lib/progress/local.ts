@@ -11,6 +11,9 @@
  *                                                      `on: false` so a merge can't revive them
  *   sql-atlas:v1:note:<slug>       { text, savedAt }   a private note (chunk 12i); empty text
  *                                                      is a cleared note, kept for merges
+ *   sql-atlas:v1:activity          { "2026-12-10": { runs, submits, solved } }  per local day
+ *                                                      (chunk 12j); back-filled from older
+ *                                                      progress when the key is missing
  *   sql-atlas:v1:progress:backup:<time>                raw text kept whenever a load had to
  *                                                      repair, migrate or discard something,
  *                                                      and an export file before a reset
@@ -19,6 +22,7 @@
  * page still functions for the visit.
  */
 import { STORAGE_PREFIX } from '../prefs';
+import { backfillActivity, cleanActivity, emptyDay, localDay } from './activity';
 import {
 	ProgressFileError,
 	SCHEMA_VERSION,
@@ -38,7 +42,16 @@ import {
 	toFile,
 	type Snapshot
 } from './merge';
-import type { BookmarkMark, CustomTest, Draft, Note, ProblemProgress, ProgressStore, Submission } from './types';
+import type {
+	BookmarkMark,
+	CustomTest,
+	DayActivity,
+	Draft,
+	Note,
+	ProblemProgress,
+	ProgressStore,
+	Submission
+} from './types';
 
 export const PROGRESS_KEY = `${STORAGE_PREFIX}progress`;
 export const BACKUP_PREFIX = `${PROGRESS_KEY}:backup:`;
@@ -47,6 +60,7 @@ const SUBS_PREFIX = `${STORAGE_PREFIX}subs:`;
 const CUSTOM_PREFIX = `${STORAGE_PREFIX}custom:`;
 const NOTE_PREFIX = `${STORAGE_PREFIX}note:`;
 export const BOOKMARKS_KEY = `${STORAGE_PREFIX}bookmarks`;
+export const ACTIVITY_KEY = `${STORAGE_PREFIX}activity`;
 export const draftKey = (slug: string) => `${DRAFT_PREFIX}${slug}`;
 export const subsKey = (slug: string) => `${SUBS_PREFIX}${slug}`;
 export const customKey = (slug: string) => `${CUSTOM_PREFIX}${slug}`;
@@ -210,7 +224,8 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 		return cleanNote(parse(get(noteKey(slug))));
 	}
 
-	function snapshot(): Snapshot {
+	/** Everything but the activity log (which back-fills from this). */
+	function baseSnapshot(): Omit<Snapshot, 'activity'> {
 		const drafts: Snapshot['drafts'] = {};
 		for (const k of keys(DRAFT_PREFIX)) {
 			const slug = k.slice(DRAFT_PREFIX.length);
@@ -245,24 +260,55 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 		};
 	}
 
+	/**
+	 * Read fresh each time (another tab may have written it; it's small). A missing key means
+	 * this browser has never kept a log: build one from the progress it already has. It's saved
+	 * only when that found something, so progress written later by an older build's tab still
+	 * gets back-filled; the first Run or Submit saves the log either way.
+	 */
+	function loadActivity(): Record<string, DayActivity> {
+		const raw = get(ACTIVITY_KEY);
+		if (raw !== null) return cleanActivity(parse(raw));
+		const log = backfillActivity(baseSnapshot());
+		if (Object.keys(log).length) set(ACTIVITY_KEY, JSON.stringify(log));
+		return log;
+	}
+	/** Adds to today's counts. Back-fills first, so the event isn't counted twice. */
+	function logActivity(at: string, add: Partial<DayActivity>) {
+		const log = loadActivity();
+		const day = localDay(at);
+		if (!day) return;
+		const d = (log[day] ??= emptyDay());
+		for (const [k, n] of Object.entries(add) as [keyof DayActivity, number][]) d[k] += n;
+		set(ACTIVITY_KEY, JSON.stringify(log));
+	}
+
+	function snapshot(): Snapshot {
+		const base = baseSnapshot();
+		return { ...base, activity: loadActivity() };
+	}
+
 	return {
 		get: (slug) => load()[slug],
 		all: () => ({ ...load() }),
 
 		recordRun(slug) {
+			const at = now();
+			logActivity(at, { runs: 1 });
 			const p = touch(slug);
 			p.runs++;
-			p.lastAttemptAt = now();
+			p.lastAttemptAt = at;
 			save();
 			emit();
 		},
 
 		recordSubmit(slug, code, verdict, detail) {
-			const p = touch(slug);
 			const at = now();
+			const newlySolved = verdict === 'accepted' && load()[slug]?.status !== 'solved';
+			logActivity(at, newlySolved ? { submits: 1, solved: 1 } : { submits: 1 });
+			const p = touch(slug);
 			p.submits++;
 			p.lastAttemptAt = at;
-			const newlySolved = verdict === 'accepted' && p.status !== 'solved';
 			if (verdict === 'accepted') {
 				p.status = 'solved';
 				p.firstSolvedAt ??= at;
@@ -344,6 +390,8 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 			return set(noteKey(slug), JSON.stringify({ text, savedAt: now() } satisfies Note));
 		},
 
+		activity: () => loadActivity(),
+
 		export: () => toFile(snapshot(), now()),
 
 		import(file) {
@@ -364,6 +412,8 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 				Object.assign(loadMarks(), next.bookmarks);
 				ok = saveMarks() && ok;
 			}
+			if (Object.keys(next.activity).length)
+				ok = set(ACTIVITY_KEY, JSON.stringify({ ...loadActivity(), ...next.activity })) && ok;
 			if (!ok) {
 				throw new ProgressFileError(
 					"This browser's storage is full, so only part of the file was saved. Free some space and import again."
@@ -379,6 +429,8 @@ export function createLocalStore(opts: LocalStoreOptions): ProgressStore & {
 			set(`${BACKUP_PREFIX}${now()}`, backup);
 			remove(PROGRESS_KEY);
 			remove(BOOKMARKS_KEY);
+			// An empty log rather than no key: no key means "back-fill on first use".
+			set(ACTIVITY_KEY, '{}');
 			const perProblem = [DRAFT_PREFIX, SUBS_PREFIX, CUSTOM_PREFIX, NOTE_PREFIX].flatMap(keys);
 			for (const k of perProblem) remove(k);
 			cache = {};

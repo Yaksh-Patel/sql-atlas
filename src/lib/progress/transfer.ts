@@ -1,5 +1,5 @@
 /**
- * Transfer links: progress, drafts and bookmarks, deflated and base64url-encoded into a URL hash, so
+ * Transfer links: progress, drafts, bookmarks and the activity log, deflated and base64url-encoded into a URL hash, so
  * another browser can import them by opening the link. The hash never reaches a server.
  *
  *   <site>/progress/#import=1<base64url(deflate-raw(JSON))>

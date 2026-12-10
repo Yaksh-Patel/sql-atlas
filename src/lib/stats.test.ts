@@ -2,7 +2,21 @@ import { describe, expect, it } from 'vitest';
 import type { ProblemMeta } from './problems/types';
 import type { ProblemProgress, Submission } from './progress/types';
 import { highlightSql } from './sql-highlight';
-import { byCategory, byDifficulty, nextUp, overall, recentActivity, timeAgo } from './stats';
+import { addDays } from './progress/activity';
+import {
+	activityLevel,
+	activitySummary,
+	byCategory,
+	byDifficulty,
+	calendar,
+	dayLabel,
+	dayTip,
+	nextUp,
+	overall,
+	recentActivity,
+	streaks,
+	timeAgo
+} from './stats';
 
 const meta = (id: number, difficulty: ProblemMeta['difficulty'], categories: string[], added = '2026-12-01'): ProblemMeta => ({
 	id,
@@ -114,5 +128,80 @@ describe('highlightSql', () => {
 		expect(cls("'a'")).toBe('syn-s');
 		expect(cls('2')).toBe('syn-n');
 		expect(cls('-- n')).toBe('syn-c');
+	});
+});
+
+describe('activity calendar and streaks (chunk 12j)', () => {
+	const d = (submits: number, runs = 0, solved = 0) => ({ runs, submits, solved });
+
+	it('streaks: today counts, an empty today keeps yesterday’s streak, a gap ends it', () => {
+		const log = {
+			'2026-12-01': d(1),
+			'2026-12-02': d(2),
+			'2026-12-03': d(1),
+			'2026-12-04': d(0, 5), // Runs only: not active, breaks the streak
+			'2026-12-08': d(1),
+			'2026-12-09': d(3)
+		};
+		expect(streaks(log, '2026-12-09')).toEqual({ current: 2, longest: 3 });
+		expect(streaks(log, '2026-12-10')).toEqual({ current: 2, longest: 3 }); // today not yet
+		expect(streaks(log, '2026-12-11')).toEqual({ current: 0, longest: 3 });
+		expect(streaks({}, '2026-12-11')).toEqual({ current: 0, longest: 0 });
+	});
+
+	it('streaks run across month, year and leap-day edges, and DST days', () => {
+		const run = (from: string, n: number) =>
+			Object.fromEntries(Array.from({ length: n }, (_, i) => [addDays(from, i), d(1)]));
+		expect(streaks(run('2026-12-30', 4), '2027-01-02')).toEqual({ current: 4, longest: 4 });
+		expect(streaks(run('2028-02-27', 4), '2028-03-01')).toEqual({ current: 4, longest: 4 });
+		expect(streaks(run('2026-03-07', 3), '2026-03-09')).toEqual({ current: 3, longest: 3 }); // US spring
+		expect(streaks(run('2026-10-24', 3), '2026-10-26')).toEqual({ current: 3, longest: 3 }); // EU autumn
+		expect(streaks({ ...run('2026-01-01', 30), ...run('2026-06-01', 5) }, '2026-12-01').longest).toBe(30);
+	});
+
+	it('shades by submissions in fixed steps', () => {
+		expect([0, 1, 2, 3, 4, 6, 7, 40].map(activityLevel)).toEqual([0, 1, 2, 2, 3, 3, 4, 4]);
+	});
+
+	it('the grid: 53 Monday-first weeks ending with today’s week, future days empty', () => {
+		const today = '2026-12-10'; // a Thursday
+		const cal = calendar({ '2026-12-10': d(2), '2026-12-07': d(0, 3), '2025-12-08': d(1), '2025-12-07': d(9) }, today);
+		expect(cal.weeks).toHaveLength(53);
+		expect(cal.weeks.every((w) => w.days.length === 7)).toBe(true);
+		expect(cal.first).toBe('2025-12-08'); // a Monday, 52 weeks before this week's
+		expect(cal.weeks[0].days[0]?.day).toBe('2025-12-08');
+		const last = cal.weeks[52].days;
+		expect(last[3]).toMatchObject({ day: today, level: 2 });
+		expect(last[0]).toMatchObject({ day: '2026-12-07', level: 0 }); // runs only: unshaded
+		expect(last.slice(4)).toEqual([null, null, null]);
+		expect(cal.activeDays).toBe(2); // 2025-12-07 is before the grid
+	});
+
+	it('month labels sit on the first week starting in a new month; a cramped first label goes', () => {
+		const cal = calendar({}, '2026-12-10');
+		const labels = cal.weeks.map((w, i) => (w.month ? `${i}:${w.month}` : '')).filter(Boolean);
+		expect(labels[0]).toBe('0:Dec'); // 2025-12-08; Jan's first Monday is 4 weeks on
+		expect(labels).toContain('4:Jan'); // Mon 5 Jan 2026
+		expect(labels.at(-1)).toBe('52:Dec'); // Mon 7 Dec 2026, this week
+		// Starting on Mon 28 Dec 2026, Jan arrives a week later: the first column's "Dec" is dropped.
+		const tight = calendar({}, '2027-12-31');
+		expect(tight.weeks[0].month).toBeUndefined();
+		expect(tight.weeks[1].month).toBe('Jan');
+	});
+
+	it('labels, tooltips and the screen-reader summary', () => {
+		expect(dayLabel('2026-12-04', '2026-12-10')).toBe('Fri 4 Dec');
+		expect(dayLabel('2025-12-04', '2026-12-10')).toBe('Thu 4 Dec 2025');
+		const day = (activity: ReturnType<typeof d>) => ({ day: '2026-12-04', activity, level: 0 as const });
+		expect(dayTip(day(d(3, 0, 1)), '2026-12-10')).toBe('3 submissions, 1 solved · Fri 4 Dec');
+		expect(dayTip(day(d(1, 4)), '2026-12-10')).toBe('1 submission, 4 runs · Fri 4 Dec');
+		expect(dayTip(day(d(0)), '2026-12-10')).toBe('No submissions · Fri 4 Dec');
+		const cal = calendar({ '2026-12-09': d(1), '2026-12-10': d(1) }, '2026-12-10');
+		expect(activitySummary(cal, streaks({ '2026-12-09': d(1), '2026-12-10': d(1) }, '2026-12-10'))).toBe(
+			'Active on 2 days in the last year; current streak 2 days, longest 2.'
+		);
+		expect(activitySummary(calendar({}, '2026-12-10'), { current: 0, longest: 0 })).toBe(
+			'No submissions in the last year yet.'
+		);
 	});
 });

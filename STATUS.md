@@ -9,22 +9,24 @@ home, /plans/ and a plan page (the layout is my design; he said he'd give it the
 launch announcement is dropped: Yaksh, 2026-12-10, "ignore announcement part"; don't raise it). Habit for every push: check the run's result
 before calling it live (a red CI never deploys; CI lessons below).
 
-**Current chunk: 12j, activity calendar and streaks** (PLAN → *Chunk 12j*). Then 10g content
-batch (Yaksh, 2026-12-10; DML problems not taken). Post-launch chunks 12b–12i and 10d–10f are
-done. 12h's first CI run failed in *Compile problems (quality gates)* (run 48490788589; passes
+**Current chunk: 10g, content batch** (PLAN → *Chunk 10g*): it starts with me proposing the
+list for Yaksh to approve (DML problems not taken, Yaksh 2026-12-10). **12j (activity calendar
+and streaks) is built and committed locally, not pushed** (see its Done entry). Post-launch
+chunks 12b–12j and 10d–10f are done. 12h's first CI run failed in *Compile problems (quality gates)* (run 48490788589; passes
 locally, logs need sign-in, cause unconfirmed). Yaksh had 12i pushed early (2026-12-10) to re-run
 CI: run **48536297737** (`e029a0f`, 12h + 12i) passed the quality gates, unit tests and type
 check, then e2e and deploy: **CI green, 12h and 12i are live** (checked the live page for the
 star and Notes tab). If the gates fail again some day, it's not a one-off: ask Yaksh for the log. **Pushes are batched** (Yaksh,
 2026-12-10: each push runs Actions): commit each chunk locally, push every 2–3 chunks (sooner
-only for a major change); list unpushed commits here. **Unpushed:** STATUS updates only (`8952a73` and the next). PLAN → Backlog holds the unordered
+only for a major change); list unpushed commits here. **Unpushed:** `8952a73`, `8cf3176` (STATUS only) and **chunk 12j** (one commit, plus this
+STATUS). Push with the next chunk (10g), or sooner if Yaksh wants to see 12j live; then check the run. PLAN → Backlog holds the unordered
 extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
 Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
 the launch set, batches 10d–10f) stay in the backlog: Yaksh, 2026-12-09, "I am solving each
 problem at my pace and reviewing them alongside"; apply his lists whenever he brings them.
 
-**Waiting on Yaksh (backlog, at his pace):** 12i's two questions (where the star sits; whether notes belong in transfer links: they don't today) and its key choice (see its Done entry); a skim of the 12h wording (list in its Done entry); his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
+**Waiting on Yaksh (backlog, at his pace):** 12j's two questions (what counts as an active day; the shades and their steps; see its Done entry); 12i's two questions (where the star sits; whether notes belong in transfer links: they don't today) and its key choice (see its Done entry); a skim of the 12h wording (list in its Done entry); his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
 the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
@@ -39,6 +41,49 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
+- **Chunk 12j, activity calendar and streaks** (built by me, no agents; committed locally, **not
+  pushed**).
+  - **Store**: new key `sql-atlas:v1:activity` = `{ "2026-12-10": { runs, submits, solved } }`
+    on the browser's local date; `solved` = problems solved for the first time that day (a
+    re-solve or a slow answer isn't). `recordRun` / `recordSubmit` add to it; `activity()`
+    reads it fresh (another tab may write it). Pure rules in the new `progress/activity.ts`
+    (day keys, cleaning, back-fill, merge). **Back-fill**: when the key is missing it's rebuilt
+    from kept submissions, `firstSolvedAt` (plus its accepted submit when that's no longer
+    kept), and a last attempt that wasn't a kept submission (a Run); saved only if it found
+    something, so an empty `/progress` visit doesn't block a later back-fill. Counts beyond the
+    20 kept submissions can't be dated and are left out. Export file gains `activity` (no
+    version bump); merge = per day the larger of each count (`MergeReport.activityDays`); a
+    file without it is back-filled from its own history on import. **Transfer links carry it**
+    (my call: the plan didn't say; it's small and chunk 13's progress forwarding would
+    otherwise lose everyone's streaks). Reset leaves `{}` (backup holds the old log).
+  - **Streaks / grid** (`stats.ts`): `streaks`, `calendar`, `activityLevel`, `dayLabel`,
+    `dayTip`, `activitySummary`. Active day = ≥ 1 Submit. Current streak counts today, or ends
+    yesterday while today is empty. Longest = whole log. Day arithmetic in UTC on the keys, so
+    DST days stay one day.
+  - **UI**: `ActivityCalendar.svelte`, an **Activity** card under the rings on `/progress`:
+    53 Monday-first weeks (future days blank), month labels, Mon / Wed / Fri, current and
+    longest streak top right, "Active on n days in the last year" and a Less → More scale
+    below. Shades by submissions, fixed steps **1 / 2–3 / 4–6 / 7+** (new tokens `--heat-0…4`:
+    accent mixed 28/52/76/100% over the card; dark gets its own empty grey `#1f292f` since
+    `--bg-alt` is darker than a dark card). Tooltip on hover or keyboard: "3 submissions, 1
+    solved, 4 runs · Thu 4 Dec" (runs added, my call; year shown outside the current one). The
+    grid is `role="application"` with the summary as its label (plan said "one image"; an image
+    can't take arrow keys in a screen reader's browse mode), focusable, arrows / Home / End
+    move day by day, each announced in a polite live region. Placeholder of the same height
+    before mount. Home unchanged.
+  - Tests: unit 566 → 588 (`activity.test.ts`: local dates in UTC / Kolkata / Los Angeles, US
+    DST both ways, month / year / leap edges, cleaning, back-fill, merge; store: counting,
+    back-fill once without double counting, other tab, import merge + older file, transfer,
+    reset, damaged log; `stats.test.ts`: streaks across edges and DST, levels, grid shape,
+    month labels, tooltip, summary). Chrome e2e 355 → 361 (`activity.spec.ts`: empty year,
+    seeded cells / streaks / summary, hover + keyboard + live region, axe both themes with a
+    seeded year, a real Submit landing on today's cell); the new spec also passes in Firefox
+    and WebKit. `npm run check` clean. Screenshots checked in both themes, empty and with a
+    year of seeded activity, hover and keyboard focus.
+  - **For Yaksh**: (1) what counts as an active day: Submit only today (a Run-only day is
+    blank and breaks a streak; the tooltip still lists its runs); (2) the shades and steps
+    (1 / 2–3 / 4–6 / 7+ submissions, fixed rather than scaled to your busiest day, so a cell
+    means the same thing all year); (3) whether transfer links should carry the log (they do).
 - **Chunk 12i, bookmarks and notes** (built by me, no agents; pushed as `e029a0f`).
   - **Store** (`ProgressStore` only): `isBookmarked`, `bookmarks()` (slug → savedAt),
     `setBookmark(slug, on)`, `note(slug)` ('' when none), `notedSlugs()`, `saveNote(slug,

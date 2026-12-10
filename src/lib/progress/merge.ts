@@ -3,8 +3,10 @@
  * build, an imported file, a transfer link), schema migrations, and the merge rule shared by
  * import now and cloud sync later (ARCHITECTURE §7). No storage access here.
  */
+import { backfillActivity, cleanActivity, mergeDay, sameDay } from './activity';
 import type {
 	BookmarkMark,
+	DayActivity,
 	CustomTest,
 	Draft,
 	MergeReport,
@@ -49,6 +51,8 @@ export interface Snapshot {
 	bookmarks: Record<string, BookmarkMark>;
 	/** Including cleared ones (empty text), for the same reason. */
 	notes: Record<string, Note>;
+	/** Local day → counts (chunk 12j). */
+	activity: Record<string, DayActivity>;
 }
 
 export const emptySnapshot = (): Snapshot => ({
@@ -57,7 +61,8 @@ export const emptySnapshot = (): Snapshot => ({
 	submissions: {},
 	customTests: {},
 	bookmarks: {},
-	notes: {}
+	notes: {},
+	activity: {}
 });
 
 const VERDICTS: readonly Verdict[] = ['accepted', 'wrong', 'error', 'timeout', 'slow'];
@@ -253,7 +258,10 @@ export function readProgressFile(raw: unknown, migrations: Record<number, Migrat
 	}).map;
 	const bookmarks = cleanBookmarks(m.data.bookmarks);
 	const notes = cleanMap(m.data.notes, cleanNote).map;
-	return { progress, drafts, submissions, customTests, bookmarks, notes };
+	// Files from before chunk 12j: rebuild what their own history can date.
+	const activity =
+		m.data.activity === undefined ? backfillActivity({ progress, submissions }) : cleanActivity(m.data.activity);
+	return { progress, drafts, submissions, customTests, bookmarks, notes, activity };
 }
 
 // ---- Merging ----
@@ -329,7 +337,8 @@ export function mergeSnapshot(local: Snapshot, incoming: Snapshot): { next: Snap
 		submissions: 0,
 		customTests: 0,
 		bookmarks: 0,
-		notes: 0
+		notes: 0,
+		activityDays: 0
 	};
 
 	for (const [slug, theirs] of Object.entries(incoming.progress)) {
@@ -373,6 +382,15 @@ export function mergeSnapshot(local: Snapshot, incoming: Snapshot): { next: Snap
 		next.notes[slug] = theirs;
 		if ((ours?.text ?? '') !== theirs.text) report.notes++;
 	}
+	// Activity: per day, the larger of each count, so the same events seen on both sides
+	// aren't counted twice.
+	for (const [day, theirs] of Object.entries(incoming.activity)) {
+		const ours = local.activity[day];
+		const merged = mergeDay(ours, theirs);
+		if (ours && sameDay(ours, merged)) continue;
+		next.activity[day] = merged;
+		report.activityDays++;
+	}
 	return { next, report };
 }
 
@@ -391,5 +409,6 @@ export function toFile(s: Snapshot, exportedAt: string, withSubmissions = true):
 	}
 	file.bookmarks = s.bookmarks;
 	file.notes = s.notes;
+	file.activity = s.activity;
 	return file;
 }

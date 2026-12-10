@@ -68,6 +68,16 @@ export interface Note {
 	savedAt: string;
 }
 
+/**
+ * One local calendar day's activity (chunk 12j): Runs, Submits, and problems solved for the
+ * first time that day.
+ */
+export interface DayActivity {
+	runs: number;
+	submits: number;
+	solved: number;
+}
+
 /** What export() writes and import() reads. Bump `version` with a migration in merge.ts. */
 export interface ProgressFile {
 	app: 'sql-atlas';
@@ -82,6 +92,11 @@ export interface ProgressFile {
 	/** Chunk 12i, also without a version bump. Transfer links carry bookmarks but not notes. */
 	bookmarks?: Record<string, BookmarkMark>;
 	notes?: Record<string, Note>;
+	/**
+	 * Chunk 12j, also without a version bump: local day ("2026-12-10") → counts. Transfer links
+	 * carry it. Files without it are back-filled from their submissions when imported.
+	 */
+	activity?: Record<string, DayActivity>;
 }
 
 export interface MergeReport {
@@ -100,6 +115,8 @@ export interface MergeReport {
 	bookmarks: number;
 	/** Notes taken from the file because they were newer (or missing here). */
 	notes: number;
+	/** Days of the activity log that gained counts from the file. */
+	activityDays: number;
 }
 
 export type Unsubscribe = () => void;
@@ -136,11 +153,16 @@ export interface ProgressStore {
 	 * the browser refused (storage full).
 	 */
 	saveNote(slug: string, text: string): boolean;
+	/**
+	 * The per-day log (chunk 12j): local day → counts, days with no activity left out. Written
+	 * by recordRun / recordSubmit; back-filled once from older progress on first use.
+	 */
+	activity(): Record<string, DayActivity>;
 	export(): ProgressFile;
 	/** Merges (ARCHITECTURE §7 rule); never loses local progress. Throws ProgressFileError. */
 	import(file: unknown): MergeReport;
 	/**
-	 * Erases this browser's progress, drafts, submissions, custom tests, bookmarks and notes. Copies everything to a backup key
+	 * Erases this browser's progress, drafts, submissions, custom tests, bookmarks, notes and activity log. Copies everything to a backup key
 	 * first (as an export file), so a mistaken reset can still be recovered by hand.
 	 */
 	reset(): void;

@@ -8,6 +8,8 @@
 	import { progress, type MergeReport } from '#lib/progress/index.js';
 	import { readProgressFile } from '#lib/progress/merge.js';
 	import { decodeTransfer, encodeTransfer, transferPayload } from '#lib/progress/transfer.js';
+	import { localDay } from '#lib/progress/activity.js';
+	import ActivityCalendar from '#lib/components/ActivityCalendar.svelte';
 	import MarkIcon from '#lib/components/MarkIcon.svelte';
 	import Ring from '#lib/components/Ring.svelte';
 	import { byCategory, byDifficulty, overall, recentActivity, timeAgo } from '#lib/stats.js';
@@ -23,8 +25,13 @@
 	let prog = $state.raw<ReturnType<typeof progress.all>>({});
 	/** Bookmarked problems that are on the site (chunk 12i). */
 	let bookmarked = $state(0);
+	/** The per-day log and the local date it's drawn against (chunk 12j). */
+	let log = $state.raw<ReturnType<typeof progress.activity>>({});
+	let today = $state('');
 	function readProgress() {
 		prog = progress.all();
+		log = progress.activity();
+		today = localDay(new Date());
 		const on = progress.bookmarks();
 		bookmarked = index.problems.filter((p) => p.slug in on).length;
 	}
@@ -61,7 +68,7 @@
 		link = '';
 		note = {
 			kind: 'ok',
-			text: 'Progress reset. This browser now has no solved problems, drafts, submissions, custom tests, bookmarks or notes.'
+			text: 'Progress reset. This browser now has no solved problems, drafts, submissions, custom tests, bookmarks, notes or activity.'
 		};
 	}
 
@@ -84,7 +91,8 @@
 			r.submissions && `${plural(r.submissions, 'past submission')}`,
 			r.customTests && `${plural(r.customTests, 'custom test')}`,
 			r.bookmarks && `${plural(r.bookmarks, 'bookmark')} added or removed`,
-			r.notes && `${plural(r.notes, 'note')}`
+			r.notes && `${plural(r.notes, 'note')}`,
+			r.activityDays && `${plural(r.activityDays, 'day')} of activity`
 		].filter(Boolean);
 		if (!parts.length) return 'Nothing new: this browser already had everything in it.';
 		const same = r.unchanged ? ` (${plural(r.unchanged, 'problem')} already up to date)` : '';
@@ -239,6 +247,12 @@
 		</p>
 	</section>
 
+	{#if mounted && today}
+		<ActivityCalendar {log} {today} />
+	{:else}
+		<div class="cal-slot" aria-hidden="true"></div>
+	{/if}
+
 	<div class="topic-head">
 		<h2>By topic</h2>
 		<span class="legend" aria-hidden="true"
@@ -283,7 +297,10 @@
 	<div class="tools">
 		<div class="tool">
 			<button type="button" class="btn" onclick={exportFile}>Export progress</button>
-			<p>Downloads a file with your solved problems, drafts, recent submissions, custom tests, bookmarks and notes.</p>
+			<p>
+				Downloads a file with your solved problems, drafts, recent submissions, custom tests, bookmarks, notes and
+				activity.
+			</p>
 		</div>
 		<div class="tool">
 			<button type="button" class="btn" onclick={() => fileInput?.click()}>Import a file</button>
@@ -301,7 +318,8 @@
 		<div class="tool">
 			<button type="button" class="btn" onclick={copyLink}>Copy transfer link</button>
 			<p>
-				A link holding your progress, drafts and bookmarks (not notes). Open it in another browser to import them there.
+				A link holding your progress, drafts, bookmarks and activity (not notes). Open it in another browser to import
+				them there.
 			</p>
 		</div>
 	</div>
@@ -325,7 +343,7 @@
 	<h2>Start over</h2>
 	<form class="danger" onsubmit={resetAll}>
 		<p>
-			Erases every solved problem, draft, submission, custom test, bookmark and note in this browser. It can't be undone from
+			Erases every solved problem, draft, submission, custom test, bookmark, note and day of activity in this browser. It can't be undone from
 			here, so <button type="button" class="linkish" onclick={exportFile}>export a copy</button> first
 			if you might want it back.
 		</p>
@@ -468,6 +486,11 @@
 		border-top: 1px solid var(--border-soft);
 		text-align: center;
 		font-size: 0.95rem;
+	}
+	/* Holds the calendar's place until mount (the prerendered page has no progress). */
+	.cal-slot {
+		margin-top: 20px;
+		height: 228px;
 	}
 	.topic-head {
 		display: flex;

@@ -98,6 +98,13 @@
 	--indent-guide-active: #a3b0b8;
 	/* Bookmark star (chunk 12i): a graphic, so 3:1 on every surface it sits on. Kept off --medium. */
 	--star: #b07d00;
+	/* Activity calendar (chunk 12j): empty day, then 4 shades of the accent over the card. The
+	   numbers are in the tooltip and the summary, so the steps needn't meet a contrast ratio. */
+	--heat-0: var(--bg-alt);
+	--heat-1: color-mix(in srgb, var(--accent) 28%, var(--surface));
+	--heat-2: color-mix(in srgb, var(--accent) 52%, var(--surface));
+	--heat-3: color-mix(in srgb, var(--accent) 76%, var(--surface));
+	--heat-4: var(--accent);
 }
 
 [data-theme='dark'] {
@@ -159,4 +166,6 @@
 	--indent-guide: #253037;
 	--indent-guide-active: #4b5b64;
 	--star: #f5c542;
+	/* --bg-alt is darker than a dark card, so empty days need their own, lighter grey. */
+	--heat-0: #1f292f;
 }

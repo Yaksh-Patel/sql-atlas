@@ -19,6 +19,7 @@ import {
 	type Migration,
 	type Snapshot
 } from './merge';
+import { localDay } from './activity';
 import type { ProblemProgress, Submission } from './types';
 
 const at = (d: number) => new Date(Date.UTC(2026, 11, d)).toISOString();
@@ -241,7 +242,12 @@ describe('readProgressFile', () => {
 			submissions: { a: [sub(2)] },
 			customTests: {},
 			bookmarks: {},
-			notes: {}
+			notes: {},
+			// No log in the file: rebuilt from its history (the solve, and the kept wrong one).
+			activity: {
+				[localDay(at(1))]: { runs: 0, submits: 1, solved: 1 },
+				[localDay(at(2))]: { runs: 0, submits: 1, solved: 0 }
+			}
 		});
 	});
 

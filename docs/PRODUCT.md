@@ -26,7 +26,7 @@ What sets it apart from the sites it resembles:
 | `/problems/<slug>` | Problem workspace (statement + editor + results) |
 | `/plans` | Study plans: one tile per plan (chunk 12e; tiles redesigned in 12g) |
 | `/plans/<slug>` | One study plan: intro, progress ring, Continue, ordered steps under section headings |
-| `/progress` | Your progress: solved by difficulty and category, export/import, reset |
+| `/progress` | Your progress: solved by difficulty, activity calendar and streaks, by category, export/import, reset |
 | `/about` | What this is, how grading works, credits, feedback link (GitHub issues) |
 | `404` | Themed not-found page |
 
@@ -291,6 +291,16 @@ plans. Plan progress is the problems' progress: no storage of its own.
   back-up tools; then **Start over**: type `reset` to enable Reset all progress. Reset keeps an
   export-format copy under `sql-atlas:v1:progress:backup:<time>` (not shown in the UI), and
   prefs (theme, panes, font size) survive it.
+- *As built (chunk 12j):* an **Activity** card under the rings: 53 Monday-first weeks ending
+  with this week (future days blank), month labels on the first week starting in a new month,
+  Mon / Wed / Fri labels, cells shaded by that day's **submissions** (0, 1, 2–3, 4–6, 7+; Runs
+  don't shade). **Current streak** and **Longest streak** top right; an active day has at least
+  one Submit, and today still counts until midnight if yesterday was active. Hover a cell, or
+  focus the grid and use the arrows / Home / End: "3 submissions, 1 solved, 4 runs · Thu 4 Dec"
+  (year added outside the current one). Screen readers get one labelled block ("Active on 23
+  days in the last year; current streak 3 days, longest 9.") and each day announced politely
+  while moving. Footer: "Active on n days in the last year" and a Less → More scale. The home
+  page shows nothing new.
 - A note in plain words: "Progress is saved in this browser only. Clearing site data, private
   windows, or (on Safari) not visiting for 7 days can erase it. Export to keep a copy."
 

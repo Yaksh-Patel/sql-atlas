@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	ACTIVITY_KEY,
 	BACKUP_PREFIX,
 	MemoryStorage,
 	PROGRESS_KEY,
@@ -10,6 +11,7 @@ import {
 	noteKey,
 	subsKey
 } from './local';
+import { localDay } from './activity';
 import { MAX_NOTE, ProgressFileError, SUBMISSIONS_KEPT } from './merge';
 import { decodeTransfer, encodeTransfer, transferPayload } from './transfer';
 
@@ -164,7 +166,9 @@ describe('local progress store', () => {
 		const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)!);
 		const backups = keys.filter((k) => k.startsWith(BACKUP_PREFIX));
 		expect(backups).toHaveLength(1);
-		expect(keys.filter((k) => !k.startsWith(BACKUP_PREFIX)).sort()).toEqual(['sql-atlas:v1:prefs']);
+		// The activity log stays as an empty one, so it isn't back-filled again.
+		expect(keys.filter((k) => !k.startsWith(BACKUP_PREFIX)).sort()).toEqual([ACTIVITY_KEY, 'sql-atlas:v1:prefs']);
+		expect(store.activity()).toEqual({});
 
 		const report = store.import(JSON.parse(storage.getItem(backups[0])!));
 		expect(report).toMatchObject({ added: 1, drafts: 1, submissions: 1 });
@@ -214,7 +218,8 @@ describe('export and import', () => {
 			submissions: 2,
 			customTests: 0,
 			bookmarks: 0,
-			notes: 0
+			notes: 0,
+			activityDays: 1
 		});
 		expect(b.all()).toEqual(a.all());
 		expect(b.getDraft('two')).toBe('SELECT 3');
@@ -421,5 +426,98 @@ describe('bookmarks and notes: export, import, transfer, reset', () => {
 		const backup = JSON.parse(storage.getItem(backupKey)!);
 		expect(backup.bookmarks.one.on).toBe(true);
 		expect(backup.notes.one.text).toBe('mine');
+	});
+});
+
+describe('activity log (chunk 12j)', () => {
+	const day = (n: number) => localDay(at(n));
+
+	it('counts runs, submits and first solves on the local day', () => {
+		const { store, storage } = setup();
+		store.recordRun('a', 'x');
+		store.recordRun('a', 'x');
+		store.recordSubmit('a', 'x', 'wrong');
+		store.recordSubmit('a', 'x', 'accepted');
+		store.recordSubmit('a', 'x', 'accepted'); // already solved: a submit, not a solve
+		store.recordSubmit('b', 'x', 'slow'); // right but too slow: not solved
+		expect(store.activity()).toEqual({ [day(1)]: { runs: 2, submits: 4, solved: 1 } });
+		expect(JSON.parse(storage.getItem(ACTIVITY_KEY)!)).toEqual(store.activity());
+	});
+
+	it('back-fills once from progress kept before the log existed, without counting twice', () => {
+		const storage = new MemoryStorage();
+		const old = setup(storage).store;
+		old.recordSubmit('a', 'x', 'wrong'); // at(1)
+		old.recordSubmit('a', 'x', 'accepted'); // at(2)
+		old.recordRun('b', 'x'); // at(3)
+		storage.removeItem(ACTIVITY_KEY); // as an older build would have left it
+
+		let t = 100;
+		const store = createLocalStore({ storage: () => storage, now: () => at(++t) });
+		store.recordSubmit('b', 'x', 'accepted'); // the first write back-fills, then adds this
+		const log = store.activity(); // at(1)…at(101) are seconds apart: one day in every zone
+		expect(log).toEqual({ [day(1)]: { runs: 1, submits: 3, solved: 2 } });
+		// A reload reads the stored log; no second back-fill.
+		expect(createLocalStore({ storage: () => storage }).activity()).toEqual(log);
+	});
+
+	it('another tab’s activity shows on the next read', () => {
+		const storage = new MemoryStorage();
+		const a = setup(storage).store;
+		const b = setup(storage).store;
+		expect(b.activity()).toEqual({});
+		expect(storage.getItem(ACTIVITY_KEY)).toBeNull(); // nothing found, nothing saved yet
+		a.recordSubmit('x', 'x', 'wrong');
+		expect(b.activity()).toEqual({ [day(1)]: { runs: 0, submits: 1, solved: 0 } });
+	});
+
+	it('merges on import by the larger count per day; a second import changes nothing', () => {
+		const a = setup().store;
+		a.recordSubmit('x', 'x', 'wrong');
+		a.recordSubmit('x', 'x', 'wrong');
+		const file = JSON.parse(JSON.stringify(a.export()));
+		expect(file.activity).toEqual({ [day(1)]: { runs: 0, submits: 2, solved: 0 } });
+
+		const b = setup().store;
+		b.recordRun('y', 'x');
+		b.recordSubmit('y', 'x', 'wrong');
+		expect(b.import(file)).toMatchObject({ activityDays: 1 });
+		expect(b.activity()).toEqual({ [day(1)]: { runs: 1, submits: 2, solved: 0 } });
+		expect(b.import(file)).toMatchObject({ activityDays: 0 });
+	});
+
+	it('an older file without a log is back-filled from its history on import', () => {
+		const a = setup().store;
+		a.recordSubmit('x', 'x', 'accepted');
+		const { activity: _drop, ...older } = JSON.parse(JSON.stringify(a.export()));
+		const b = setup().store;
+		expect(b.import(older)).toMatchObject({ activityDays: 1 });
+		expect(b.activity()).toEqual({ [day(1)]: { runs: 0, submits: 1, solved: 1 } });
+	});
+
+	it('a transfer link carries the log', async () => {
+		const a = setup().store;
+		a.recordSubmit('x', 'x', 'wrong');
+		a.recordSubmit('x', 'x', 'wrong');
+		const b = setup().store;
+		b.import(await decodeTransfer(await encodeTransfer(a.export())));
+		expect(b.activity()).toEqual(a.activity());
+	});
+
+	it('reset empties it, keeping it in the backup', () => {
+		const { store, storage } = setup();
+		store.recordSubmit('x', 'x', 'accepted');
+		store.reset();
+		expect(store.activity()).toEqual({});
+		const backupKey = Array.from({ length: storage.length }, (_, i) => storage.key(i)!).find((k) => k.includes(':backup:'))!;
+		expect(JSON.parse(storage.getItem(backupKey)!).activity).toEqual({ [day(1)]: { runs: 0, submits: 1, solved: 1 } });
+	});
+
+	it('a damaged log reads as empty and the next event starts it again', () => {
+		const { store, storage } = setup();
+		storage.setItem(ACTIVITY_KEY, '{not json');
+		expect(store.activity()).toEqual({});
+		store.recordRun('x', 'x');
+		expect(store.activity()).toEqual({ [day(1)]: { runs: 1, submits: 0, solved: 0 } });
 	});
 });

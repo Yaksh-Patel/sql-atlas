@@ -260,7 +260,8 @@ interface ProgressStore {
   note(slug): string                           // '' when none
   notedSlugs(): string[]
   saveNote(slug, text): boolean                // debounced by caller; '' clears; ≤ 5,000 chars
-  reset(): void                                // erases progress, drafts, submissions, custom tests, bookmarks, notes (backup first)
+  activity(): Record<day, { runs, submits, solved }>  // per local day (chunk 12j)
+  reset(): void                                // erases progress, drafts, submissions, custom tests, bookmarks, notes, activity (backup first)
   subscribe(cb): Unsubscribe                   // UI reactivity + cross-tab sync
 }
 ```
@@ -274,6 +275,14 @@ interface ProgressStore {
   a removed bookmark stays as `on: false` with its time, so an import of an older file can't
   bring it back), `sql-atlas:v1:note:<slug>` (`{ text, savedAt }`, plain text ≤ 5,000 chars; a
   cleared note stays as empty text, for the same reason),
+  `sql-atlas:v1:activity` (chunk 12j: `{ "2026-12-10": { runs, submits, solved } }`, keyed on the
+  browser's **local** date when the event happened; `solved` = problems solved for the first
+  time that day; written by `recordRun` / `recordSubmit`; read fresh on each call. When the key
+  is missing it's back-filled from what progress holds (kept submissions, `firstSolvedAt`, a
+  last attempt that wasn't a kept submission counts as a Run) and saved if that found anything;
+  counts beyond the 20 kept submissions can't be dated. Reset leaves `{}`. Pure rules in
+  `progress/activity.ts`; streaks and the grid in `stats.ts`, with day arithmetic in UTC on the
+  keys so DST days stay one day),
   `sql-atlas:v1:prefs` (theme, pane sizes, font size, wrap, last filters, and the editor
   settings `editorCheck`, `editorBrackets`, `editorGuides`, `editorVim`; `prefs.ts`
   `editorSettings` fills in the defaults).
@@ -293,9 +302,9 @@ interface ProgressStore {
 - **Export / import / transfer**: `/progress` downloads `sql-atlas-progress-YYYY-MM-DD.json`
   (progress, drafts, submissions, custom tests, bookmarks, notes), imports a file (merge + report; ≤ 5 MB; bad entries skipped,
   not fatal), and copies a transfer link `<site>/progress/#import=1<base64url(deflate-raw(JSON))>`
-  (progress + drafts + bookmarks, no history, custom tests or notes; ~0.5 KB for one problem). Custom tests were
+  (progress + drafts + bookmarks + activity, no history, custom tests or notes; ~0.5 KB for one problem). Custom tests were
   added to the file after launch as an optional `customTests` field, without a version bump:
-  older files lack it, and older builds ignore it. Merge: by name, the newer `savedAt` wins. Bookmarks and notes (chunk 12i) were added the same way (`bookmarks`, `notes`); per problem the newer change wins, removals included. Opening a link drops the hash at once
+  older files lack it, and older builds ignore it. Merge: by name, the newer `savedAt` wins. Bookmarks and notes (chunk 12i) were added the same way (`bookmarks`, `notes`); per problem the newer change wins, removals included. The activity log (chunk 12j, `activity`) too: per day, the larger of each count (so events seen on both sides aren't doubled); a file without it is back-filled from its own history on import. Transfer links carry it. Opening a link drops the hash at once
   and asks before importing. The leading `1` is the link format. Chunk 13 forwards to this URL.
 - **Durability**: `navigator.storage.persist()` is called when a problem becomes solved (unless
   already persisted), except in Firefox, where it would show a permission prompt with no context (dropped in chunk 11). Chrome decides silently. Safari can delete script-written storage for a site not visited in 7 days (installed

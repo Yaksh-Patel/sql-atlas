@@ -51,6 +51,7 @@ the test can read them.
 | `--syn-*` | | | Editor and code: keyword purple, string amber, number cyan, function accent, operator red, punctuation muted, comment (italic) |
 | `--syn-bracket-1/2/3` | `#2b5bd1` `#a63080` `#786200` | `#72a7ff` `#e67fcb` `#d6c15a` | Coloured brackets by depth (blue, magenta, gold); same contrast bars as the other syntax colours |
 | `--star` | `#b07d00` | `#f5c542` | Bookmark star (chunk 12i), a graphic: 3:1 on surface, bg and bg-alt; kept apart from `--medium` |
+| `--heat-0` … `--heat-4` | `--bg-alt`, then accent 28 / 52 / 76 / 100% over `--surface` | `#1f292f`, then the same mixes | Activity calendar (chunk 12j): empty day, then 4 shades by submissions. No contrast bar: the numbers are in the tooltip and the summary. Dark needs its own empty grey (`--bg-alt` is darker than a dark card) |
 | `--indent-guide` / `--indent-guide-active` | `#d6dde2` / `#a3b0b8` | `#253037` / `#4b5b64` | Indentation guides, the cursor's block darker. Decorative: tested to show, and to stay below `--text-faint` |
 | `--on-accent`, `--header-bg`, `--shadow`, `--header-h` | | | Text on accent buttons, translucent header, card shadow, 62 px header |
 
