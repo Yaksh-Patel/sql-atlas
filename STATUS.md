@@ -2,20 +2,20 @@
 
 ## Start here (handoff written 2026-12-10)
 
-**v1 is live** at https://yaksh-patel.github.io/sql-atlas/. **Batch 10e (12 problems, 0054–0065)
-is committed and pushed on 2026-12-10**, giving 65 problems (20 Easy, 26 Medium, 19 Hard). Check
-its CI run first: if it is green, the batch is live (open one new problem on the live site to
-confirm). Before 10e: 53 problems; batch 10d (`5d25347`) is CI green and checked live, 2026-12-07. Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
+**v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 65 problems (20 Easy, 26 Medium,
+19 Hard). Batch 10e (`183889d`) is CI green and checked live, 2026-12-10. **Chunk 12e (study
+plans) is committed and pushed on 2026-12-10**: check its CI run first, then open `/plans/` on the
+live site. Chunks 0–12 are done; chunk 12's only open item is **Yaksh announcing the launch**.
 
 **Everything is pushed and live**: 12b custom tests (`d6f30fb`, `45656ed`), 10d (`5d25347`) and
 12d *Correct, but too slow* (`fc40cea`), all CI green and checked on the live site. The commit
 that wrote this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
 deploys; CI lessons below).
 
-**Chunk 10e is done** (2026-12-10; see Done below). Post-launch chunks 12b–12d and 10e are
-done. **Current chunk: 12e, study plans** (PLAN → *Chunk 12e*; Yaksh picks the plans' names
-and order). Then, in order (Yaksh, 2026-12-09): **12f editor extras → 10f interview-pattern
-batch**. 10f was his "scrape
+**Chunks 10e and 12e are done** (2026-12-10; see Done below). Post-launch chunks 12b–12e and
+10e are done. **Current chunk: 12f, editor extras** (PLAN → *Chunk 12f*). Then **10f
+interview-pattern batch** (Yaksh, 2026-12-09); when 10f lands, fold its problems into the study
+plans (CONTENT §5). 10f was his "scrape
 LeetCode" ask, reshaped to fit the originality rules (a technique checklist plus original
 problems, no scraping or copying); the plan says why. Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for the launch set,
@@ -23,7 +23,7 @@ and batch 10d) stay in the backlog: Yaksh, 2026-12-09, "I am solving each proble
 reviewing them alongside"; apply his lists whenever he brings them. Unordered extras stay in
 PLAN → Backlog.
 
-**Waiting on Yaksh (backlog, at his pace):** his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
+**Waiting on Yaksh (backlog, at his pace):** a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
 below).
@@ -37,6 +37,18 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
+- **Chunk 12e, study plans** (five plans, approved as drafted by Yaksh). `problems/_plans.yaml`
+  (checked by the build: unknown slugs, repeats in a plan, duplicate plan slugs), compiled into
+  `index.json` as `plans` (`DATA_VERSION` 4). Pages: `/plans/` (cards) and `/plans/<slug>/`
+  (ring, Continue to the first unsolved step in plan order, steps under section headings); a
+  **Study plans** link in the header and a band of compact cards on home; a problem opened with
+  `?plan=` shows *Step N of M in <plan>* and moves Prev/Next within the plan (the last step's
+  Next is **Plan**), and an accepted Submit says *Next in plan →*. Helpers in `src/lib/plans.ts`
+  (`PlanCard.svelte` for the cards); sitemap now 74 URLs. No new storage keys.
+  - Tests: unit 377 → 387 (plan helpers, plan checks); e2e 281 → 287 (`plans.spec.ts`, axe on
+    /plans/, a plan with progress and a workspace opened from a plan in both themes, Study plans
+    in the nav test, sitemap count). Screenshots checked by eye in both themes.
+  - The window-functions plan has 16 problems (I said 17 when drafting; the list is as drafted).
 - **Chunk 10e, content batch** (12 problems, 0054–0065; list approved by Yaksh 2026-12-09,
   written by five parallel writers, one per domain, each in its own scratch problems folder,
   then reviewed and merged here). 0054 rank within guild (E, RANK + NULLS LAST) · 0055 members

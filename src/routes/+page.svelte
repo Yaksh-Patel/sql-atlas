@@ -6,6 +6,8 @@
 	import { progress, type ProblemProgress } from '#lib/progress/index.js';
 	import { byCategory, byDifficulty, featured, nextUp, overall, timeAgo } from '#lib/stats.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
+	import PlanCard from '#lib/components/PlanCard.svelte';
+	import { planSteps, planTally } from '#lib/plans.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -26,6 +28,7 @@
 	const cats = $derived(byCategory(problems, index.categories, prog));
 	const next = $derived(nextUp(problems, prog));
 	const picks = $derived(featured(problems, index.difficulties));
+	const plans = $derived(index.plans.map((plan) => ({ plan, tally: planTally(planSteps(plan, problems), prog) })));
 	const started = $derived(mounted && total.solved + total.attempted > 0);
 
 	const num = (id: number) => String(id).padStart(4, '0');
@@ -139,6 +142,20 @@
 		</ul>
 	</a>
 </section>
+
+{#if plans.length}
+	<section class="wrap block" aria-labelledby="plans-h">
+		<div class="block-head">
+			<h2 id="plans-h">Study plans</h2>
+			<a href={`${resolve('/plans')}/`}>All study plans →</a>
+		</div>
+		<ul class="plan-band">
+			{#each plans as c (c.plan.slug)}
+				<li><PlanCard plan={c.plan} tally={c.tally} {mounted} compact /></li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 <section class="wrap block" aria-labelledby="feat-h">
 	<div class="block-head">
@@ -493,6 +510,14 @@
 	}
 	.block-head a {
 		font-size: 0.9rem;
+	}
+	.plan-band {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: 12px;
+		list-style: none;
+		padding: 0;
+		margin: 0;
 	}
 	.feat,
 	.cats {

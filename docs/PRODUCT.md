@@ -24,6 +24,8 @@ What sets it apart from the sites it resembles:
 | `/` | Home: hero, progress summary, "continue where you left off", categories, featured problems |
 | `/problems` | Problem list with filters |
 | `/problems/<slug>` | Problem workspace (statement + editor + results) |
+| `/plans` | Study plans: one card per plan (chunk 12e) |
+| `/plans/<slug>` | One study plan: intro, progress ring, Continue, ordered steps under section headings |
 | `/progress` | Your progress: solved by difficulty and category, export/import, reset |
 | `/about` | What this is, how grading works, credits, feedback link (GitHub issues) |
 | `404` | Themed not-found page |
@@ -208,6 +210,30 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
 - Why: the editor-beside-question layout needs width, and the engine uses ~400 MB per tab
   (`docs/spikes/engine.md`), untested on phones. Mobile support is in the backlog.
 
+## Study plans (`/plans`, chunk 12e)
+
+Curated, ordered paths through the problems (the idea of LeetCode's study plans, not their
+content). Plans live in `problems/_plans.yaml` (slug, title, blurb, sections of problem slugs);
+the build rejects unknown slugs and repeats within a plan, and a problem may sit in several
+plans. Plan progress is the problems' progress: no storage of its own.
+
+- `/plans/`: a card per plan (title, blurb, problem count and difficulty mix, `k/N solved` bar).
+- `/plans/<slug>/`: back link, title and blurb, a summary card (a ring of `k/N` solved, then
+  *Start the plan* or *Next up: step N, <title>* with **Continue**, or *Plan complete* when every
+  step is solved), then the steps numbered through the whole plan, under section headings, with
+  difficulty and ✓ / ◐ status; the next step is highlighted. Continue goes to the **first
+  unsolved step in plan order** (an attempted step later on doesn't jump the queue).
+- Steps link to `/problems/<slug>/?plan=<plan>`. A problem opened that way shows a chip in its
+  bar, *Step 4 of 14 in SQL basics* (links to the plan), and Prev / Next move within the plan;
+  on the last step Next reads **Plan** and goes back to it. After an accepted Submit the button
+  reads *Next in plan →* (or *Back to <plan> →*). Without `?plan`, or with a plan that doesn't
+  include the problem, nav is by problem number as before.
+- Home has a **Study plans** band (compact cards) between the progress cards and Featured
+  problems; the header nav has **Study plans** between Problems and Progress.
+- First plans (Yaksh, 2026-12-10): SQL basics (14 Easy) · Window functions, start to finish (16) ·
+  Dates and time (12) · Interview warm-up (15) · The Hard set (all 19 Hard). New batches get
+  folded into the plans that fit.
+
 ## Progress (`/progress`)
 
 - Totals and a ring per difficulty, solved per category (bar list), recent activity.
@@ -233,6 +259,6 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
 - Optional sign-in (GitHub, Google, email link) to sync progress across devices; local progress
   merges into the account on first sign-in. The site keeps working fully without it.
 - Custom domain.
-- Later ideas, unordered: study plans / curated lists, bookmarks and personal notes, a
+- Later ideas, unordered: bookmarks and personal notes, a
   playground with the domain datasets, DML problems (graded on table state), "explain my
   error" helper, streak calendar, per-problem discussion via GitHub Discussions.

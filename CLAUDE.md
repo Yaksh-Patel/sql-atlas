@@ -63,7 +63,7 @@ browser, so the two can never disagree on dialect.
 - `docs/CONTENT.md`: taxonomy and how to write a problem and its tests.
 - `docs/DESIGN.md`: theme tokens and layout rules.
 - `docs/brainstorming/`: names, decisions log, open questions.
-- `problems/`: content (`_taxonomy.yaml`, `_domains/`, `NNNN-slug/`). `tools/build-problems.ts`
+- `problems/`: content (`_taxonomy.yaml`, `_domains/`, `_plans.yaml` study plans, `NNNN-slug/`). `tools/build-problems.ts`
   compiles it (`npm run build:problems -- --check --matrix` while writing problems).
 - `src/lib/editor/` (function catalogue, hover, completions, formatter, shortcut list) feeds
   `src/lib/components/SqlEditor.svelte`; `src/lib/stats.ts` summarises progress for home and

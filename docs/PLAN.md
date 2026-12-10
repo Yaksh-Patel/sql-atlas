@@ -39,7 +39,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 12 | Launch v1 ✅ (bar Yaksh's announcement) | haiku/sonnet | ✅ go-live |
 
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
-chunks (12b ✅ → 10d ✅ → 12d ✅ → **10e → 12e study plans → 12f editor extras → 10f**; reviews
+chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → **12f editor extras → 10f**; reviews
 run as Yaksh solves problems). Phase 2 (domain, sign-in) is parked; see the end.
 
 ---
@@ -211,7 +211,7 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
   selection vs Submit, and the shortcuts sheet; the existing editor tests stay green.
 
 ### Chunks 10a / 10b / 10c: Content · `sonnet` to write, `opus` to review · Needs Yaksh · ✅ DONE 2026-12-06 (40 live; Yaksh's detailed review is chunk 12c)
-- 10a: 14 Easy. 10b: 16 Medium. 10c: 10 Hard (see CONTENT §5 for coverage targets).
+- 10a: 14 Easy. 10b: 16 Medium. 10c: 10 Hard (see CONTENT §6 for coverage targets).
 - Each batch: write → build gates green → an Opus review pass (ambiguity, originality, trap
   realism, explanation quality) → Yaksh reviews in the live preview → fix → ship.
 - Keep a coverage table in STATUS (categories × difficulty) so gaps are visible.
@@ -363,7 +363,8 @@ Coverage goals (from the table under *Batch 10d* in STATUS):
 - Keep domains balanced (gaming and social are lowest, 4 each).
 - **Done when:** the batch is live; Yaksh's review joins the backlog.
 
-### Chunk 12e: Study plans · Needs Yaksh (pick the plans' names and order)
+### Chunk 12e: Study plans · Needs Yaksh (pick the plans' names and order) · **Built 2026-12-10**
+Built as drafted (Yaksh approved the five plans as listed, 2026-12-10); PRODUCT → *Study plans*.
 Curated paths through the problems, the way LeetCode's study plans work (the feature, not their
 content). Sketch for the session to refine:
 - A `/plans/` page and one page per plan: a short intro, then ordered steps (problem cards with

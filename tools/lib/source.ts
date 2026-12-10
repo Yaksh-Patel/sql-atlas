@@ -7,6 +7,7 @@ import { basename, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
+import type { Plan } from '../../src/lib/problems/types';
 
 export interface Issue {
 	/** Path relative to the working directory, so it can be clicked in a terminal. */
@@ -90,6 +91,63 @@ export function loadTaxonomy(file: string, issues: Issue[]): Taxonomy | null {
 		return null;
 	}
 	return parsed.data;
+}
+
+const PlansSchema = z
+	.object({
+		plans: z.array(
+			z
+				.object({
+					slug: Slug,
+					title: z.string().min(3),
+					blurb: z.string().min(10),
+					sections: z
+						.array(z.object({ title: z.string().min(1).optional(), problems: z.array(Slug).min(1) }).strict())
+						.min(1)
+				})
+				.strict()
+		)
+	})
+	.strict();
+
+/**
+ * Reads the study plans (`_plans.yaml`, chunk 12e) and checks them against the problems that
+ * exist: every slug must be a problem, a plan may not list a problem twice, plan slugs are
+ * unique. A missing file means no plans (scratch and fixture folders have none).
+ */
+export function loadPlans(file: string, problemSlugs: ReadonlySet<string>, issues: Issue[]): Plan[] {
+	if (!existsSync(file)) return [];
+	const parsed = PlansSchema.safeParse(parseYaml(readFileSync(file, 'utf8')));
+	if (!parsed.success) {
+		for (const m of zodMessages(parsed.error)) issues.push({ file: rel(file), message: m });
+		return [];
+	}
+	return checkPlans(
+		parsed.data.plans.map((p) => ({
+			...p,
+			blurb: p.blurb.trim(),
+			sections: p.sections.map((s) => ({ title: s.title ?? null, problems: s.problems }))
+		})),
+		problemSlugs,
+		rel(file),
+		issues
+	);
+}
+
+/** The cross-checks of loadPlans, separate so unit tests can call it without a file. */
+export function checkPlans(plans: Plan[], problemSlugs: ReadonlySet<string>, file: string, issues: Issue[]): Plan[] {
+	const seenPlans = new Set<string>();
+	for (const plan of plans) {
+		if (seenPlans.has(plan.slug)) issues.push({ file, message: `plan "${plan.slug}" is defined twice` });
+		seenPlans.add(plan.slug);
+		const seen = new Set<string>();
+		for (const slug of plan.sections.flatMap((s) => s.problems)) {
+			if (!problemSlugs.has(slug)) issues.push({ file, message: `plan "${plan.slug}": no problem "${slug}"` });
+			if (seen.has(slug)) issues.push({ file, message: `plan "${plan.slug}": "${slug}" is listed twice` });
+			seen.add(slug);
+		}
+	}
+	return plans;
 }
 
 /** Folders under `problemsDir` that hold problems (`NNNN-slug`); `_` and `.` folders are skipped. */

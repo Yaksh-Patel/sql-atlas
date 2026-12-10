@@ -53,6 +53,10 @@ test('every v1 page is reachable from the nav and renders', async ({ page }) => 
 	await page.locator('.body [role="row"] a').first().click();
 	await expect(page.locator('.ws h1')).toContainText(byId[0].title);
 
+	await nav.getByRole('link', { name: 'Study plans' }).click();
+	await expect(page).toHaveURL(/\/plans\/$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Study plans' })).toBeVisible();
+
 	await nav.getByRole('link', { name: 'Progress' }).click();
 	await expect(page).toHaveURL(/\/progress\/$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Your progress' })).toBeVisible();

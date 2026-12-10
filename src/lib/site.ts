@@ -42,15 +42,27 @@ export function ogImageUrl(base: string, slug?: string, origin: string = SITE_OR
 }
 
 /** Routes worth indexing. `/progress/` is browser-local data, so it is left out (and noindex). */
-export function sitemapRoutes(slugs: readonly string[]): string[] {
-	return ['/', '/problems/', '/about/', ...slugs.map((s) => `/problems/${s}/`)];
+export function sitemapRoutes(slugs: readonly string[], planSlugs: readonly string[] = []): string[] {
+	return [
+		'/',
+		'/problems/',
+		'/plans/',
+		'/about/',
+		...planSlugs.map((s) => `/plans/${s}/`),
+		...slugs.map((s) => `/problems/${s}/`)
+	];
 }
 
 const xmlEscape = (s: string) =>
 	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function sitemapXml(base: string, slugs: readonly string[], origin: string = SITE_ORIGIN): string {
-	const urls = sitemapRoutes(slugs).map((r) => `\t<url><loc>${xmlEscape(pageUrl(base, r, origin))}</loc></url>`);
+export function sitemapXml(
+	base: string,
+	slugs: readonly string[],
+	origin: string = SITE_ORIGIN,
+	planSlugs: readonly string[] = []
+): string {
+	const urls = sitemapRoutes(slugs, planSlugs).map((r) => `\t<url><loc>${xmlEscape(pageUrl(base, r, origin))}</loc></url>`);
 	return [
 		'<?xml version="1.0" encoding="UTF-8"?>',
 		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

@@ -74,7 +74,8 @@ const index: ProblemIndex = {
 		slug,
 		label: slug
 	})),
-	problems
+	problems,
+	plans: []
 };
 
 const labels = labelMap(index);

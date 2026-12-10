@@ -145,7 +145,15 @@ files are `NN-slug.sql` starting at `01`; the domain has a `problems/_domains/<s
 catch it. Aim for every trap to be caught by at least one hidden test, not only the sample (the
 pilots are; `tools/build-problems.test.ts` asserts it for them).
 
-## 5. Launch set target (v1)
+## 5. Study plans
+
+`problems/_plans.yaml` (chunk 12e) lists the study plans in display order: `slug`, `title`, a
+one- or two-sentence `blurb`, and `sections` (an optional `title` and an ordered list of problem
+slugs). The build fails on an unknown slug, a problem listed twice in one plan, or two plans
+with one slug. When a batch lands, add its problems to the plans that fit (the Hard set takes
+every Hard problem).
+
+## 6. Launch set target (v1)
 
 About **40 problems**: 14 Easy, 16 Medium, 10 Hard, covering every category at least once and
 at least 6 domains. Written in batches (PLAN chunks 10a–10c); each batch reviewed by Yaksh

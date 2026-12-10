@@ -2,6 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import DesktopNotice from '#lib/components/DesktopNotice.svelte';
 	import EngineChip from '#lib/components/EngineChip.svelte';
 	import RunOutput from '#lib/components/RunOutput.svelte';
@@ -41,6 +42,7 @@
 	const domainLabel = $derived(new Map(data.domains.map((d) => [d.slug, d.label])));
 	const listHref = (query: string) => `${resolve('/problems')}/?${query}`;
 	const problemHref = (slug: string) => `${resolve('/problems/[slug]', { slug })}/`;
+
 	const sampleRows = $derived(new Map(p.sampleTables.map((t) => [t.name, t.data.rows.length])));
 	const tableTypes = $derived(
 		new Map(p.tables.map((t) => [t.name, t.columns.map((c) => c.type)]))
@@ -128,6 +130,27 @@
 	// ---- Progress: status badge and drafts ----
 	// Read only after mount: the prerendered HTML knows nothing of this browser's progress.
 	let mounted = $state(false);
+
+	// ---- Study plan (chunk 12e): opened from a plan, ?plan=<slug> ----
+	// Read only after mount: the prerendered page has no query string.
+	const planSlug = $derived(mounted ? page.url.searchParams.get('plan') : null);
+	const inPlan = $derived(planSlug ? (data.inPlans[planSlug] ?? null) : null);
+	const planHref = $derived(planSlug ? `${resolve('/plans/[slug]', { slug: planSlug })}/` : '');
+	type NavLink = { href: string; title: string; label: string };
+	const prevLink: NavLink | null = $derived.by(() => {
+		if (inPlan)
+			return inPlan.prev
+				? { href: `${problemHref(inPlan.prev.slug)}?plan=${planSlug}`, title: `Step ${inPlan.step - 1} · ${inPlan.prev.title}`, label: 'Prev' }
+				: null;
+		return data.prev ? { href: problemHref(data.prev.slug), title: `${num(data.prev.id)} · ${data.prev.title}`, label: 'Prev' } : null;
+	});
+	const nextLink: NavLink | null = $derived.by(() => {
+		if (inPlan)
+			return inPlan.next
+				? { href: `${problemHref(inPlan.next.slug)}?plan=${planSlug}`, title: `Step ${inPlan.step + 1} · ${inPlan.next.title}`, label: 'Next' }
+				: { href: planHref, title: `Last step: back to ${inPlan.title}`, label: 'Plan' };
+		return data.next ? { href: problemHref(data.next.slug), title: `${num(data.next.id)} · ${data.next.title}`, label: 'Next' } : null;
+	});
 	let progVersion = $state(0);
 	const status = $derived.by(() => {
 		void progVersion;
@@ -719,9 +742,14 @@
 				{status === 'solved' ? 'Solved' : 'Attempted'}</span
 			>
 		{/if}
-		<nav class="pn" aria-label="Neighbouring problems">
-			{#if data.prev}
-				<a class="btn btn--sm" href={problemHref(data.prev.slug)} title="{num(data.prev.id)} · {data.prev.title}"
+		<nav class="pn" aria-label={inPlan ? `Steps in ${inPlan.title}` : 'Neighbouring problems'}>
+			{#if inPlan}
+				<a class="plan-chip" href={planHref} data-plan-step="{inPlan.step}/{inPlan.total}" in:fade={{ duration: ms(160) }}
+					>Step {inPlan.step} of {inPlan.total} <span class="plan-name">in {inPlan.title}</span></a
+				>
+			{/if}
+			{#if prevLink}
+				<a class="btn btn--sm" href={prevLink.href} title={prevLink.title}
 					><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>Prev</a
 				>
 			{:else}
@@ -729,9 +757,9 @@
 					><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>Prev</span
 				>
 			{/if}
-			{#if data.next}
-				<a class="btn btn--sm" href={problemHref(data.next.slug)} title="{num(data.next.id)} · {data.next.title}"
-					>Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></a
+			{#if nextLink}
+				<a class="btn btn--sm" href={nextLink.href} title={nextLink.title}
+					>{nextLink.label}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></a
 				>
 			{:else}
 				<span class="btn btn--sm off" aria-disabled="true"
@@ -1315,7 +1343,8 @@
 										tests={p.tests}
 										{inputs}
 										{tableTypes}
-										nextHref={data.next ? problemHref(data.next.slug) : null}
+										nextHref={inPlan ? (nextLink?.href ?? null) : data.next ? problemHref(data.next.slug) : null}
+										nextLabel={inPlan ? (inPlan.next ? 'Next in plan →' : `Back to ${inPlan.title} →`) : undefined}
 										listHref={`${resolve('/problems')}/`}
 										onruntest={runOnTest}
 										oncopytest={copyToCustom}
@@ -1473,6 +1502,32 @@
 	.off {
 		opacity: 0.45;
 		pointer-events: none;
+	}
+	.plan-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		max-width: 320px;
+		height: 32px;
+		padding: 0 12px;
+		margin-right: 4px;
+		border: 1px solid var(--accent-line);
+		border-radius: 999px;
+		background: var(--accent-soft);
+		color: var(--text);
+		font-size: 0.8rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.plan-chip:hover {
+		border-color: var(--accent);
+		color: var(--text);
+	}
+	.plan-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-weight: 500;
+		color: var(--text-muted);
 	}
 
 	/* ---- Panes ---- */

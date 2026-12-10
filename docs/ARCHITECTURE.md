@@ -158,8 +158,10 @@ sampleTables (test 01's rows per table, as text, so the Description and Tables t
 before the engine loads), starter, tests: [{ id, name, checks, setupSql, expected: { columns:
 [{name, type OID}], rows: text[][] } }], solution, explanationHtml, alternatives: [{ note, sql }]
 }` (each `alt/*.sql`, its leading `--` comment lines as the note), plus `index.json` (meta of
-every problem, the taxonomy, the engine version) for the list page. `DATA_VERSION` is 3 since
-chunk 9 (2 in chunk 5 added keys and `sampleTables`; 3 added `alternatives`); the site refuses files of another version. Pages load
+every problem, the taxonomy, the engine version, and `plans`: the study plans from
+`problems/_plans.yaml`, `{ slug, title, blurb, sections: [{ title | null, problems: slug[] }] }`)
+for the list, plan and home pages. `DATA_VERSION` is 4 since chunk 12e (2 in chunk 5 added keys
+and `sampleTables`; 3 added `alternatives`; 4 added `plans`); the site refuses files of another version. Pages load
 both through `src/lib/problems/load.ts`. Hidden tests ship to the
 browser too (see §6). `--check` validates without writing; `--matrix` prints which tests catch
 each trap.
@@ -287,7 +289,7 @@ interface ProgressStore {
 - `build:site` = `build:seo` then `vite build`. `build:seo` (`tools/build-seo.ts`) reads
   `static/data/index.json` and writes `static/og/<slug>.png` + `og/site.png` (1200×630 Open
   Graph cards: satori + resvg, fonts from the static `@fontsource/*` .woff files, ~4 s for 41)
-  and `static/sitemap.xml`; all gitignored. Absolute URLs (canonical, `og:*`, sitemap) are
+  and `static/sitemap.xml` (home, list, plans, about, every plan and every problem); all gitignored. Absolute URLs (canonical, `og:*`, sitemap) are
   `SITE_ORIGIN` in `src/lib/site.ts` + `BASE_PATH`: the domain move (§9) changes that one
   constant. `PageMeta.svelte` writes every page's head tags; `/progress/` and errors are noindex.
 - Live at `https://yaksh-patel.github.io/sql-atlas/` until the domain move.

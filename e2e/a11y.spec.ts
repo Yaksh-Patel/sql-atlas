@@ -131,6 +131,39 @@ for (const theme of THEMES) {
 			await scan(page, 'home (with activity)');
 		});
 
+		test('study plans: the list, a plan with progress, a problem opened from a plan', async ({ page }) => {
+			const plan = index.plans[0];
+			await page.goto('plans/');
+			await expect(page.locator('article[data-ready]')).toBeVisible();
+			await scan(page, 'plans');
+			await page.goto(`plans/${plan.slug}/`);
+			await expect(page.locator('article[data-ready]')).toBeVisible();
+			await scan(page, 'plan (first visit)');
+			const [a, b] = plan.sections[0].problems;
+			await page.evaluate(
+				({ a, b }) => {
+					const now = new Date().toISOString();
+					localStorage.setItem(
+						'sql-atlas:v1:progress',
+						JSON.stringify({
+							version: 1,
+							progress: {
+								[a]: { status: 'solved', firstSolvedAt: now, lastAttemptAt: now, runs: 1, submits: 1 },
+								[b]: { status: 'attempted', lastAttemptAt: now, runs: 1, submits: 1 }
+							}
+						})
+					);
+				},
+				{ a, b }
+			);
+			await page.reload();
+			await expect(page.locator('[data-plan-next]')).toBeVisible();
+			await scan(page, 'plan (with progress)');
+			await page.goto(`problems/${b}/?plan=${plan.slug}`);
+			await expect(page.locator('[data-plan-step]')).toBeVisible();
+			await scan(page, 'workspace (opened from a plan)');
+		});
+
 		test('problem list: default, filtered, every filter open', async ({ page }) => {
 			await page.goto('problems/');
 			await expect(page.locator('section[data-ready]')).toBeVisible();

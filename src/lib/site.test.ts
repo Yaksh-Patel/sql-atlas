@@ -42,9 +42,9 @@ describe('URLs', () => {
 });
 
 describe('sitemap', () => {
-	it('lists home, list, about and every problem, but not /progress/', () => {
-		const routes = sitemapRoutes(['a', 'b']);
-		expect(routes).toEqual(['/', '/problems/', '/about/', '/problems/a/', '/problems/b/']);
+	it('lists home, list, plans, about, every plan and every problem, but not /progress/', () => {
+		const routes = sitemapRoutes(['a', 'b'], ['basics']);
+		expect(routes).toEqual(['/', '/problems/', '/plans/', '/about/', '/plans/basics/', '/problems/a/', '/problems/b/']);
 		expect(routes).not.toContain('/progress/');
 	});
 	it('writes absolute URLs under the base path', () => {
@@ -52,7 +52,7 @@ describe('sitemap', () => {
 		expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset')).toBe(true);
 		expect(xml).toContain(`<loc>${SITE_ORIGIN}/sql-atlas/</loc>`);
 		expect(xml).toContain(`<loc>${SITE_ORIGIN}/sql-atlas/problems/first-problem/</loc>`);
-		expect(xml.match(/<url>/g)).toHaveLength(4);
+		expect(xml.match(/<url>/g)).toHaveLength(5);
 		expect(xml.trimEnd().endsWith('</urlset>')).toBe(true);
 	});
 });

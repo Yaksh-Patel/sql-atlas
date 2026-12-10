@@ -24,12 +24,14 @@ import {
 	DATA_VERSION,
 	type CompiledProblem,
 	type ColumnInfo,
+	type Plan,
 	type ProblemIndex,
 	type SampleTable,
 	type TableInfo
 } from '../../src/lib/problems/types';
 import {
 	listProblemDirs,
+	loadPlans,
 	loadTaxonomy,
 	readProblem,
 	rel,
@@ -55,6 +57,8 @@ export interface BuildOptions {
 	taxonomyFile?: string;
 	/** Defaults to `problems/_domains`. */
 	domainsDir?: string;
+	/** Study plans; defaults to `<problemsDir>/_plans.yaml`. Missing file: no plans. */
+	plansFile?: string;
 	/** Where to write `index.json` and `problems/<slug>.json`; null to only check. */
 	outDir: string | null;
 	/** Gate 10's limit per query, in ms. Defaults to MAX_QUERY_MS. */
@@ -101,6 +105,11 @@ export async function buildProblems(opts: BuildOptions): Promise<BuildReport> {
 		if (p) sources.push(p);
 	}
 	checkUnique(sources, errors);
+	const plans = loadPlans(
+		opts.plansFile ?? join(opts.problemsDir, '_plans.yaml'),
+		new Set(sources.map((p) => p.fm.slug)),
+		errors
+	);
 
 	const session = await openSession(new PGlite({ startParams: START_PARAMS }));
 	try {
@@ -123,7 +132,7 @@ export async function buildProblems(opts: BuildOptions): Promise<BuildReport> {
 		await session.db.close();
 	}
 
-	if (errors.length === 0 && opts.outDir) writeOutput(opts.outDir, report.problems, taxonomy);
+	if (errors.length === 0 && opts.outDir) writeOutput(opts.outDir, report.problems, taxonomy, plans);
 	return report;
 }
 
@@ -443,7 +452,7 @@ function message(e: unknown): string {
 	return e instanceof QueryError || e instanceof Error ? e.message : String(e);
 }
 
-function writeOutput(outDir: string, problems: CompiledProblem[], taxonomy: Taxonomy): void {
+function writeOutput(outDir: string, problems: CompiledProblem[], taxonomy: Taxonomy, plans: Plan[]): void {
 	const dir = join(outDir, 'problems');
 	rmSync(dir, { recursive: true, force: true });
 	mkdirSync(dir, { recursive: true });
@@ -454,7 +463,8 @@ function writeOutput(outDir: string, problems: CompiledProblem[], taxonomy: Taxo
 		difficulties: taxonomy.difficulties.map((d) => ({ slug: d.slug, label: d.label, minTests: d.min_tests })),
 		categories: taxonomy.categories,
 		domains: taxonomy.domains,
-		problems: problems.map((p) => p.meta).sort((a, b) => a.id - b.id)
+		problems: problems.map((p) => p.meta).sort((a, b) => a.id - b.id),
+		plans
 	};
 	writeFileSync(join(outDir, 'index.json'), JSON.stringify(index, null, '\t') + '\n');
 }

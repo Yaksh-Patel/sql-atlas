@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { readdirSync } from 'node:fs';
 import { buildProblems, markdown, splitNote, type BuildReport } from './lib/build';
+import { checkPlans, loadPlans, type Issue } from './lib/source';
 
 const messagesFor = (report: BuildReport, fileStart: string) =>
 	report.errors.filter((e) => e.file.startsWith(fileStart)).map((e) => `${e.file.slice(fileStart.length)}: ${e.message}`);
@@ -148,5 +150,39 @@ describe('markdown', () => {
 		expect(html).toContain('&lt;b&gt;');
 		expect(html).not.toContain("'<b>'");
 		expect(html).toContain('<pre><code>plain &lt;i&gt;');
+	});
+});
+
+describe('study plans', () => {
+	const plan = (slug: string, problems: string[]) => ({
+		slug,
+		title: 'A plan',
+		blurb: 'Some words.',
+		sections: [{ title: null, problems }]
+	});
+
+	it('every plan in problems/_plans.yaml names real problems, each once', () => {
+		const issues: Issue[] = [];
+		const slugs = new Set(readdirSync('problems').filter((n) => /^\d{4}-/.test(n)).map((n) => n.slice(5)));
+		const plans = loadPlans('problems/_plans.yaml', slugs, issues);
+		expect(issues).toEqual([]);
+		expect(plans.length).toBeGreaterThanOrEqual(4);
+		for (const p of plans) expect(p.sections.flatMap((s) => s.problems).length).toBeGreaterThan(0);
+	});
+
+	it('rejects unknown problems, repeats within a plan and duplicate plan slugs', () => {
+		const issues: Issue[] = [];
+		checkPlans([plan('a', ['x', 'y', 'x']), plan('b', ['z']), plan('a', ['x'])], new Set(['x', 'y']), 'plans.yaml', issues);
+		expect(issues.map((i) => i.message)).toEqual([
+			'plan "a": "x" is listed twice',
+			'plan "b": no problem "z"',
+			'plan "a" is defined twice'
+		]);
+	});
+
+	it('a missing plans file means no plans', () => {
+		const issues: Issue[] = [];
+		expect(loadPlans('no/such/_plans.yaml', new Set(), issues)).toEqual([]);
+		expect(issues).toEqual([]);
 	});
 });

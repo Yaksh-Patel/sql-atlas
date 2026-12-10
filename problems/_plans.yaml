@@ -1,0 +1,146 @@
+# Study plans (PLAN chunk 12e): ordered paths through the problems, shown at /plans/.
+# The build checks every slug against the problem folders and rejects duplicates within a plan.
+# A problem may appear in several plans. Sections are optional headings; a section without a
+# title shows its steps with no heading. Plans appear on the site in this order.
+
+plans:
+  - slug: sql-basics
+    title: SQL basics
+    blurb: >-
+      Fourteen Easy problems, one idea at a time: filter and sort, group and count, join tables,
+      then clean and combine. Start here if you're new to SQL or coming back to it.
+    sections:
+      - title: Filter and sort
+        problems:
+          - longest-documentaries
+          - late-deliveries
+          - above-average-spend-campaigns
+      - title: Group and count
+        problems:
+          - delivered-revenue-by-payment-method
+          - department-headcount-and-pay
+          - no-show-rate-by-provider
+          - daily-active-users-by-platform
+      - title: Join tables
+        problems:
+          - unique-viewers-per-title
+          - valid-clicks-per-campaign
+          - employees-and-their-managers
+          - accounts-quiet-in-march
+      - title: Clean and combine
+        problems:
+          - unique-patients-per-clinic
+          - drivers-at-two-depots
+          - credits-and-debits-per-account
+
+  - slug: window-functions
+    title: Window functions, start to finish
+    blurb: >-
+      From your first RANK to gaps and islands. Ranking, looking back and ahead with LAG and LEAD,
+      running totals, window aggregates, and finally the streak problems that need all of them.
+    sections:
+      - title: Ranking
+        problems:
+          - rank-within-guild
+          - season-leaderboard
+          - top-two-products-per-category
+          - largest-pay-rise
+      - title: Looking back and ahead
+        problems:
+          - time-since-previous-scan
+          - second-order-within-30-days
+          - back-after-two-weeks
+      - title: Running totals
+        problems:
+          - monthly-revenue-year-to-date
+          - seven-day-average-of-debits
+      - title: Window aggregates
+        problems:
+          - paid-above-department-average
+          - card-spend-quartile-movers
+          - loan-status-at-year-end
+          - last-click-attribution
+      - title: Streaks and islands
+        problems:
+          - longest-activity-streak
+          - longest-winning-streak
+          - overdraft-spells
+
+  - slug: dates-and-time
+    title: Dates and time
+    blurb: >-
+      Twelve problems on the part of SQL that trips everyone up: day boundaries, half-open
+      ranges, calendar gaps, weekly cohorts and moments in time, from Easy to Hard.
+    sections:
+      - problems:
+          - late-deliveries
+          - daily-active-users-by-platform
+          - working-days-per-absence
+          - second-order-within-30-days
+          - monthly-plays-by-device
+          - monthly-revenue-year-to-date
+          - seven-day-average-of-debits
+          - drivers-with-a-perfect-month
+          - weekly-cohort-retention
+          - ward-occupancy-at-shift-change
+          - provider-busy-blocks
+          - revenue-retention-by-cohort
+
+  - slug: interview-warm-up
+    title: Interview warm-up
+    blurb: >-
+      Fifteen problems, one per classic interview pattern: self-joins, anti-joins, top N per group,
+      ties, relational division, funnels, retention, streaks and recursion. Mostly Medium.
+    sections:
+      - problems:
+          - employees-and-their-managers
+          - accounts-quiet-in-march
+          - win-back-offer-eligibility
+          - paid-above-department-average
+          - top-two-products-per-category
+          - season-leaderboard
+          - mutual-follows
+          - unique-newsletter-subscribers
+          - every-map-in-rotation
+          - pc-and-console-not-mobile
+          - second-order-within-30-days
+          - note-sharing-funnel
+          - weekly-cohort-retention
+          - longest-activity-streak
+          - organisation-size-per-manager
+
+  - slug: hard-set
+    title: The Hard set
+    blurb: >-
+      Every Hard problem on the site, grouped by the pattern you need to spot: streaks and islands,
+      recursion, medians and cohorts, overlapping joins, and messy data.
+    sections:
+      - title: Streaks and islands
+        problems:
+          - longest-activity-streak
+          - longest-winning-streak
+          - overdraft-spells
+          - provider-busy-blocks
+      - title: Recursion
+        problems:
+          - organisation-size-per-manager
+          - quickest-trunk-routes
+          - reshare-chains
+          - nested-gift-bundle-prices
+      - title: Medians, funnels and cohorts
+        problems:
+          - daily-session-stats
+          - median-time-between-funnel-steps
+          - revenue-retention-by-cohort
+      - title: Joins and overlaps
+        problems:
+          - follow-suggestions
+          - products-bought-together
+          - accounts-over-screen-limit
+          - ward-occupancy-at-shift-change
+      - title: Messy data
+        problems:
+          - kill-feed-from-match-log
+          - healthy-moderation-record
+          - reconcile-lab-result-exports
+          - top-reaction-per-community

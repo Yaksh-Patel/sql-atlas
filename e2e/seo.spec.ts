@@ -67,13 +67,14 @@ test('other pages use the site image; /progress/ is noindex', async ({ page, req
 	expect(await meta(page, 'robots')).toBe('noindex');
 });
 
-test('sitemap.xml lists home, list, about and every problem', async ({ request }) => {
+test('sitemap.xml lists home, list, plans, about, every plan and every problem', async ({ request }) => {
 	const res = await request.get('sitemap.xml');
 	expect(res.status()).toBe(200);
 	const xml = await res.text();
 	const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-	for (const route of ['', 'problems/', 'about/']) expect(locs).toContain(`${SITE_ORIGIN}${BASE}/${route}`);
+	for (const route of ['', 'problems/', 'plans/', 'about/']) expect(locs).toContain(`${SITE_ORIGIN}${BASE}/${route}`);
+	for (const p of index.plans) expect(locs).toContain(`${SITE_ORIGIN}${BASE}/plans/${p.slug}/`);
 	for (const p of index.problems) expect(locs).toContain(`${SITE_ORIGIN}${BASE}/problems/${p.slug}/`);
-	expect(locs).toHaveLength(index.problems.length + 3);
+	expect(locs).toHaveLength(index.problems.length + index.plans.length + 4);
 	expect(locs.some((l) => l.includes('/progress/'))).toBe(false);
 });

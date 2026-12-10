@@ -14,6 +14,7 @@
 		inputs,
 		tableTypes,
 		nextHref,
+		nextLabel = 'Next problem →',
 		listHref,
 		onruntest,
 		oncopytest,
@@ -26,6 +27,8 @@
 		tableTypes: Map<string, string[]>;
 		/** The next problem, if there is one. */
 		nextHref: string | null;
+		/** Text of the next-problem button (a study plan says "Next in plan →"). */
+		nextLabel?: string;
 		listHref: string;
 		/** Points Run at a test's data (shown for a failure past the example). */
 		onruntest?: (test: number) => void;
@@ -142,7 +145,7 @@
 				</p>
 				<div class="next">
 					{#if nextHref}
-						<a class="btn btn--sm btn--primary" href={nextHref}>Next problem →</a>
+						<a class="btn btn--sm btn--primary" href={nextHref}>{nextLabel}</a>
 					{/if}
 					<a class="btn btn--sm" href={listHref}>All problems</a>
 				</div>

@@ -4,7 +4,7 @@
  */
 import type { ResultSet } from '../engine/session';
 
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -80,6 +80,22 @@ export interface TaxonomyEntry {
 	label: string;
 }
 
+/** One heading of a study plan and its problems, in order. */
+export interface PlanSection {
+	/** Null for a plan that lists its steps with no headings. */
+	title: string | null;
+	/** Problem slugs, in plan order. */
+	problems: string[];
+}
+
+/** A study plan (chunk 12e): an ordered path through the problems, from `problems/_plans.yaml`. */
+export interface Plan {
+	slug: string;
+	title: string;
+	blurb: string;
+	sections: PlanSection[];
+}
+
 export interface ProblemIndex {
 	dataVersion: number;
 	/** PGlite version the expected outputs were computed with. */
@@ -88,4 +104,6 @@ export interface ProblemIndex {
 	categories: TaxonomyEntry[];
 	domains: TaxonomyEntry[];
 	problems: ProblemMeta[];
+	/** Study plans in display order (added in data version 4). */
+	plans: Plan[];
 }

@@ -5,7 +5,7 @@
  * static/data/index.json, from build:problems) and writes, under --out (default static/):
  *   og/<slug>.png   one 1200×630 Open Graph card per problem
  *   og/site.png     the card for every other page
- *   sitemap.xml     home, list, about and every problem, as absolute URLs
+ *   sitemap.xml     home, list, plans, about, every plan and every problem, as absolute URLs
  * All three are build outputs (gitignored). URLs use SITE_ORIGIN (src/lib/site.ts) and
  * BASE_PATH, the same variable vite.config.ts reads, so run it with the deploy's BASE_PATH.
  */
@@ -70,7 +70,9 @@ writeFileSync(
 	join(values.out, 'sitemap.xml'),
 	sitemapXml(
 		base,
-		index.problems.map((p) => p.slug)
+		index.problems.map((p) => p.slug),
+		undefined,
+		index.plans.map((p) => p.slug)
 	)
 );
 

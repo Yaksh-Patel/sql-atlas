@@ -6,6 +6,7 @@
 
 	const links = [
 		{ route: '/problems', href: `${resolve('/problems')}/`, label: 'Problems' },
+		{ route: '/plans', href: `${resolve('/plans')}/`, label: 'Study plans' },
 		{ route: '/progress', href: `${resolve('/progress')}/`, label: 'Progress' },
 		{ route: '/about', href: `${resolve('/about')}/`, label: 'About' }
 	];
