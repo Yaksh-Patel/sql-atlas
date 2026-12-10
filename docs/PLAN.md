@@ -579,6 +579,17 @@ scratch folder, reviewed and merged here.
   problems to the study plans where they fit (blurb counts).
 - **Done when:** the list is approved, the batch is live, CI green.
 
+
+### Chunk 10h: Content batch (~14 problems) · Needs Yaksh (approve the list)
+Same method as 10g. Every checklist row is covered, so the list adds new techniques (weighted
+ratios, as-of joins, unpivot, overlapping pairs, bucketing, PERCENT_RANK / CUME_DIST, FIFO,
+recursive calculation, connected components, linear attribution, MRR bridge), lifts the thinnest
+categories and adds Hard problems. **Proposed 2026-12-10** in
+`docs/brainstorming/interview-patterns.md` → *Batch 10h* (14 problems, 0094–0107).
+- After approval: parallel writers, one per domain (pair), each in its own `_w10h-<name>/`;
+  add the new techniques as checklist rows; place the problems in the study plans.
+- **Done when:** the list is approved, the batch is built, CI green.
+
 ---
 
 ## Phase 2 (after v1; detail these chunks when v1 is live)

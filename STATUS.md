@@ -13,9 +13,9 @@ result before calling it live (a red CI never deploys; CI lessons below).
 **CI for the 10g + 12j push:** run **48554987681** (`e399338`) green; live site checked (93
 problems, new problem pages load). **Unpushed:** this STATUS commit only (push with the next chunk).
 
-**No current chunk.** The ordered post-launch list (12h → 12i → 12j → 10g) is finished. Next is
-Yaksh's pick: another content batch (10h, same method: I propose a list, he approves, parallel
-writers), something from PLAN → Backlog, or his review lists. Phase 2 stays parked. 12h's first CI
+**Current chunk: 10h, content batch** (Yaksh, 2026-12-10; PLAN → *Chunk 10h*). **List
+proposed 2026-12-10** (14 problems, 0094–0107, `docs/brainstorming/interview-patterns.md` →
+*Batch 10h*): waiting on his approval or changes, then parallel writers as in 10g. Phase 2 stays parked. 12h's first CI
 run failed in *Compile problems (quality gates)* (run 48490788589; passes locally, logs need
 sign-in); the rerun passed, so it looked like a one-off. If the gates fail again, it's not:
 ask Yaksh for the log. **Pushes are batched** (Yaksh, 2026-12-10: each push runs Actions):

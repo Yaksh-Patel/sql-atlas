@@ -175,3 +175,36 @@ Study plans (placed as planned, blurb counts updated; #4 and #6 in the Hard set'
 *Medians, funnels, cohorts and growth*, #13 also under its *Streaks and islands*):
 #5, #7, #10, #11 in *SQL basics*; #12 in *Window functions, start to finish*; #1, #2, #13 in
 *Dates and time*; #3, #8 in *Interview warm-up*; #2, #4, #6, #13 in *The Hard set*.
+
+## Batch 10h (14 problems, 0094–0107; proposed 2026-12-10, waiting on Yaksh)
+
+Every checklist row is covered, so this batch adds **new techniques** (they become new rows once
+built): weighted ratios, as-of joins on a price history, unpivoting, finding overlapping pairs,
+bucketing with empty bands, PERCENT_RANK / CUME_DIST, FIFO matching, a recursive calculation
+(not a tree walk), connected components with cycles, linear attribution and an MRR bridge. It
+also lifts the thinnest categories (anti-joins, funnels, cohorts, pivoting to 5; filtering to 6)
+and adds Hard problems where domains have few (finance, logistics and marketing have one each).
+Difficulty 6 Easy / 3 Medium / 5 Hard, taking the site from 30 / 37 / 26 to 36 / 40 / 31.
+Every domain gets one; e-commerce, gaming, logistics and marketing get two.
+
+| # | Diff | Domain | Working title | Technique and trap |
+|---|---|---|---|---|
+| 1 | E | marketing | Click-through rate per campaign | weighted ratio: SUM(clicks) / SUM(impressions), not the AVG of daily rates; integer division gives 0; a campaign with no impressions gives NULL, not a division error (NULLIF) |
+| 2 | E | product-analytics | Conversion by experiment variant | A/B readout (funnels). Users counted once per variant; users who landed in both variants left out; a purchase before assignment doesn't count |
+| 3 | E | social | Members who went quiet in November | anti-join by month. Posted in October, nothing in November; the November filter in WHERE after a LEFT JOIN returns no one (it belongs in ON) |
+| 4 | E | gaming | Where each player sits in the season | PERCENT_RANK vs CUME_DIST per region. Ties share a value; a region with one player gives 0, not an error |
+| 5 | E | logistics | Shipments still open at the end of March | filtering and three-valued logic. `status <> 'delivered'` drops rows with a NULL status; `BETWEEN '2025-03-01' AND '2025-03-31'` on a timestamp misses the 31st after midnight |
+| 6 | E | e-commerce | Orders by value band, empty bands included | bucketing: £25 bands from floor() or width_bucket, a value on an edge goes up, an open top band "200+", empty bands shown with 0 (generate_series) |
+| 7 | M | healthcare | Double-booked clinicians | overlapping pairs by self-join (a.start < b.end AND b.start < a.end). Each pair once; back-to-back isn't an overlap; cancelled appointments left out |
+| 8 | M | e-commerce | Order totals at the price in force | as-of join on a price history. `valid_to` NULL means still current; the end is exclusive; an order placed at the exact moment of a change takes the new price |
+| 9 | M | hr | Review scores, from wide to long | unpivot four quarter columns (CROSS JOIN LATERAL (VALUES …)); quarters not reviewed (NULL) left out; each employee's best quarter, ties to the earliest |
+| 10 | H | finance | A loan's repayment schedule | recursive calculation: interest rounded to the penny each month; the last payment is smaller and clears the balance exactly; the recursion stops at zero, never a negative balance |
+| 11 | H | logistics | First-in, first-out cost of each dispatch | FIFO: running totals turn stock lots and dispatches into unit ranges, matched where they overlap (LEAST of ends − GREATEST of starts); a dispatch drawing on three lots; per item |
+| 12 | H | marketing | Linear attribution across touches | each conversion's credit split evenly over the customer's touches in the 30 days before it; touches after it don't count; one touch can serve two conversions; credits per channel add up to the conversions |
+| 13 | H | gaming | Accounts linked through shared devices | connected components by recursive CTE. Links run both ways and form cycles (UNION, not UNION ALL, or it never ends); each group named by its smallest account id; accounts on no shared device left out |
+| 14 | H | streaming | Monthly recurring revenue movements | MRR bridge (cohorts): new, expansion, contraction, churned and reactivated per month; a subscriber back after a gap is reactivated, not new; churn lands in the month after the last payment; month gaps across a year end |
+
+After it: anti-joins 5, funnels 5, cohorts 5, pivoting 5, filtering 6, percentiles 6, recursive
+7. JSON stays at 4 (no JSON problem this time). Not in this batch: distinct users over a
+rolling 7 days (a candidate for 10i), DML problems (Yaksh said no). Study plans placed after
+approval, blurb counts updated.
