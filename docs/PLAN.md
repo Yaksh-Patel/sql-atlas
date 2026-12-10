@@ -580,7 +580,7 @@ scratch folder, reviewed and merged here.
 - **Done when:** the list is approved, the batch is live, CI green.
 
 
-### Chunk 10h: Content batch (~14 problems) · Needs Yaksh (approve the list)
+### Chunk 10h: Content batch (~14 problems) · **List approved 2026-12-10**
 Same method as 10g. Every checklist row is covered, so the list adds new techniques (weighted
 ratios, as-of joins, unpivot, overlapping pairs, bucketing, PERCENT_RANK / CUME_DIST, FIFO,
 recursive calculation, connected components, linear attribution, MRR bridge), lifts the thinnest

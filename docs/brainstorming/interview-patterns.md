@@ -176,7 +176,7 @@ Study plans (placed as planned, blurb counts updated; #4 and #6 in the Hard set'
 #5, #7, #10, #11 in *SQL basics*; #12 in *Window functions, start to finish*; #1, #2, #13 in
 *Dates and time*; #3, #8 in *Interview warm-up*; #2, #4, #6, #13 in *The Hard set*.
 
-## Batch 10h (14 problems, 0094–0107; proposed 2026-12-10, waiting on Yaksh)
+## Batch 10h (14 problems, 0094–0107; proposed and approved 2026-12-10)
 
 Every checklist row is covered, so this batch adds **new techniques** (they become new rows once
 built): weighted ratios, as-of joins on a price history, unpivoting, finding overlapping pairs,
@@ -208,3 +208,5 @@ After it: anti-joins 5, funnels 5, cohorts 5, pivoting 5, filtering 6, percentil
 7. JSON stays at 4 (no JSON problem this time). Not in this batch: distinct users over a
 rolling 7 days (a candidate for 10i), DML problems (Yaksh said no). Study plans placed after
 approval, blurb counts updated.
+
+**Approved by Yaksh 2026-12-10** as proposed, no changes.

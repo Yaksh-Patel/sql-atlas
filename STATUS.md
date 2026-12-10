@@ -15,7 +15,8 @@ problems, new problem pages load). **Unpushed:** this STATUS commit only (push w
 
 **Current chunk: 10h, content batch** (Yaksh, 2026-12-10; PLAN → *Chunk 10h*). **List
 proposed 2026-12-10** (14 problems, 0094–0107, `docs/brainstorming/interview-patterns.md` →
-*Batch 10h*): waiting on his approval or changes, then parallel writers as in 10g. Phase 2 stays parked. 12h's first CI
+*Batch 10h*): **approved by Yaksh 2026-12-10, no changes**. Next: parallel writers as in 10g
+(one per domain, `_w10h-<name>/`), merge, study plans, checklist rows for the new techniques. Phase 2 stays parked. 12h's first CI
 run failed in *Compile problems (quality gates)* (run 48490788589; passes locally, logs need
 sign-in); the rerun passed, so it looked like a one-off. If the gates fail again, it's not:
 ask Yaksh for the log. **Pushes are batched** (Yaksh, 2026-12-10: each push runs Actions):
