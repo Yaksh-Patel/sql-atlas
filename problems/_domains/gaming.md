@@ -70,3 +70,15 @@ these tables and conventions; a problem declares only the tables and columns it 
   `<killer> eliminated <victim>[ with <weapon>][ (assist: <handle>)]`; other lines are system
   messages, chat (`<handle>: <message>`) or lines the logger cut off. Handles in the log are
   case-insensitive (written as typed in the lobby); a player eliminating themselves is a fall.
+
+## Added tables and columns (2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `tournament_entries` | one row per player who entered a ladder cup | `tournament_id int`, `player_id int`, `seed int`, `withdrawn_at timestamp`; PK (`tournament_id`, `player_id`), unique (`tournament_id`, `seed`) |
+
+- Ladder cups are small weekend knockout tournaments for arena players. Tournament ids start at
+  101 and are not in date order.
+- `seed` is fixed when entries close: 1 is the best, and seeds are unique within a cup. A player
+  who pulls out keeps their row with the time in `withdrawn_at` (NULL while still in the cup), and
+  seeds are not renumbered, so the remaining seeds can have gaps.

@@ -65,3 +65,18 @@ conventions; a problem declares only the tables and columns it needs.
 - `reports.community_id` is the community of the reported post. `resolved_at` is NULL while the
   report is open and is set when a moderator closes it (whatever the outcome); it is never before
   `reported_at`. `reports.reason`: `spam`, `abuse`, `off_topic`, `other`.
+
+## Direct messages and bans (added 2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `direct_messages` | one row per private message from one member to another | `message_id bigint PK`, `sender_id int`, `recipient_id int`, `sent_at timestamp`, `reply_to_message_id bigint` |
+
+- Message ids from 1100001. `sender_id <> recipient_id` always.
+- `reply_to_message_id` is the message a reply answers, NULL for a message that isn't a reply.
+  Only the recipient of a message can reply to it, and they can reply more than once; a reply
+  can itself be answered.
+- `users.banned_at timestamp`: when trust and safety banned the account, NULL if never banned.
+  Bans are never lifted. A ban is often backdated to when the abuse started, so a banned account
+  can have activity after its `banned_at`. A user is banned for an event at or after
+  `banned_at`.

@@ -1,0 +1,3 @@
+-- name: No days yet
+-- checks: An empty table still gives one row, with NULL.
+-- (No rows: daily_actives is empty.)

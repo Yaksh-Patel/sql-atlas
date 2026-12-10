@@ -2,33 +2,25 @@
 
 ## Start here (handoff written 2026-12-10)
 
-**v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 65 problems (20 Easy, 26 Medium,
-19 Hard). Batch 10e (`183889d`) and 12e study plans (`69b02b0`) are CI green, 2026-12-10.
-**Chunk 12f (editor extras) is committed and pushed on 2026-12-10**: check its CI run first, then
-try the gear menu on the live site. Chunks 0–12 are done; chunk 12's only open item is **Yaksh
-announcing the launch**.
+**v1 is live** at https://yaksh-patel.github.io/sql-atlas/. **Batch 10f (0066–0080) is
+committed and pushed on 2026-12-10**, taking the site to 80 problems (25 Easy, 33 Medium, 22
+Hard, 8 per domain): check its CI run first, then open a few of the new problems and /plans/ on
+the live site. 12f (`31be43b`), 12e and 10e are CI green. Chunks 0–12 are done; chunk 12's only
+open item is **Yaksh announcing the launch**. Habit for every push: check the run's result
+before calling it live (a red CI never deploys; CI lessons below).
 
-**Everything is pushed and live**: 12b custom tests (`d6f30fb`, `45656ed`), 10d (`5d25347`) and
-12d *Correct, but too slow* (`fc40cea`), all CI green and checked on the live site. The commit
-that wrote this line is docs only; glance at its CI run when you start. Habit for every push: check the run's result before calling it live (a red CI never
-deploys; CI lessons below).
+**Post-launch chunks 12b–12f and 10d–10f are all done. Current chunk: 12g, home page and
+study-plan tiles decluttered** (PLAN → *Chunk 12g*; Yaksh, 2026-12-10: the hero copy goes, one
+Study plans tile on home, plan tiles as a small Easy/Medium/Hard/Total table with a
+difficulty-coloured bar, overall % in Your progress; the home layout is my design, he gives it the
+final look). PLAN → Backlog holds the unordered extras; `docs/brainstorming/interview-patterns.md`
+holds the technique checklist for any later content batch (every row covered bar
+year-over-year). Phase 2 (13 domain, 14–15 sign-in) is **parked** for a long while (Yaksh,
+2026-12-09), so don't propose it. Problem reviews (12c for the launch set, batches 10d–10f) stay
+in the backlog: Yaksh, 2026-12-09, "I am solving each problem at my pace and reviewing them
+alongside"; apply his lists whenever he brings them.
 
-**Chunks 10e, 12e and 12f are done** (2026-12-10; see Done below). Post-launch chunks 12b–12f
-and 10e are done. **Current chunk: 10f, interview-pattern batch** (PLAN → *Chunk 10f*; Yaksh,
-2026-12-09); when 10f lands, fold its problems into the study plans (CONTENT §5). 10f was his "scrape
-LeetCode" ask, reshaped to fit the originality rules (a technique checklist plus original
-problems, no scraping or copying); the plan says why. Phase 2 (13 domain, 14–15 sign-in) is
-**parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for the launch set,
-and batch 10d) stay in the backlog: Yaksh, 2026-12-09, "I am solving each problem at my pace and
-reviewing them alongside"; apply his lists whenever he brings them. Unordered extras stay in
-PLAN → Backlog.
-
-**10f in progress (2026-12-10):** 12f CI green. Steps 1–2 done: the technique checklist is in
-`docs/brainstorming/interview-patterns.md` (coverage checked against the reference solutions),
-ending with a proposed 15-problem list (0066–0080). **Waiting on Yaksh to approve the list**;
-then parallel writers, one per domain, as in 10e.
-
-**Waiting on Yaksh (backlog, at his pace):** a try of the editor settings (12f: defaults and
+**Waiting on Yaksh (backlog, at his pace):** his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
 the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
@@ -43,6 +35,35 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
+- **Chunk 10f, interview-pattern batch** (15 problems, 0066–0080; list approved by Yaksh
+  2026-12-10). Step 1–2: the technique checklist (`docs/brainstorming/interview-patterns.md`),
+  coverage checked against the reference solutions (no reference used `LEAD`, `STRING_AGG`,
+  `FIRST_VALUE`/`LAST_VALUE`, `ROLLUP`, `GREATEST`/`LEAST` or `SUM() OVER ()`). Step 3: one
+  problem per missing or partial technique, plus a second consecutive-runs problem. Six
+  parallel writers (domains paired so no two touched one house-style file), each in
+  `_w10f-<name>/`, reviewed and merged here. 0066 cast list (E, STRING_AGG) · 0067 card spend
+  share (E, SUM() OVER ()) · 0068 parcels on the first van (E, running total to a cap) · 0069
+  runner-up daily actives (E, second-highest distinct, NULL row) · 0070 every clinic × visit
+  type (E, CROSS JOIN grid) · 0071 missing cheque ranges (M, LEAD) · 0072 headcount with
+  subtotals (M, ROLLUP + GROUPING) · 0073 orders beside first and latest (M, LAST_VALUE frame)
+  · 0074 DM reply rate without bans (M, one table in two roles) · 0075 first-round pairings (M,
+  adjacent rows, byes) · 0076 over budget three days running (M, islands on calendar days) ·
+  0077 features that grew every month (M, strict growth, empty months 0) · 0078 median from a
+  histogram (H) · 0079 applicant records to merge (H, dedup + survivor rule) · 0080 tiered
+  volume discount (H, marginal bands). Full build 80/0 errors/0 warnings, every trap caught by
+  a hidden test, every reference/alt under ~40 ms; `npm run check` clean, unit 430, Chrome e2e
+  295 → 340 (the per-problem specs grow with the problems). In this sandbox Playwright can't write
+  trace files (EPERM in `test-results/`): run e2e with `--trace off --output <scratchpad dir>`. Study plans: basics +3 (17), windows +6, dates +2 (14), interview warm-up +4 (19, blurb
+  lists the new patterns), Hard set +3; blurb counts updated. 0072 (ROLLUP) is in no plan.
+  - House styles extended (appended sections): streaming (`cast_credits`,
+    `watch_time_histogram`), finance (`transactions.merchant_category`, `cheques`), hr
+    (`employees.level` L1–L6, `applicants`), e-commerce (trade accounts: `trade_lines`,
+    `volume_tiers`), product-analytics (`daily_actives`, `feature_uses`), logistics
+    (`loading_queue`, 150 kg first van), healthcare (`visit_types`, `appointments.clinic_id`
+    and `.visit_type`), social (`direct_messages`, `users.banned_at`), gaming
+    (`tournament_entries`), marketing (`campaigns.daily_cap`, `ad_charges`).
+  - One unexplained failure: the first `npm run build` after the merge failed in `vite build`
+    (output lost); two reruns passed clean. If CI fails in build:site, look there first.
 - **Chunk 12f, editor extras** (all four built). A **gear** in the editor toolbar
   (`EditorSettings.svelte`, MultiSelect's open/close rules) opens four switches, saved in prefs
   (`editorSettings()` in `prefs.ts` fills defaults) and passed to both editors:
@@ -359,6 +380,49 @@ in the build, since the browser stops a query at 3 s. It caught a correct-but-qu
 - 0039: quickest by hours, then legs, then depot ids as numbers; hints are generous (they name
   the `hours::numeric` cast the recursive CTE needs).
 - 0040: touching slots merge into one block; cancelled slots ignored.
+
+**Batch 10f judgment calls** (for Yaksh's review):
+- 0066: dramas 2021–2023; a title with no credits gets NULL `cast_list`; billing positions can
+  skip numbers (10 after 9 tested).
+- 0067: October 2025; refunds ignored (not netted); card = a non-NULL `merchant_category`; no
+  integer-division trap (amounts are numeric in the house style).
+- 0068: limit fixed at 150 kg in the statement; weights > 0 so `<= 150` equals "stop at the
+  first overflow"; `loaded_kg` in the output.
+- 0069: always exactly one row; NULL (not-yet-rolled-up) days left out; one test inserts no
+  rows (the empty table), a first for the site.
+- 0070: clinic × visit type, not vaccines (healthcare keeps clinical detail out); completed
+  visits only; withdrawn visit types left out; two traps give identical wrong output (both kept).
+- 0071: a repeated number is issued once, never a gap; NULL numbers ignored; accounts with no
+  gaps have no rows.
+- 0072: `department_id` is an output column (names repeat across offices); the ORDER BY is
+  described in words only (SQL would give away GROUPING()); not in any study plan.
+- 0073: `returned` doesn't count as delivered; the half-year picks the rows, first/latest look
+  at all time; extra `change_from_first` column.
+- 0074: replies are rows (`reply_to_message_id`), so the NOT IN trap has real NULLs; a message
+  at exactly `banned_at` counts as banned; bans can be backdated; days with no messages left
+  out; **first schema with an index** (on `reply_to_message_id`: the natural EXISTS answer took
+  ~250 ms on the generated test without it).
+- 0075: withdrawn players keep their row (`withdrawn_at`); neighbours pair (1v2, not 1vN), the
+  statement gives the reason; the bye takes the cup's last match number.
+- 0076: new `ad_charges` table (several per day) and `campaigns.daily_cap`; NULL cap is never
+  over; equal to the cap isn't over; overspend unrounded.
+- 0077: January is not compared (may be 0); sample is 32 rows (six months of growth needs ≥ 15
+  rows per feature).
+- 0078: an all-zero genre gets total 0 and NULL median; median unrounded (ends .0 or .5); no
+  expansion alt (2.7 M plays on the generated test); close in theme to 0025, different lesson.
+- 0079: email normalised by TRIM (spaces only) + lower; survivor = most filled fields, then
+  earliest, then lowest id; ordered by `removed_id`. Its `no-id-tie-break` trap is caught by
+  storage order (as 0051's): if that changes, the build fails loudly.
+- 0080: categories ended as joins/aggregation/nulls (the reference has no CASE), so Hard
+  case-when stays thin; empty tier table legal; discount rounded once per line.
+
+**Coverage after 10f** (80 problems, E/M/H): aggregation 12/8/8 · anti-joins 1/1/1 · case-when
+3/3/0 · cohorts 0/1/1 · ctes 1/5/7 · data-cleaning 2/2/2 · dates 3/14/5 · dedup 4/3/1 · filtering
+4/1/0 · funnels 0/1/1 · gaps-islands 0/2/3 · having 1/3/1 · joins 5/8/2 · json 1/1/1 · lag-lead
+1/6/1 · nulls 7/5/5 · percentiles 0/1/3 · pivoting 1/1/1 · ranking 2/4/5 · recursive-ctes 0/0/4 ·
+running-totals 1/2/3 · self-joins 1/4/3 · set-ops 1/2/1 · strings 4/1/1 · subqueries 2/2/0 ·
+window-functions 4/12/7. Domains 8 each. Thin for a later batch: Hard case-when, filtering and
+subqueries; Easy percentiles, funnels/cohorts, gaps-islands.
 
 **Batch 10e judgment calls** (for Yaksh's review):
 - 0054: NULL XP (not tallied yet) ranks below 0 XP, all NULLs share the last position; ordered.

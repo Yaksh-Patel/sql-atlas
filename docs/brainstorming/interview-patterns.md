@@ -7,8 +7,8 @@ was scraped, copied or paraphrased from LeetCode, DataLemur, StrataScratch or an
 domain, data, wording and title.
 
 Status: **covered** (problem ids), **partial** (touched, but not the main lesson of any problem),
-**missing**. Coverage is checked against the reference solutions of 0001–0065, not only the
-category tags (for example, no reference uses `LEAD`, `STRING_AGG`, `FIRST_VALUE`,
+**missing**. After batch 10f every row is covered except year-over-year change (partial). Coverage was first checked against the reference solutions of 0001–0065, not only the
+category tags (for example, no reference then used `LEAD`, `STRING_AGG`, `FIRST_VALUE`,
 `ROLLUP`, `GREATEST`/`LEAST` or `SUM() OVER ()`).
 
 Later batches: update the status column when a problem lands, and pick from the missing rows
@@ -20,9 +20,9 @@ first.
 |---|---|---|
 | Top N per group, ties kept | covered | 0002, 0030, 0033, 0054, 0064 |
 | RANK vs DENSE_RANK vs ROW_NUMBER | covered | 0002, 0030, 0054 |
-| Nth highest distinct value, NULL when there isn't one | **missing** | (10f) |
+| Nth highest distinct value, NULL when there isn't one | covered | 0069 |
 | First / latest row per group (ROW_NUMBER = 1, DISTINCT ON) | covered | 0022, 0029, 0057 |
-| First and last value beside every row (FIRST_VALUE / LAST_VALUE and the default-frame trap) | **missing** | (10f) |
+| First and last value beside every row (FIRST_VALUE / LAST_VALUE and the default-frame trap) | covered | 0073 |
 | Buckets with NTILE | covered | 0051 |
 | Status as of a date | covered | 0022 |
 
@@ -31,17 +31,17 @@ first.
 | Technique | Status | Problems |
 |---|---|---|
 | Previous row (LAG) | covered | 0018, 0024, 0044, 0056 |
-| Next row (LEAD) | **missing** | (10f) |
-| Pair or swap adjacent rows (1 with 2, 3 with 4, odd one out) | **missing** | (10f) |
-| Strictly growing every period (no dips, missing periods count as 0) | **missing** | (10f) |
+| Next row (LEAD) | covered | 0071, 0075 |
+| Pair or swap adjacent rows (1 with 2, 3 with 4, odd one out) | covered | 0075 |
+| Strictly growing every period (no dips, missing periods count as 0) | covered | 0077 |
 | Period-over-period change | covered (month); year-over-year partial | 0017 |
 
 ## Sequences, runs and intervals
 
 | Technique | Status | Problems |
 |---|---|---|
-| Consecutive runs, N or more in a row | covered, most-practised | 0003, 0034 |
-| Missing numbers in a sequence, reported as ranges | **missing** | (10f) |
+| Consecutive runs, N or more in a row | covered, most-practised | 0003, 0034, 0076 |
+| Missing numbers in a sequence, reported as ranges | covered | 0071 |
 | Merge overlapping intervals | covered | 0040 |
 | Peak concurrency | covered | 0038 |
 | Sessions from an event stream | covered | 0036 |
@@ -53,27 +53,27 @@ first.
 |---|---|---|
 | Running total | covered | 0017, 0037 |
 | Running total that restarts | covered | 0017 (per year) |
-| Running total up to a cap (which rows fit) | **missing** | (10f) |
+| Running total up to a cap (which rows fit) | covered | 0068 |
 | Moving average | covered | 0021 |
-| Percent of total with SUM() OVER () | **missing** (0027 does it with a CTE) | (10f) |
+| Percent of total with SUM() OVER () | covered | 0067 |
 
 ## Medians and percentiles
 
 | Technique | Status | Problems |
 |---|---|---|
 | Median with PERCENTILE_CONT / DISC | covered | 0025, 0036, 0047 |
-| Median from a frequency table, without expanding the rows | **missing** | (10f) |
+| Median from a frequency table, without expanding the rows | covered | 0078 |
 
 ## Joins
 
 | Technique | Status | Problems |
 |---|---|---|
 | Self-join, employee and manager | covered | 0005, 0028 |
-| Same table joined twice in two roles, a filter on each | partial (0005, no filter on both sides) | (10f) |
+| Same table joined twice in two roles, a filter on each | covered | 0074 |
 | Pairs that appear in both directions / unordered pairs | covered | 0031, 0035 |
 | No match (anti-join) | covered | 0006, 0033, 0050 |
 | No match on either side (FULL OUTER, EXCEPT ALL) | covered | 0045, 0063 |
-| Every combination, zeros included (CROSS JOIN, then LEFT JOIN) | partial (one-dimension spines only) | (10f) |
+| Every combination, zeros included (CROSS JOIN, then LEFT JOIN) | covered | 0070 |
 | Did all of X (relational division) | covered | 0043 |
 | In A and B but not C | covered | 0011, 0060 |
 
@@ -82,10 +82,10 @@ first.
 | Technique | Status | Problems |
 |---|---|---|
 | Pivot with conditional aggregation | covered | 0007, 0026, 0052 |
-| Subtotals and a grand total (ROLLUP / GROUPING SETS, GROUPING()) | **missing** | (10f) |
-| Values gathered into one ordered string (STRING_AGG) | **missing** | (10f) |
+| Subtotals and a grand total (ROLLUP / GROUPING SETS, GROUPING()) | covered | 0072 |
+| Values gathered into one ordered string (STRING_AGG) | covered | 0066 |
 | Compare with the group average | covered | 0015, 0023 |
-| Banded / tiered calculation (GREATEST / LEAST, CASE) | **missing** | (10f) |
+| Banded / tiered calculation (GREATEST / LEAST, CASE) | covered | 0080 |
 
 ## Duplicates and cleaning
 
@@ -93,7 +93,7 @@ first.
 |---|---|---|
 | Find duplicates | covered | 0013, 0048 |
 | Keep one row per duplicate group | covered | 0022, 0057 |
-| Rows to remove, and the row each one merges into | **missing** | (10f) |
+| Rows to remove, and the row each one merges into | covered | 0079 |
 | Text parsing with regex | covered | 0046, 0048, 0057, 0061 |
 | JSON | covered | 0041, 0042, 0064 |
 
@@ -110,7 +110,7 @@ first.
 | Bought together | covered | 0035 |
 | Last-touch attribution | covered | 0029 |
 
-## Batch 10f proposal (15 problems, 0066–0080)
+## Batch 10f (15 problems, 0066–0080; approved and built 2026-12-10)
 
 One per missing row, one per partial row, and a second different-scenario problem for the
 most-practised pattern (consecutive runs). Each domain gets one or two, so every domain ends

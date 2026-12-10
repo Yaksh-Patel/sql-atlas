@@ -7,7 +7,7 @@ plans:
   - slug: sql-basics
     title: SQL basics
     blurb: >-
-      Fourteen Easy problems, one idea at a time: filter and sort, group and count, join tables,
+      Seventeen Easy problems, one idea at a time: filter and sort, group and count, join tables,
       then clean and combine. Start here if you're new to SQL or coming back to it.
     sections:
       - title: Filter and sort
@@ -15,18 +15,21 @@ plans:
           - longest-documentaries
           - late-deliveries
           - above-average-spend-campaigns
+          - runner-up-daily-active-count
       - title: Group and count
         problems:
           - delivered-revenue-by-payment-method
           - department-headcount-and-pay
           - no-show-rate-by-provider
           - daily-active-users-by-platform
+          - cast-list-in-billing-order
       - title: Join tables
         problems:
           - unique-viewers-per-title
           - valid-clicks-per-campaign
           - employees-and-their-managers
           - accounts-quiet-in-march
+          - every-clinic-every-visit-type
       - title: Clean and combine
         problems:
           - unique-patients-per-clinic
@@ -50,13 +53,18 @@ plans:
           - time-since-previous-scan
           - second-order-within-30-days
           - back-after-two-weeks
+          - missing-cheque-number-ranges
+          - first-round-pairings-by-seed
       - title: Running totals
         problems:
+          - parcels-that-fit-on-the-first-van
           - monthly-revenue-year-to-date
           - seven-day-average-of-debits
       - title: Window aggregates
         problems:
+          - card-spend-share-by-category
           - paid-above-department-average
+          - orders-beside-first-and-latest
           - card-spend-quartile-movers
           - loan-status-at-year-end
           - last-click-attribution
@@ -64,12 +72,13 @@ plans:
         problems:
           - longest-activity-streak
           - longest-winning-streak
+          - over-budget-three-days-running
           - overdraft-spells
 
   - slug: dates-and-time
     title: Dates and time
     blurb: >-
-      Twelve problems on the part of SQL that trips everyone up: day boundaries, half-open
+      Fourteen problems on the part of SQL that trips everyone up: day boundaries, half-open
       ranges, calendar gaps, weekly cohorts and moments in time, from Easy to Hard.
     sections:
       - problems:
@@ -81,6 +90,8 @@ plans:
           - monthly-revenue-year-to-date
           - seven-day-average-of-debits
           - drivers-with-a-perfect-month
+          - dm-reply-rate-without-bans
+          - features-that-grew-every-month
           - weekly-cohort-retention
           - ward-occupancy-at-shift-change
           - provider-busy-blocks
@@ -89,21 +100,26 @@ plans:
   - slug: interview-warm-up
     title: Interview warm-up
     blurb: >-
-      Fifteen problems, one per classic interview pattern: self-joins, anti-joins, top N per group,
-      ties, relational division, funnels, retention, streaks and recursion. Mostly Medium.
+      Nineteen problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
+      value, top N per group, ties, deduplication, relational division, growth every month,
+      funnels, retention, streaks and recursion. Mostly Medium.
     sections:
       - problems:
           - employees-and-their-managers
           - accounts-quiet-in-march
           - win-back-offer-eligibility
+          - runner-up-daily-active-count
           - paid-above-department-average
+          - dm-reply-rate-without-bans
           - top-two-products-per-category
           - season-leaderboard
           - mutual-follows
           - unique-newsletter-subscribers
+          - applicant-records-to-merge
           - every-map-in-rotation
           - pc-and-console-not-mobile
           - second-order-within-30-days
+          - features-that-grew-every-month
           - note-sharing-funnel
           - weekly-cohort-retention
           - longest-activity-streak
@@ -131,6 +147,7 @@ plans:
         problems:
           - daily-session-stats
           - median-time-between-funnel-steps
+          - median-from-watch-time-histogram
           - revenue-retention-by-cohort
       - title: Joins and overlaps
         problems:
@@ -138,9 +155,11 @@ plans:
           - products-bought-together
           - accounts-over-screen-limit
           - ward-occupancy-at-shift-change
+          - tiered-volume-discount
       - title: Messy data
         problems:
           - kill-feed-from-match-log
           - healthy-moderation-record
           - reconcile-lab-result-exports
           - top-reaction-per-community
+          - applicant-records-to-merge

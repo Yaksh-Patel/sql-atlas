@@ -56,3 +56,20 @@ conventions; a problem declares only the tables and columns it needs.
   `viewer_id`.
 - A refund is a `payments` row with a negative `amount_pence`, a few days after the charge it
   reverses. `amount_pence` is never 0.
+
+## Cast and play histograms (added 2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `cast_credits` | one row per performer credited on a title | `title_id int`, `performer text`, `billing_position int`; PK `(title_id, billing_position)`, unique `(title_id, performer)` |
+| `watch_time_histogram` | one row per genre per whole minute watched | `genre text`, `minutes_watched int`, `plays int`; PK `(genre, minutes_watched)` |
+
+- `billing_position` is the performer's place in the credits: 1 is top-billed, smaller comes
+  first. Positions are unique within a title but can skip numbers (1, 2, 5), and credits are
+  loaded in no particular order. A performer is credited at most once per title, and the same
+  performer can appear on many titles. A title can have no credits loaded yet.
+- `watch_time_histogram` is a nightly roll-up of `plays`: `plays` counts the plays in that genre
+  whose watch time, rounded down to a whole minute, is `minutes_watched` (0 to about 240). A
+  bucket is created the first time a play of that length is seen and never deleted; removing
+  plays later (test accounts, fraud) can leave it at `0`, so `plays >= 0`. Counts are large (one
+  bucket can hold tens of thousands).

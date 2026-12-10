@@ -86,3 +86,20 @@ intensive rehabilitation.
   they cross midnight) and are recorded to the minute.
 - A reporting window is given as a one-row `report_period (first_day date, last_day date)`,
   both days included.
+
+## Visit types (added 2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `visit_types` | one row per kind of visit Willowbank books | `visit_type text PK`, `label text`, `is_active boolean` |
+
+- `appointments.clinic_id int`: the clinic the appointment is at. `appointments.visit_type text`:
+  the kind of visit, a `visit_types.visit_type` (never NULL).
+- `visit_type` codes are lower-case snake case: `gp_checkup`, `physio_session`,
+  `dental_checkup`, `dental_hygiene`, `nutrition_consult`, `child_review`, and the withdrawn
+  `posture_class` and `sports_massage`. `label` is the plain name shown to patients
+  (`GP check-up`).
+- `is_active` is false for a kind that is no longer offered; its old appointments stay in the
+  data.
+- Clinic names are short place names (`Harbourside`, `Eastgate`, `Millbrook`), in invented
+  towns (`Kestwick`, `Brantley`, `Hollins Cross`).

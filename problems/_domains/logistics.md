@@ -14,6 +14,7 @@ tables and columns it needs.
 | `shipments` | one row per consignment | `shipment_id int PK`, `origin_depot_id int`, `service text`, `promised_date date`, `picked_up_at timestamp`, `delivered_at timestamp`, `parcels jsonb` (optional), `driver_id int` (optional) |
 | `parcel_scans` | one row per scan of one parcel at one depot or hub | `scan_id int PK`, `parcel_id int`, `location_id int`, `scanned_at timestamp` |
 | `trunk_links` | one row per scheduled one-way trunk (depot-to-depot lorry) link | `from_depot_id int`, `to_depot_id int`, `hours numeric(4,1)`; PK (`from_depot_id`, `to_depot_id`) |
+| `loading_queue` | one row per parcel waiting at a depot's loading bay on one morning | `parcel_id int PK`, `depot_id int`, `queued_at timestamp`, `weight_kg numeric(5,2)` |
 
 ## Conventions
 
@@ -41,3 +42,8 @@ tables and columns it needs.
 - `parcel_scans`: parcel ids from 700000; `location_id` is a depot (1 to 8) or a sorting hub (9 to
   12), so hubs do appear here. Scanners upload in batches and `scan_id` is given out on upload, so
   **`scan_id` is not in time order**. Two scans of one parcel can share a `scanned_at`.
+- `loading_queue` (only in problems that need it): parcel ids from 700000, as in `parcel_scans`;
+  `weight_kg` is always more than 0 (0.10 to 30.00 kg, at most two decimals). Parcels join the queue
+  in batches off the sorting belt, so several can share a `queued_at`; loading order is
+  `queued_at`, then `parcel_id`. Parcel ids are labels and say nothing about queue order. The
+  first van out of each depot each morning is a small electric city van with a 150 kg load limit.

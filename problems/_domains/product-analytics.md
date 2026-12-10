@@ -10,6 +10,8 @@ stream plus a users table. A problem declares only the tables and columns it nee
 | `users` | one row per account | `user_id int PK`, `signed_up_at timestamp`, `country text`, `plan text` |
 | `events` | one row per tracked event | `event_id bigint PK`, `user_id int`, `event_type text`, `platform text`, `occurred_at timestamp`, `properties jsonb` (optional) |
 | `sessions` | one row per app session | `session_id bigint PK`, `user_id int`, `started_at timestamp`, `ended_at timestamp` |
+| `daily_actives` | one row per UTC date (a nightly rollup) | `stat_date date PK`, `active_users int` |
+| `feature_uses` | one row per use of a feature by a user | `use_id bigint PK`, `user_id int`, `feature text`, `used_at timestamp` |
 
 ## Conventions
 
@@ -27,3 +29,12 @@ stream plus a users table. A problem declares only the tables and columns it nee
   a number sent as a string; each problem says how to treat them. `search` events carry `source`
   (`toolbar`, `command_bar`, `quick_open`), `latencyMs` and `resultCount`; `app_open` carries
   `coldStart` and `latencyMs`.
+- `daily_actives` (rollup, only in problems that need it): `active_users` is the number of distinct
+  users active that UTC date, in the low thousands (about 2,000 to 8,000). The rollup for a date
+  runs after the date ends, so today's row, or a date whose rollup failed, has `active_users` NULL
+  (not 0).
+- `feature_uses.feature` (lower snake case): `templates`, `backlinks`, `voice_memo`, `web_clipper`,
+  `handwriting`, `ai_summary`, `kanban_view`, `offline_sync`, `tables`, `ocr_search`, `daily_note`,
+  `quick_capture`, `graph_view`, `reminders`, `pdf_annotate`, `link_preview`, `focus_mode`,
+  `shared_spaces`, `version_history`, `calendar_sync`. There is no features table; a feature
+  "exists" in a problem through its uses. One user can use a feature many times a day.

@@ -36,3 +36,13 @@ and columns it needs.
 |---|---|
 | `products.kind text` | `item` (sold on its own) or `bundle` (a gift bundle made of other products). An item's `list_price` may be NULL when it hasn't been priced yet; a bundle's `list_price` is the bundle's own selling price. |
 | `bundle_components` | one row per component of a bundle: `bundle_id int`, `component_id int`, `quantity int` (1 or more), primary key `(bundle_id, component_id)`. A component may itself be a bundle; bundles never contain themselves, directly or indirectly. |
+
+## Trade accounts (added 2026-12-10)
+
+Cafés, gift shops and boutiques buy through a trade account, in larger quantities, with a
+volume discount per order line.
+
+| Table / column | Meaning |
+|---|---|
+| `trade_lines` | one row per line on a trade order: `line_id int PK` (from 5000), `order_id int`, `product_id int`, `quantity int` (1 or more, up to a few hundred), `unit_price numeric(10,2)` (list price of one unit). Line totals can run to a few thousand, above the 900.00 cap on retail order amounts. |
+| `volume_tiers` | the volume discount bands: `tier_id int PK`, `from_unit int`, `to_unit int` (NULL for an open top tier), `discount_pct int` (whole percent). A tier covers the units numbered `from_unit` to `to_unit` on a line, both included. Tiers never overlap and may leave gaps; the table may be empty. |

@@ -43,3 +43,21 @@ needs.
   named in a statement ("in March 2025") covers whole UTC calendar days, the whole of its last
   day included.
 - Names are invented and varied; no real people or brands.
+
+## Card categories and cheques (added 2026-12-10)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `transactions` (extra column) | | `merchant_category text` |
+| `cheques` | one row per cheque presented for payment | `cheque_id bigint PK`, `account_id int`, `cheque_number int`, `amount numeric(12,2)`, `presented_at timestamp` |
+
+- `transactions.merchant_category` is set on card payments made at a merchant, purchases
+  (`debit`) and refunds (`credit`) alike, on any account type; lower snake case: `groceries`,
+  `dining`, `travel`, `fuel`, `entertainment`, `online_retail`, `health`. It is NULL on everything
+  else (transfers, direct debits, salaries, card repayments). A card refund is a `credit` with a
+  merchant category.
+- Cheque ids from 820001 (not in time order). `cheque_number` is the serial printed on the cheque,
+  six digits; numbers are per account, so two accounts' chequebooks can use the same numbers.
+  The same cheque is sometimes recorded twice (a clearing file loaded twice, or a re-presented
+  cheque), so `(account_id, cheque_number)` is not unique. `cheque_number` is NULL when the
+  scanner couldn't read it.

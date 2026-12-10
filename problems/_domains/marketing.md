@@ -70,3 +70,19 @@ the tables and columns it needs.
 - `suppression_list.reason` is one of `complaint`, `bounced`, `legal_request`. Its
   `customer_id` is NULL when the address couldn't be matched to a customer, so a NOT IN over it
   needs care. Suppression ids start from 1.
+
+## Added 2026-12-10
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `campaigns` (extra column) | | `daily_cap numeric(10,2)`: the most the team means to spend in one calendar day; NULL when no daily cap is set |
+| `ad_charges` | one row per charge the ad platform bills | `charge_id bigint PK`, `campaign_id int`, `charged_at timestamp`, `amount numeric(10,2)` |
+
+- `daily_cap` is separate from the campaign's total `budget` and is not enforced by the ad
+  platform, so a day's spend can go over it. Caps range from 40.00 to 400.00.
+- The platform bills a campaign several times a day (one to five charges is typical); a day's
+  spend is the sum of its charges on that UTC calendar date (`charged_at::date`). Charge ids start
+  from 700001 and are not in time order. `amount` is positive, never NULL. A campaign can have
+  days with no charges at all.
+- `daily_spend` (one row per campaign per day) is the already-summed view of the same money; a
+  problem uses one or the other, never both.

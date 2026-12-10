@@ -9,11 +9,12 @@ these tables and conventions; a problem declares only the tables and columns it 
 | Table | Grain | Key columns |
 |---|---|---|
 | `departments` | one row per department | `department_id int PK`, `name text`, `office text` |
-| `employees` | one row per person ever employed (leavers stay in the table) | `employee_id int PK`, `full_name text`, `department_id int`, `manager_id int`, `job_title text`, `salary numeric(10,2)`, `hired_on date`, `left_on date` |
+| `employees` | one row per person ever employed (leavers stay in the table) | `employee_id int PK`, `full_name text`, `department_id int`, `manager_id int`, `job_title text`, `level text`, `salary numeric(10,2)`, `hired_on date`, `left_on date` |
 | `salary_changes` | one row per pay change | `change_id int PK`, `employee_id int`, `effective_on date`, `old_salary numeric(10,2)`, `new_salary numeric(10,2)` |
 | `salary_history` | one row per salary a person has been on, starting salary first; unique on (`employee_id`, `effective_on`) | `record_id int PK`, `employee_id int`, `effective_on date`, `salary int` |
 | `absences` | one row per period of leave | `absence_id int PK`, `employee_id int`, `kind text`, `starts_on date`, `ends_on date` |
 | `public_holidays` | one row per closure date per region list; primary key (`holiday_on`, `region`) | `holiday_on date`, `region text`, `name text` |
+| `applicants` | one row per applicant record on the careers site (recruiting; one person can have several) | `applicant_id int PK`, `full_name text`, `email text`, `phone text`, `cv_url text`, `portfolio_url text`, `created_at timestamp` |
 
 ## Conventions
 
@@ -48,3 +49,13 @@ these tables and conventions; a problem declares only the tables and columns it 
   records were loaded, not `effective_on`: some history was back-filled later.
 - Dates are `date` (no time of day), between 2015 and 2025.
 - Names are invented and varied; two people can share a name, so join on ids, never on names.
+- `employees.level` is the career level, `L1` (graduate) to `L6` (director), never NULL. The
+  text sorts in level order (single digit), so `ORDER BY level` is `L1` first.
+- `applicants` are people who applied, not staff; they don't link to `employees`. Ids from
+  1001. `email` can be NULL, empty or only spaces, and is typed as people typed it (stray
+  leading/trailing spaces, mixed case); emails use reserved `.example` domains
+  (`postbox.example`, `inbox.example`, `mail.example`, `fastmail.example`). `phone`, `cv_url`
+  and `portfolio_url` are optional and can be NULL, `''` or only spaces. URLs live under
+  `https://files.example/cv/…` and `https://portfolio.example/…`; phones are UK-style
+  `07700 9xxxxx`. `created_at` is a plain `timestamp` in 2025; records imported in one batch
+  share a `created_at`.

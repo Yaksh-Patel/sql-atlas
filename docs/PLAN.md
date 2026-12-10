@@ -393,7 +393,9 @@ skipped while the engine is busy), so it was built rather than parked (ARCHITECT
   write down why and leave it in the backlog.
 - **Done when:** the toggles are live, saved across reloads, with e2e + axe green.
 
-### Chunk 10f: Interview-pattern batch (~12–15 problems) · Needs Yaksh (review, at his pace)
+### Chunk 10f: Interview-pattern batch (~12–15 problems) · Needs Yaksh (review, at his pace) · **Built 2026-12-10**
+Built: 15 problems, 0066–0080 (list approved by Yaksh 2026-12-10). Judgment calls in STATUS
+under *Batch 10f*; the checklist is in `docs/brainstorming/interview-patterns.md`.
 Yaksh, 2026-12-09: "scrape LeetCode problems and if similar ones are not added then add those
 too, even where the topics are covered, for more practice." **Changed to fit the rules:** no
 scraping, and nothing copied or paraphrased from LeetCode or any other site (CLAUDE.md
@@ -412,6 +414,67 @@ public). Instead:
    the most-practised patterns even where one exists (Yaksh wants more practice, not only new
    topics). Own scenarios, domains, data, wording and titles, as every batch.
 - **Done when:** the checklist is in the repo and the batch is live.
+
+### Chunk 12g: Home page and study-plan tiles, decluttered · Needs Yaksh (final look)
+Yaksh, 2026-12-10: the study-plan tiles and the whole home page look cluttered; cut the write-ups
+(the hero's "Write SQL. Find out if it's actually right." headline and its lede), replace the
+home's plan band with one big Study plans tile, redesign the plan tiles as a small table with a
+difficulty-coloured bar, and show the overall solved percentage. The home layout below is my
+design (he asked for one that is more visual and less wordy); he gives it the final look.
+
+**Plan tile** (`PlanCard.svelte`, one variant only; the `compact` variant goes):
+```
+┌──────────────────────────────┐
+│ Window functions           → │   plan title, large; no blurb on the tile
+│                              │
+│ Easy                   3 / 4 │   one row per difficulty the plan has
+│ Medium                5 / 14 │   (a level with 0 problems has no row, so
+│ Hard                   1 / 4 │    SQL basics shows Easy + Total only)
+│ ──────────────────────────── │
+│ Total                 9 / 22 │   solved / total, numbers right-aligned
+│ ▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ │   one bar, left to right, segments coloured
+└──────────────────────────────┘     --easy / --medium / --hard
+```
+- The bar is the problems page's segmented bar (`.bar` / `.seg--easy|medium|hard` in
+  `src/routes/problems/+page.svelte`): each segment's width is that difficulty's solved count
+  over the plan's total, so the coloured part is the plan's progress and its colours say which
+  levels it came from. Lift it into a shared component (`DifficultyBar.svelte`) and use it in
+  both places, so the two never drift.
+- Row labels in the difficulty text colours already used for the pills; numbers in tabular
+  figures. The blurb moves to the plan's own page only (it stays there).
+
+**`/plans/`**: kicker and lede removed; the `h1` and the grid of tiles (2 or 3 per row at
+desktop widths). Plan pages (`/plans/<slug>/`) unchanged apart from using the shared bar.
+
+**Home** (top to bottom; desktop ≥ 1024 px only, as everywhere):
+1. **No hero copy.** The kicker, headline, lede and demo figure go. A one-line `h1`
+   ("Practise PostgreSQL in your browser", small, left) with **Browse problems** on the right is
+   all that stays on top; the page's meta description keeps the longer pitch for search. "How
+   grading works" lives in About (already linked from the header/footer).
+2. **One row of three equal tiles**, the page's centre of gravity:
+   - **Continue / Start**: as today (number, title, difficulty pill, one button), with its
+     helper line shortened ("No sign-up, progress stays in this browser" moves to About).
+   - **Your progress**: the existing `Ring` with the **overall percentage** in its centre
+     (whole percent, rounded down so 99.6 % doesn't read 100 % before the last problem), and
+     `34 / 80 solved` beside it; the Easy / Medium / Hard bars stay as counts only (no
+     per-level percentages). The tile still links to `/progress/`.
+   - **Study plans**: one big tile linking to `/plans/`: the title, "5 plans", and a stack of
+     five thin bars (one per plan, the same segmented colours) as a visual hint of progress,
+     no plan names or blurbs. Replaces the current band of compact plan cards and its "All
+     study plans →" link.
+3. **Practise by topic**: kept (it is the fastest way into the list), as compact chips: label,
+   `n/total`, thin bar.
+4. **Featured problems: removed.** Continue/Start already picks the next problem, and the list
+   is one click away; the section repeated both.
+
+Rules: no new storage keys; everything reads progress after mount, as now; no copy longer than
+one line anywhere on home. Update the tests that pin the old layout: `pages.spec.ts` (*home:
+start, continue, featured and topics*), `plans.spec.ts` (home band → home tile, card counts),
+`a11y.spec.ts` (home scans, focus order), and `[data-home-solved]` / `[data-plan-solved]` hooks
+(keep the hooks, move them). Screenshots of home, `/plans/` and a plan page in both themes,
+checked by eye, empty and with progress.
+- **Done when:** the new home and plan tiles are live, e2e + axe green in both themes, and Yaksh
+  has had his look.
 
 ---
 
