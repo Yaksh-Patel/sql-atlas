@@ -50,7 +50,9 @@ thin spots. Step list in PLAN 10d.
     tiles: Continue/Start (kicker "Start with" / "Up next", helper "6 hidden tests" / "Last
     tried 3 h ago"), Your progress (Ring with the overall % in the centre, rounded down,
     `[data-home-pct]`; `30 / 80 solved`, "n attempted", level bars as counts), Study plans
-    (`[data-home-plans]`: "5 plans" + one thin bar per plan, `[data-plan-bar][data-solved]`);
+    (`[data-home-plans]`; **revised same day at Yaksh's ask**: the stacked bars didn't read, so
+    "Study plans" is now the tile's title in the Continue title's face and size, "5 plans" small
+    under it, then each plan's name with `solved/total`, `[data-plan-row][data-solved]`);
     Practise by topic as compact chips. Hero copy, demo figure, plan band and Featured are gone
     (`featured()` removed from `stats.ts`). About already said no sign-up / progress stays in
     this browser, so nothing moved there. `Ring` gained an optional centre snippet and
@@ -59,8 +61,7 @@ thin spots. Step list in PLAN 10d.
     (ring rounds down: 79/80 reads 98%; home focus order Browse → Start → progress → plans →
     first topic). `npm run check` clean. An `aria-label` I tried on plan tiles failed axe
     (`label-content-name-mismatch`), so the tile's link name is its full text.
-  - For Yaksh to judge: the gap between "5 plans" and its bars on the home tile (bars sit at the
-    bottom, level with the progress tile's bars); the empty space above one-level plan tiles;
+  - For Yaksh to judge: the empty space above one-level plan tiles;
     the kickers and helper lines on the Continue tile.
 - **Chunk 10f, interview-pattern batch** (15 problems, 0066–0080; list approved by Yaksh
   2026-12-10). Step 1–2: the technique checklist (`docs/brainstorming/interview-patterns.md`),

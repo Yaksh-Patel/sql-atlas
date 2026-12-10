@@ -7,7 +7,6 @@
 	import { byCategory, byDifficulty, nextUp, overall, timeAgo } from '#lib/stats.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import Ring from '#lib/components/Ring.svelte';
-	import DifficultyBar from '#lib/components/DifficultyBar.svelte';
 	import { planSteps, planTally } from '#lib/plans.js';
 	import type { PageProps } from './$types';
 
@@ -33,7 +32,6 @@
 	const started = $derived(mounted && total.solved + total.attempted > 0);
 	// Rounded down, so the ring never reads 100 % with a problem still open.
 	const overallPct = $derived(total.total ? Math.floor((solved / total.total) * 100) : 0);
-	const zeros = { easy: 0, medium: 0, hard: 0 };
 
 	const num = (id: number) => String(id).padStart(4, '0');
 	const problemHref = (slug: string) => `${resolve('/problems/[slug]', { slug })}/`;
@@ -115,17 +113,18 @@
 
 	<a class="tile card plans" data-home-plans href={`${resolve('/plans')}/`}>
 		<span class="tile-top">
-			<span class="kicker">Study plans</span>
+			<span class="plans-title">Study plans</span>
 			<span class="go" aria-hidden="true">→</span>
 		</span>
-		<span class="plan-count">{plans.length} {plans.length === 1 ? 'plan' : 'plans'}</span>
-		<div class="plan-bars">
+		<span class="meta plan-count">{plans.length} {plans.length === 1 ? 'plan' : 'plans'}</span>
+		<span class="plan-rows">
 			{#each plans as c (c.plan.slug)}
-				<span data-plan-bar={c.plan.slug} data-solved="{mounted ? c.tally.solved : 0}/{c.tally.total}"
-					><DifficultyBar size="sm" solved={mounted ? c.tally.solvedBy : zeros} total={c.tally.total} /></span
-				>
+				<span class="plan-row" data-plan-row={c.plan.slug} data-solved="{mounted ? c.tally.solved : 0}/{c.tally.total}">
+					<span class="plan-name">{c.plan.title}</span>
+					<span class="n">{mounted ? c.tally.solved : 0}/{c.tally.total}</span>
+				</span>
 			{/each}
-		</div>
+		</span>
 	</a>
 </section>
 
@@ -333,20 +332,38 @@
 		text-align: right;
 	}
 
-	/* Study plans: one thin bar per plan, a glance at progress rather than a list */
-	.plan-count {
+	/* Study plans: the title in the same face and size as the Continue tile's problem title, then
+	   each plan's name with solved / total, laid out like the progress tile's level rows. */
+	.plans-title {
 		font-family: var(--font-display);
-		font-size: 2.1rem;
+		font-size: 1.35rem;
 		font-weight: 600;
-		line-height: 1;
+		line-height: 1.25;
+		color: var(--text);
 	}
-	.plan-bars {
+	.plans .tile-top {
+		align-items: baseline;
+	}
+	.plan-count {
+		margin-top: 2px;
+	}
+	.plan-rows {
 		display: grid;
-		gap: 10px;
+		gap: 7px;
 		margin-top: auto;
 	}
-	.plan-bars > span {
-		display: block;
+	.plan-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+		font-size: 0.86rem;
+		color: var(--text);
+	}
+	.plan-name {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 
 	/* ---- Practise by topic: compact chips ---- */

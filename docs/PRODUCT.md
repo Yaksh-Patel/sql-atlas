@@ -40,8 +40,9 @@ the longer pitch. Then one row of three equal tiles:
 - **Your progress** (links to `/progress`): a ring with the overall solved percentage in its
   centre, rounded **down** (99.6 % reads 99 %, never 100 % with a problem open), `34 / 80 solved`
   beside it (plus "n attempted"), and one bar per difficulty with counts only.
-- **Study plans** (links to `/plans`): "5 plans" and one thin bar per plan in index order, the
-  shared segmented `DifficultyBar` (Easy → Medium → Hard). No plan names or blurbs.
+- **Study plans** (links to `/plans`): "Study plans" as the tile's title (display face, the
+  Continue tile's title size), "5 plans" under it, then one row per plan in index order: its
+  name and `solved/total`. No bars (Yaksh, 2026-12-10: the stacked bars didn't read) and no blurbs.
 
 Below, **Practise by topic**: compact chips (label, `solved/total`, thin bar), one per category
 that has problems, linking to the filtered list. No copy on home runs past one line; "No
@@ -256,7 +257,7 @@ plans. Plan progress is the problems' progress: no storage of its own.
   on the last step Next reads **Plan** and goes back to it. After an accepted Submit the button
   reads *Next in plan →* (or *Back to <plan> →*). Without `?plan`, or with a plan that doesn't
   include the problem, nav is by problem number as before.
-- Home has one **Study plans** tile (a thin bar per plan; see *Home* above); the header nav has **Study plans** between Problems and Progress.
+- Home has one **Study plans** tile (each plan's name and solved/total; see *Home* above); the header nav has **Study plans** between Problems and Progress.
 - First plans (Yaksh, 2026-12-10): SQL basics (14 Easy) · Window functions, start to finish (16) ·
   Dates and time (12) · Interview warm-up (15) · The Hard set (all 19 Hard). New batches get
   folded into the plans that fit.

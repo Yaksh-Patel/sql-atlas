@@ -44,7 +44,7 @@ test('every v1 page is reachable from the nav and renders', async ({ page }) => 
 
 	await page.goto('');
 	await expect(page.locator('h1')).toHaveText('Practise PostgreSQL in your browser');
-	await expect(page.locator('[data-home-plans] [data-plan-bar]')).toHaveCount(index.plans.length);
+	await expect(page.locator('[data-home-plans] [data-plan-row]')).toHaveCount(index.plans.length);
 
 	await nav.getByRole('link', { name: 'Problems' }).click();
 	await expect(page).toHaveURL(/\/problems\/$/);

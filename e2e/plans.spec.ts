@@ -33,7 +33,7 @@ async function seed(page: Page, entries: Record<string, 'solved' | 'attempted'>)
 test('the plans page lists every plan, linked from the nav and the home tile', async ({ page }) => {
 	await page.goto('');
 	const homeTile = page.locator('[data-home-plans]');
-	await expect(homeTile.locator('[data-plan-bar]')).toHaveCount(index.plans.length);
+	await expect(homeTile.locator('[data-plan-row]')).toHaveCount(index.plans.length);
 	await expect(homeTile).toHaveAttribute('href', /\/plans\/$/);
 	await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Study plans' }).click();
 	await expect(page).toHaveURL(/\/plans\/$/);
@@ -79,7 +79,7 @@ test('a plan page shows its steps in order, its progress and where to continue',
 	await page.goto('plans/');
 	await expect(page.locator(`.grid [data-plan="${plan.slug}"] [data-plan-solved]`)).toHaveText(`2 / ${steps.length}`);
 	await page.goto('');
-	await expect(page.locator(`[data-home-plans] [data-plan-bar="${plan.slug}"]`)).toHaveAttribute(
+	await expect(page.locator(`[data-home-plans] [data-plan-row="${plan.slug}"]`)).toHaveAttribute(
 		'data-solved',
 		`2/${steps.length}`
 	);

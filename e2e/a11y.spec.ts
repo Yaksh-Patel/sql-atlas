@@ -112,7 +112,7 @@ for (const theme of THEMES) {
 			await page.goto('');
 			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 			await expect(page.locator('[data-next="start"]')).toBeVisible();
-			await expect(page.locator('[data-home-plans] [data-plan-bar]')).toHaveCount(index.plans.length);
+			await expect(page.locator('[data-home-plans] [data-plan-row]')).toHaveCount(index.plans.length);
 			await scan(page, 'home (first visit)');
 			await page.goto('about/');
 			await scan(page, 'about');

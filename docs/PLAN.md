@@ -459,7 +459,9 @@ desktop widths). Plan pages (`/plans/<slug>/`) unchanged apart from using the sh
      `34 / 80 solved` beside it; the Easy / Medium / Hard bars stay as counts only (no
      per-level percentages). The tile still links to `/progress/`.
    - **Study plans**: one big tile linking to `/plans/`: the title, "5 plans", and a stack of
-     five thin bars (one per plan, the same segmented colours) as a visual hint of progress,
+     five thin bars (one per plan, the same segmented colours) as a visual hint of progress
+     [changed after build, Yaksh 2026-12-10: the bars didn't read; now each plan's name and
+     solved/total, "Study plans" as the big title],
      no plan names or blurbs. Replaces the current band of compact plan cards and its "All
      study plans →" link.
 3. **Practise by topic**: kept (it is the fastest way into the list), as compact chips: label,
