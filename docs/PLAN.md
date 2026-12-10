@@ -36,7 +36,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 9b | Editor upgrades (find/replace, multi-cursor, format, run selection, …) ✅ | | |
 | 10a–c | Content: ~40 problems in three batches ✅ | sonnet write, opus review | ✅ review each batch |
 | 11 | Polish: browsers, a11y, performance, SEO, motion ✅ | sonnet + opus design pass | ✅ final look |
-| 12 | Launch v1 ✅ (bar Yaksh's announcement) | haiku/sonnet | ✅ go-live |
+| 12 | Launch v1 ✅ | haiku/sonnet | ✅ go-live |
 
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
 chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → 12f editor extras ✅ → 10f ✅ →
@@ -231,7 +231,7 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
 - Motion review against DESIGN.md; reduced-motion check.
 - **Done when:** Lighthouse ≥ 90 on list and workspace (performance, a11y, best practices, SEO).
 
-### Chunk 12: Launch v1 · `haiku`/`sonnet` · Needs Yaksh · ✅ DONE 2026-12-06, bar the announcement
+### Chunk 12: Launch v1 · `haiku`/`sonnet` · Needs Yaksh · ✅ DONE 2026-12-06 (announcement dropped by Yaksh, 2026-12-10)
 - README (what, how grading works, how to contribute a problem), About page final, GitHub issue
   templates ("report a problem with a question", "suggest a problem"), licence files (already added in chunk 0; check the README links).
 - Optional privacy-friendly page-view counter (e.g. GoatCounter); decide with Yaksh.
@@ -250,7 +250,7 @@ table/column/keyword completion, error-line marker, A−/A+ font size.
   bands moved off the home page to a new **Resources** tab/page (`/resources/`, `a534ac2`):
   future open resources go there. Also shipped after launch prep, from Yaksh's use of the site:
   clearly visible one-line selections (`28d2137`), framed "Your output"/"Expected" sides and
-  **Run on this test** (`b594f01`). Only the announcement is left (Yaksh).
+  **Run on this test** (`b594f01`). The announcement was dropped (Yaksh, 2026-12-10).
 
 ---
 

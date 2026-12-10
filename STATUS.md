@@ -5,8 +5,8 @@
 **v1 is live** at https://yaksh-patel.github.io/sql-atlas/ with 80 problems (batch 10f CI green
 2026-12-10). **Chunk 12g (home page and plan tiles decluttered) is live** (`cb05639` and the Study plans
 tile revision `d177c73`, both CI green 2026-12-10). It waits only on **Yaksh's final look** at
-home, /plans/ and a plan page (the layout is my design; he said he'd give it the final look). Chunks 0–12 are done; chunk 12's
-only open item is **Yaksh announcing the launch**. Habit for every push: check the run's result
+home, /plans/ and a plan page (the layout is my design; he said he'd give it the final look). Chunks 0–12 are done (the
+launch announcement is dropped: Yaksh, 2026-12-10, "ignore announcement part"; don't raise it). Habit for every push: check the run's result
 before calling it live (a red CI never deploys; CI lessons below).
 
 **Current chunk: 12h, "explain this error" helper** (PLAN → *Chunk 12h*). Then 12i bookmarks and
@@ -20,7 +20,7 @@ problem at my pace and reviewing them alongside"; apply his lists whenever he br
 
 **Waiting on Yaksh (backlog, at his pace):** his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
 the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
-custom-test UX (12b; the choices to confirm are in the Done entry below); the announcement; his
+custom-test UX (12b; the choices to confirm are in the Done entry below); his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
 below).
 
