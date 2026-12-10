@@ -38,10 +38,11 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 | 11 | Polish: browsers, a11y, performance, SEO, motion ✅ | sonnet + opus design pass | ✅ final look |
 | 12 | Launch v1 ✅ | haiku/sonnet | ✅ go-live |
 
-Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
-chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → 12f editor extras ✅ → 10f ✅ →
-12g home declutter ✅ → 12h error helper ✅ → **12i bookmarks and notes** → 12j activity calendar →
-10g content; reviews run as Yaksh solves problems). Phase 2 (domain, sign-in) is parked; see the end.
+Roughly 16 sessions for v1. **v1 is live (2026-12-06).** The ordered **Post-launch** chunks
+are all built (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e ✅ → 12f ✅ → 10f ✅ → 12g ✅ → 12h ✅ →
+12i ✅ → 12j ✅ → 10g ✅ → 10h ✅). **Content is paused at 107 problems** (Yaksh, 2026-12-10).
+**Nothing is left but Phase 2** (domain, sign-in; parked, see the end), the unordered Backlog,
+and Yaksh's reviews, which he does at his own pace while solving problems.
 
 ---
 
@@ -143,7 +144,7 @@ chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → 
   reason); Error; Timeout with a hint.
 - **Done when:** every pilot trap shows a sensible failure screen; reference shows Accepted.
 
-### Chunk 8: Local progress store · `sonnet`
+### Chunk 8: Local progress store · `sonnet` · ✅ DONE 2026-12-05
 - `LocalProgressStore` implementing ARCHITECTURE §7: namespaced keys, versioned schema with
   `migrate()`, debounced drafts, last 20 submissions, cross-tab `storage` sync,
   `navigator.storage.persist()` after first solve.
@@ -580,7 +581,7 @@ scratch folder, reviewed and merged here.
 - **Done when:** the list is approved, the batch is live, CI green.
 
 
-### Chunk 10h: Content batch (~14 problems) · Needs Yaksh (review at his pace) · **Built 2026-12-10**
+### Chunk 10h: Content batch (~14 problems) · Needs Yaksh (review at his pace) · ✅ DONE 2026-12-10 (live)
 Built: 14 problems, 0094–0107 (list approved by Yaksh 2026-12-10). Judgment calls in STATUS under
 *Batch 10h*.
 Same method as 10g. Every checklist row is covered, so the list adds new techniques (weighted
@@ -593,18 +594,12 @@ categories and adds Hard problems. **Proposed 2026-12-10** in
 - **Done when:** the list is approved, the batch is built, CI green.
 
 
-### Chunk 10i: Content batch (~12–14 problems) · Needs Yaksh (approve the list)
-Same method as 10g/10h: I propose a list first (title, difficulty, domain, categories, the
-trap) in `docs/brainstorming/interview-patterns.md` → *Batch 10i*; Yaksh approves; then parallel
-writers, two problems each, each in its own `_w10i-<name>/` (the 10h brief is the model:
-scratch folder only, own domain files only, no git, gates checked before reporting).
-- **Candidates:** distinct users over a rolling 7 days (held back from 10h); the thin spots in
-  STATUS → *Coverage after 10h* (Hard filtering and subqueries, Medium filtering, Easy
-  gaps-islands and recursive CTEs, JSON at 4); techniques not yet on the checklist.
-- Keep the mix near a third each, every domain at least one; place the problems in the study
-  plans (blurb counts) and add checklist rows.
-- Keep each writer's spend in mind: seven Opus writers at once hit the 5-hour limit in 10h.
-- **Done when:** the list is approved, the batch is built, pushed with 10h, CI green.
+### Content paused at 107 problems (Yaksh, 2026-12-10)
+"lets keep it till these many problems for now". No batch 10i is planned. If he restarts
+content, use the 10g/10h method (propose a list in `docs/brainstorming/interview-patterns.md`,
+he approves, parallel writers two problems each in `_w10i-<name>/`; seven Opus writers at once
+hit the 5-hour spend limit in 10h). Candidates then: distinct users over a rolling 7 days, and
+the thin spots in STATUS → *Coverage after 10h*.
 
 ---
 

@@ -219,7 +219,7 @@ Every domain gets one; e-commerce, gaming, logistics and marketing get two.
 
 After it: anti-joins 5, funnels 5, cohorts 5, pivoting 5, filtering 6, percentiles 6, recursive
 7. JSON stays at 4 (no JSON problem this time). Not in this batch: distinct users over a
-rolling 7 days (a candidate for 10i), DML problems (Yaksh said no). Study plans placed after
+rolling 7 days (a candidate if content resumes; it is paused at 107 problems, Yaksh 2026-12-10), DML problems (Yaksh said no). Study plans placed after
 approval, blurb counts updated.
 
 **Approved by Yaksh 2026-12-10** as proposed, no changes. **Built 2026-12-10** by seven

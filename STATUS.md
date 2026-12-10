@@ -2,21 +2,20 @@
 
 ## Start here (handoff written 2026-12-10)
 
-**v1 is live** at https://yaksh-patel.github.io/sql-atlas/. **Batch 10h (14 problems, 0094–0107)
-is built and committed locally, not pushed** (2026-12-10). That makes **107 problems** (36 Easy /
-40 Medium / 31 Hard). Batch 10g and chunk 12j are live (CI run 48554987681 green). **Chunk 12g
-(home page and plan tiles decluttered) is live** and waits only on **Yaksh's final look** at
-home, /plans/ and a plan page. Chunks 0–12 are done (the launch announcement is dropped: Yaksh,
-2026-12-10, "ignore announcement part"; don't raise it). Habit for every push: check the run's
-result before calling it live (a red CI never deploys; CI lessons below).
+**v1 is complete and live** at https://yaksh-patel.github.io/sql-atlas/. **107 problems** (36 Easy
+/ 40 Medium / 31 Hard). Every planned chunk except Phase 2 is done: batch 10h (0094–0107) was
+the last. **Content is paused at 107** (Yaksh, 2026-12-10: "lets keep it till these many
+problems for now"); don't propose batch 10i unless he asks (PLAN → *Content paused*).
+**No current chunk.** Next session: only what Yaksh brings (his review lists, a Backlog item, or
+Phase 2 when he raises it). Chunk 12g is live and waits only on his final look. The launch
+announcement is dropped (2026-12-10, "ignore announcement part"); don't raise it. Habit for
+every push: check the run's result before calling it live (a red CI never deploys; CI lessons
+below).
 
-**Unpushed:** the 10g/12j STATUS commit and batch 10h (push with the next chunk, or sooner if
-Yaksh asks; then check CI and the live site: 107 problems).
+**Pushed 2026-12-10:** batch 10h and this close-out, together (CI result recorded just below
+once checked).
 
-**Current chunk: 10i, content batch** (Yaksh, 2026-12-10, "lets go with next chunk"; PLAN →
-*Chunk 10i*). Step 1: propose a list in `docs/brainstorming/interview-patterns.md` → *Batch 10i*
-and **wait for Yaksh's approval** before starting writers. After 10i is built, **push** (10h +
-10i + the STATUS commits make it a batch) and check CI and the live site. Phase 2 stays parked. 12h's first CI
+**CI notes:** 12h's first CI
 run failed in *Compile problems (quality gates)* (run 48490788589; passes locally, logs need
 sign-in); the rerun passed, so it looked like a one-off. If the gates fail again, it's not:
 ask Yaksh for the log. **Pushes are batched** (Yaksh, 2026-12-10: each push runs Actions):
