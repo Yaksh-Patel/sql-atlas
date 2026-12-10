@@ -143,6 +143,11 @@ editor (top) and results (bottom), also draggable. Divider positions are remembe
   an alias once the `FROM` names it; never keywords after a dot), bracket matching, comment
   toggle (`⌘/`), format button (later), font size setting (A− / A+, 11–22 px, remembered).
   Postgres errors mark the line they point at until the next edit.
+- *Explain this error (chunk 12h):* under Postgres's message, in Run's error box, a Submit that ends
+  in an error and the check-as-you-type hover, two short lines: **What it means** and **Try**,
+  with names from the message and the problem's tables filled in ("did you mean `order_date`?").
+  A static catalogue (`src/lib/errors/explain.ts`); an error it doesn't know shows Postgres's
+  message alone.
 - *Editor as built (chunk 9b, VS Code habits):* find / replace in the editor (`⌘F`, `⌘⌥F`
   focuses Replace; panel at the top, themed; go to line `⌘⌥G`); `⌘D` next occurrence, `⌘⇧L` all
   occurrences, other occurrences of a selected word highlighted; multiple cursors (Alt+click or
@@ -288,5 +293,4 @@ plans. Plan progress is the problems' progress: no storage of its own.
   merges into the account on first sign-in. The site keeps working fully without it.
 - Custom domain.
 - Later ideas, unordered: bookmarks and personal notes, a
-  playground with the domain datasets, DML problems (graded on table state), "explain my
-  error" helper, streak calendar, per-problem discussion via GitHub Discussions.
+  playground with the domain datasets, DML problems (graded on table state), streak calendar, per-problem discussion via GitHub Discussions.

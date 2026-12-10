@@ -5,6 +5,8 @@
 	// ([data-announce]) instead of reading the tables out.
 	import type { SampleTable, CompiledTest } from '#lib/problems/types.js';
 	import { reasonHint, seconds, type SubmitVerdict } from '#lib/verdict.js';
+	import type { ErrorHelp as Help } from '#lib/errors/explain.js';
+	import ErrorHelp from './ErrorHelp.svelte';
 	import ResultTable from './ResultTable.svelte';
 	import SideBySide from './SideBySide.svelte';
 
@@ -18,7 +20,8 @@
 		listHref,
 		onruntest,
 		oncopytest,
-		customExists = false
+		customExists = false,
+		help = null
 	}: {
 		verdict: SubmitVerdict;
 		tests: CompiledTest[];
@@ -36,6 +39,8 @@
 		oncopytest?: (test: number) => void;
 		/** A custom test exists, so copying replaces it (two clicks). */
 		customExists?: boolean;
+		/** For an `error` verdict: what it means and what to try (chunk 12h). */
+		help?: Help | null;
 	} = $props();
 
 	let confirmCopy = $state(false);
@@ -174,6 +179,7 @@
 		<div class="box box--fail">
 			{#if verdict.line !== null}<p class="pos">Line {verdict.line}, column {verdict.column}</p>{/if}
 			<pre class="msg">{verdict.message}</pre>
+			{#if help}<ErrorHelp {help} />{/if}
 		</div>
 		{#if verdict.test > 0}
 			<p class="hint">

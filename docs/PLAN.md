@@ -40,7 +40,7 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** Next: the ordered **Post-launch**
 chunks (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e study plans ✅ → 12f editor extras ✅ → 10f ✅ →
-12g home declutter ✅ → **12h error helper** → 12i bookmarks and notes → 12j activity calendar →
+12g home declutter ✅ → 12h error helper ✅ → **12i bookmarks and notes** → 12j activity calendar →
 10g content; reviews run as Yaksh solves problems). Phase 2 (domain, sign-in) is parked; see the end.
 
 ---
@@ -484,7 +484,7 @@ checked by eye, empty and with progress.
 still run in the background at his pace; Phase 2 stays parked. Not taken: DML problems graded on
 table state (Yaksh said no on 2026-12-10; it stays in the Backlog).
 
-### Chunk 12h: "Explain this error" helper
+### Chunk 12h: "Explain this error" helper · **Built 2026-12-10**
 When a query fails, a plain-English line under Postgres's own message says what it means and
 what to try. Everything stays in the browser (a static catalogue; no model, no server).
 - **Catalogue** `src/lib/errors/explain.ts`: entries keyed on SQLSTATE (the engine already

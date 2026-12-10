@@ -47,7 +47,15 @@ export type RunOutcome =
 	/** Caught before running: empty input, or not a SELECT. */
 	| { kind: 'invalid'; message: string }
 	/** Postgres rejected the query. */
-	| { kind: 'error'; message: string; line: number | null; column: number | null; code: string | null }
+	| {
+			kind: 'error';
+			message: string;
+			line: number | null;
+			column: number | null;
+			code: string | null;
+			/** 1-based offset into the SQL that ran, as Postgres reported it (for `explainError`). */
+			position?: number | null;
+		}
 	/** Past the deadline (`seconds`), or `stopped` with `engine.stop()`; the worker was restarted. */
 	| { kind: 'timeout'; seconds: number; stopped?: true }
 	/** The engine itself failed (download, start, crash). */
@@ -291,7 +299,8 @@ class Engine {
 					message: e.wire.message,
 					line: at?.line ?? null,
 					column: at?.column ?? null,
-					code: e.wire.code
+					code: e.wire.code,
+					position: e.wire.position
 				};
 			}
 			if (e instanceof TimeoutError || e instanceof StoppedError) {

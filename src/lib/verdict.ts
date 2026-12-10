@@ -39,6 +39,8 @@ export type SubmitVerdict =
 			message: string;
 			line: number | null;
 			column: number | null;
+			code: string | null;
+			position: number | null;
 	  }
 	/** Right output on every test, but at least one needed more than `limit` seconds. */
 	| { kind: 'slow'; total: number; limit: number; slow: SlowTest[] }
@@ -102,7 +104,16 @@ export async function submitAll(opts: SubmitOptions): Promise<SubmitVerdict> {
 			opts.onTest?.(i, 'failed');
 			skipRest(i + 1);
 			if (r.kind === 'error') {
-				return { kind: 'error', test: i, total, message: r.message, line: r.line, column: r.column };
+				return {
+					kind: 'error',
+					test: i,
+					total,
+					message: r.message,
+					line: r.line,
+					column: r.column,
+					code: r.code,
+					position: r.position ?? null
+				};
 			}
 			if (r.kind === 'timeout') {
 				return { kind: 'timeout', test: i, total, seconds: r.seconds, ...(r.stopped ? { stopped: true as const } : {}) };

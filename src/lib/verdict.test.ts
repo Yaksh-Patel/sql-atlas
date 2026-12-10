@@ -72,7 +72,9 @@ describe('submitAll', () => {
 			total: 2,
 			message: 'division by zero',
 			line: 2,
-			column: 9
+			column: 9,
+			code: '22012',
+			position: null
 		});
 		const t: RunOutcome = { kind: 'timeout', seconds: 3 };
 		expect(await harness([t], [a, a]).verdict).toEqual({ kind: 'timeout', test: 0, total: 2, seconds: 3 });

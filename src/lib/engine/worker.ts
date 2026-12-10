@@ -87,7 +87,7 @@ async function check(sql: string): Promise<CheckResult> {
 		await checkInSchema(s, 't0', sql);
 		return null;
 	} catch (e) {
-		if (e instanceof QueryError) return { message: e.message, position: e.position };
+		if (e instanceof QueryError) return { message: e.message, position: e.position, code: e.code };
 		throw e;
 	}
 }

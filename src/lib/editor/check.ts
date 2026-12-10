@@ -5,14 +5,18 @@
 import { forEachDiagnostic, forceLinting, linter, type Diagnostic } from '@codemirror/lint';
 import { StateEffect, type EditorState, type Extension, type Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
+import { codeParts, plainHelp, type ErrorHelp } from '../errors/explain';
 
 /** Wait this long after the last keystroke before checking. */
 export const CHECK_DELAY_MS = 750;
 
-/** What the page's check returns: Postgres's first complaint, `null` for none, `undefined` if skipped. */
+/**
+ * What the page's check returns: Postgres's first complaint (with what it means and what to try,
+ * when the catalogue knows it: chunk 12h), `null` for none, `undefined` if skipped.
+ */
 export type CheckFn = (
 	sql: string
-) => Promise<{ message: string; position: number | null } | null | undefined>;
+) => Promise<{ message: string; position: number | null; help?: ErrorHelp | null } | null | undefined>;
 
 /**
  * The text to underline for an error at Postgres's 1-based `position`: the word (or quoted name)
@@ -57,7 +61,18 @@ export function sqlCheck(check: () => CheckFn | undefined): Extension {
 			if (out === null) return [];
 			const at = errorRange(state.doc, out.position);
 			if (!at) return [];
-			return [{ ...at, severity: 'error', source: 'PostgreSQL', message: out.message }];
+			const help = out.help ?? null;
+			return [
+				{
+					...at,
+					severity: 'error',
+					source: 'PostgreSQL',
+					// The plain text is what screen readers and the lint panel get; the tooltip shows the
+					// help with its code spans.
+					message: help ? `${out.message}\n${plainHelp(help)}` : out.message,
+					...(help ? { renderMessage: () => renderHelp(out.message, help) } : {})
+				}
+			];
 		},
 		{
 			delay: CHECK_DELAY_MS,
@@ -75,4 +90,34 @@ const recheckEffect = StateEffect.define<null>();
 export function recheck(view: EditorView): void {
 	view.dispatch({ effects: recheckEffect.of(null) });
 	forceLinting(view);
+}
+
+/** The tooltip body: Postgres's message, then what it means and what to try (as in the Run box). */
+export function renderHelp(message: string, help: ErrorHelp): HTMLElement {
+	const box = document.createElement('div');
+	box.className = 'cm-errorHelp';
+	box.dataset.errorHelp = help.id;
+	const msg = document.createElement('div');
+	msg.className = 'cm-errorHelp-msg';
+	msg.textContent = message;
+	box.append(msg);
+	for (const [label, text] of [
+		['What it means', help.meaning],
+		['Try', help.fix]
+	]) {
+		const p = document.createElement('p');
+		const b = document.createElement('span');
+		b.className = 'cm-errorHelp-label';
+		b.textContent = `${label}: `;
+		p.append(b);
+		for (const part of codeParts(text)) {
+			if (part.code) {
+				const code = document.createElement('code');
+				code.textContent = part.text;
+				p.append(code);
+			} else p.append(part.text);
+		}
+		box.append(p);
+	}
+	return box;
 }

@@ -68,6 +68,7 @@ browser, so the two can never disagree on dialect.
 - `src/lib/editor/` (function catalogue, hover, completions, formatter, shortcut list) feeds
   `src/lib/components/SqlEditor.svelte`; `src/lib/stats.ts` summarises progress for home and
   `/progress`.
+- `src/lib/errors/explain.ts`: the "explain this error" catalogue (rules + sample queries, tested in PGlite).
 - `src/lib/engine/session.ts` (engine rules, shared by build and browser), `engine/worker.ts` +
   `engine/client.svelte.ts` (browser engine: queue, deadline, restart; ARCHITECTURE §3),
   `src/lib/grader/compare.ts` (grader), `src/lib/problems/types.ts` (compiled JSON shape).

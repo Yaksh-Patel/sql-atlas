@@ -116,6 +116,16 @@ and reasoning: `docs/spikes/engine.md`. DuckDB-WASM and sql.js were not needed.
   `checkQueryShape` gets that message at `queryStart(sql)`. The page re-checks once the engine
   is ready and idle (`engine.whenIdle()`), since checks made while it booted were skipped. The
   editor side is `src/lib/editor/check.ts` (`@codemirror/lint`, 750 ms after the last edit).
+- **Explain this error (chunk 12h)**: `src/lib/errors/explain.ts` is an ordered list of rules
+  (SQLSTATE + a message pattern + sample queries); `explainError(err, { sql, tables })` returns
+  the first rule's `{ id, meaning, fix }` or null. Rules read names from the message, positions
+  from the SQL (a small tokenizer: the token Postgres pointed at and the ones before it) and the
+  problem's tables (edit distance for "did you mean"). Run and Submit errors carry `code` and
+  the raw `position`; the check's result carries `code`. The page computes the help (it has the
+  SQL that ran and `p.tables`); the editor tooltip renders it with `renderMessage`.
+  `explain.test.ts` runs every rule's samples in PGlite, through the cursor and through
+  `checkInSchema`, and asserts the rule still matches, so an engine upgrade that rewords a
+  message fails a test.
 - The worker bundle also gets its own copies of the engine files (PGlite's `new URL(…)`
   references), ≈ 16 MB extra on Pages. Browsers never download them, because the client passes
   the compiled modules in.

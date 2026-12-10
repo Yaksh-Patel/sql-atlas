@@ -67,7 +67,7 @@ export type ResultFor<R extends Request> = R extends InitRequest
 			: null;
 
 /** The first problem Postgres found, or null when the query parses and every name resolves. */
-export type CheckResult = { message: string; position: number | null } | null;
+export type CheckResult = { message: string; position: number | null; code?: string | null } | null;
 
 export interface WireError {
 	message: string;

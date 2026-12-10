@@ -9,16 +9,18 @@ home, /plans/ and a plan page (the layout is my design; he said he'd give it the
 launch announcement is dropped: Yaksh, 2026-12-10, "ignore announcement part"; don't raise it). Habit for every push: check the run's result
 before calling it live (a red CI never deploys; CI lessons below).
 
-**Current chunk: 12h, "explain this error" helper** (PLAN → *Chunk 12h*). Then 12i bookmarks and
-notes → 12j activity calendar and streaks → 10g content batch (Yaksh, 2026-12-10; DML problems
-not taken). Post-launch chunks 12b–12g and 10d–10f are done. PLAN → Backlog holds the unordered
+**Current chunk: 12i, bookmarks and notes** (PLAN → *Chunk 12i*). Then 12j activity calendar and
+streaks → 10g content batch (Yaksh, 2026-12-10; DML problems
+not taken). Post-launch chunks 12b–12h and 10d–10f are done. **12h (explain this error) is built and
+pushed** (see its Done entry; check that push's CI run first). **Pushes are batched** (Yaksh,
+2026-12-10: each push runs Actions): commit as you go, push once at the end of a chunk. PLAN → Backlog holds the unordered
 extras; `docs/brainstorming/interview-patterns.md` holds the technique checklist for 10g.
 Phase 2 (13 domain, 14–15 sign-in) is
 **parked** for a long while (Yaksh, 2026-12-09), so don't propose it. Problem reviews (12c for
 the launch set, batches 10d–10f) stay in the backlog: Yaksh, 2026-12-09, "I am solving each
 problem at my pace and reviewing them alongside"; apply his lists whenever he brings them.
 
-**Waiting on Yaksh (backlog, at his pace):** his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
+**Waiting on Yaksh (backlog, at his pace):** a skim of the 12h wording (list in its Done entry); his final look at 12g (the judgment calls are in its Done entry); his review of batch 10f (judgment calls under *Batch 10f*); a try of the editor settings (12f: defaults and
 the check's feel, see the Done entry); a look at the study plans on the live site; his review of batch 10e (judgment calls under *Batch 10e*); his review of batch 10d (judgment calls under *Batch 10d*); his look at the
 custom-test UX (12b; the choices to confirm are in the Done entry below); his
 detailed content review (that is chunk 12c; the judgment calls are under *Batch 10a/10b/10c*
@@ -33,6 +35,43 @@ thin spots. Step list in PLAN 10d.
 "Continue on a new machine". The personal site is a separate repo (`Yaksh-Patel.github.io`).
 
 ### Done on 2026-12-10
+- **Chunk 12h, "explain this error" helper.** Under Postgres's message, two lines, **What it
+  means** and **Try**, with names filled in, in Run's error box (custom-test runs too), a Submit
+  error verdict, and the check-as-you-type hover (`renderMessage`; the plain text goes to the
+  lint panel and screen readers). `src/lib/errors/explain.ts` is an ordered rule list (SQLSTATE
+  + message regex + sample queries); `ErrorHelp.svelte` renders it, backticks as code. Run and
+  Submit errors now carry `code` and the raw `position`; check results carry `code`. Unknown
+  errors show nothing extra. The timeout box now also names a recursive CTE that never stops
+  (Postgres raises no error for that; probing showed a recursive CTE without UNION just runs).
+  - Tests: unit 428 → 545 (`explain.test.ts`: every sample run in PGlite through the cursor
+    *and* `checkInSchema`, must hit its rule; plus fill-in cases); Chrome e2e 342 → 349
+    (`error-help.spec.ts`: GROUP BY, did-you-mean, alias in WHERE, Submit, unknown error,
+    tooltip, axe both themes). `npm run check` clean. Screenshots checked in both themes.
+  - Probing PGlite found: a CASE/UNION/COALESCE mixing `'x'` and a number is 22P02, not 42804
+    (42804 only for e.g. boolean vs integer); `SELECT user` silently returns the current user and
+    `JOIN user` works, so `user` only errors in some places; `= NULL` isn't an error (out of scope).
+  - **For Yaksh, the wording (skim; ids are `data-error-help` values):** GROUP BY: `group-by`
+    (grouped, column not in GROUP BY), `group-by-missing` (aggregate with no GROUP BY),
+    `aggregate-in-where` (→ HAVING or a subquery total), `nested-aggregate`. Names:
+    `column-case` ("Amount" in quotes), `double-quoted-text` ("paid" → 'paid'),
+    `alias-in-where`, `column-qualified` (`o.amout`: did you mean / it's in the other table),
+    `column-unknown` (did you mean / that table isn't in the query), `table-unknown` (did you
+    mean, else lists the tables), `missing-from`, `alias-required` (`orders.id` after aliasing
+    `o`), `ambiguous-column` (names both `t.col`), `duplicate-alias`. Syntax: `backtick`,
+    `limit-comma` (`LIMIT 10, 5` → `LIMIT 5 OFFSET 10`), `top`, `unterminated-string`,
+    `trailing-comma`, `over-brackets`, `cte-brackets`, `clause-order`, `reserved-word`,
+    `keyword-typo` (FORM → FROM), `missing-comma`, `close-bracket`, `open-bracket`,
+    `end-of-input`, `union-columns`, `subquery-columns`, and a general `syntax` line for any
+    other syntax error (judgment call: it's generic, "the slip is usually just before that
+    point…"; drop it if it reads as noise). Types: `operator-types` (timestamp − 7 → INTERVAL;
+    text vs number), `function-foreign` (DATEDIFF, IFNULL, GROUP_CONCAT, LEN… → Postgres
+    equivalents), `function-arguments` (ROUND on double precision, DATE_TRUNC args swapped,
+    TO_CHAR without format, STRING_AGG on numbers, EXTRACT on text, else the signature),
+    `function-unknown` (did you mean, from the editor's function list), `branch-types`,
+    `not-boolean`, `bad-interval` ('1 week' → INTERVAL), `bad-value`, `date-out-of-range`,
+    `number-out-of-range`. Windows etc.: `window-in-where`, `window-needs-over`, `not-window`,
+    `any-needs-array`, `distinct-order-by`, `distinct-on-order`, `position-not-in-list`,
+    `recursive-shape`. Run-time: `subquery-rows`, `division-by-zero` (NULLIF), `bad-regex`.
 - **Chunk 12g, home page and plan tiles decluttered** (built in parallel: I wrote the shared
   pieces, one agent did the plan tiles and pages, one the home page; then I merged, built, ran
   everything and checked screenshots in both themes, empty and with progress).

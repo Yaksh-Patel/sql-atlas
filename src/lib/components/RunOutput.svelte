@@ -6,6 +6,8 @@
 	import type { RunOutcome } from '#lib/engine/client.svelte.js';
 	import { MAX_RESULT_ROWS, type ResultSet } from '#lib/engine/session.js';
 	import type { CompareResult } from '#lib/grader/compare.js';
+	import type { ErrorHelp as Help } from '#lib/errors/explain.js';
+	import ErrorHelp from './ErrorHelp.svelte';
 	import ResultTable from './ResultTable.svelte';
 	import SideBySide from './SideBySide.svelte';
 
@@ -15,7 +17,8 @@
 		selection = null,
 		test = null,
 		custom = null,
-		waiting
+		waiting,
+		help = null
 	}: {
 		outcome: RunOutcome | null;
 		/** Comparison with the sample's expected output, for an `ok` outcome. */
@@ -28,6 +31,8 @@
 		custom?: { reference: RunOutcome | null } | null;
 		/** Shown while a Run waits for the engine. */
 		waiting?: string | null;
+		/** What an `error` outcome means and what to try (chunk 12h), when the catalogue knows it. */
+		help?: Help | null;
 	} = $props();
 
 	const fmtMs = (ms: number) => (ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en'));
@@ -102,6 +107,7 @@
 				>{/if}
 		</p>
 		<pre class="msg">{outcome.message}</pre>
+		{#if help}<ErrorHelp {help} />{/if}
 	</div>
 {:else if outcome.kind === 'invalid'}
 	<div class="box box--warn" data-run="invalid">
@@ -112,8 +118,9 @@
 		<p class="head">Stopped after {outcome.seconds} s</p>
 		<p>
 			The query ran too long, so PostgreSQL was restarted. The usual cause is a join without a
-			matching condition, which pairs every row with every other row. Check your <code>ON</code>
-			clauses and run again.
+			matching condition, which pairs every row with every other row, or a recursive CTE whose
+			recursive part never stops. Check your <code>ON</code> clauses (and the recursive part's
+			<code>WHERE</code>) and run again.
 		</p>
 	</div>
 {:else}

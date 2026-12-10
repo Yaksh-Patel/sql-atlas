@@ -21,6 +21,7 @@
 	} from '#lib/verdict.js';
 	import { DEADLINE_MS, SLOW_CHECK_MS, engine, type RunOutcome } from '#lib/engine/client.svelte.js';
 	import type { CheckFn } from '#lib/editor/check.js';
+	import { explainError, type ErrorHelp } from '#lib/errors/explain.js';
 	import { CUSTOM_TEST_NAME, exampleInput, testInput } from '#lib/custom-test.js';
 	import { compare, type CompareResult } from '#lib/grader/compare.js';
 	import ResultTable from '#lib/components/ResultTable.svelte';
@@ -293,6 +294,8 @@
 	let submitting = $state(false);
 	const busy = $derived(running || submitting);
 	let outcome: RunOutcome | null = $state(null);
+	/** What an error outcome means and what to try (chunk 12h); null when the catalogue has nothing. */
+	let outcomeHelp: ErrorHelp | null = $state(null);
 	let match: CompareResult | null = $state(null);
 	const RESULT_TABS = [
 		{ id: 'output', label: 'Output' },
@@ -305,6 +308,7 @@
 	/** The test being run again with the longer limit, or -1. */
 	const checking = $derived(testStates.indexOf('checking'));
 	let verdict: SubmitVerdict | null = $state(null);
+	let verdictHelp: ErrorHelp | null = $state(null);
 	let inputs: SampleTable[] | null = $state(null);
 	/** Counts submissions on this page; tests use it to tell a new verdict from the last one. */
 	let submissions = $state(0);
@@ -429,6 +433,7 @@
 		try {
 			let r = await engine.run(sql, on);
 			if (slug !== m.slug) return; // moved to another problem meanwhile
+			outcomeHelp = r.kind === 'error' ? explain(r, sql) : null;
 			// Errors point at lines of what ran; map them back to the editor's lines.
 			if (sel && r.kind === 'error' && r.line !== null) r = { ...r, line: r.line + sel.line - 1 };
 			outcome = r;
@@ -485,6 +490,7 @@
 				return;
 			}
 			let u = r.user;
+			outcomeHelp = u.kind === 'error' ? explain(u, sql) : null;
 			if (sel && u.kind === 'error' && u.line !== null) u = { ...u, line: u.line + sel.line - 1 };
 			outcome = u;
 			outcomeOn = 'custom';
@@ -634,6 +640,7 @@
 			});
 			if (slug !== m.slug) return;
 			verdict = v;
+			verdictHelp = v.kind === 'error' ? explain(v, sql) : null;
 			announce(announceVerdict(v));
 			if (v.kind === 'error') editor.markError(v.line);
 			if (v.kind === 'accepted') {
@@ -712,8 +719,19 @@
 		guides: 'editorGuides',
 		check: 'editorCheck'
 	} as const;
-	/** Check as you type: parse and analyse in the engine; undefined when it skipped (busy). */
-	const checkQuery: CheckFn = async (sql) => (await engine.check(sql, m.slug))?.result;
+	/** What a Postgres error means and what to try, with this problem's tables for did-you-mean. */
+	const explain = (e: { message: string; code?: string | null; position?: number | null }, sql: string) =>
+		explainError({ message: e.message, code: e.code ?? null, position: e.position ?? null }, { sql, tables: p.tables });
+	/**
+	 * Check as you type: parse and analyse in the engine; undefined when it skipped (busy). The
+	 * underline's hover carries the same help as Run (chunk 12h).
+	 */
+	const checkQuery: CheckFn = async (sql) => {
+		const out = await engine.check(sql, m.slug);
+		if (!out) return undefined;
+		const found = out.result;
+		return found && { ...found, help: found.code ? explain(found, sql) : null };
+	};
 	function changeSetting(key: keyof EditorSettings, on: boolean) {
 		settings = { ...settings, [key]: on };
 		writePrefs({ [SETTING_PREF[key]]: on });
@@ -1254,6 +1272,7 @@
 									: null}
 								custom={outcomeOn === 'custom' ? { reference } : null}
 								waiting={running ? waiting : null}
+								help={outcomeHelp}
 							/>
 						{:else}
 							<p class="empty">
@@ -1389,6 +1408,7 @@
 										onruntest={runOnTest}
 										oncopytest={copyToCustom}
 										customExists={customInput !== null}
+										help={verdictHelp}
 									/>
 								{/if}
 							</div>

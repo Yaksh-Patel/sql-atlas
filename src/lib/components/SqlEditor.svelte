@@ -373,6 +373,19 @@
 		},
 		'.cm-diagnostic-error': { borderLeft: '3px solid var(--fail)' },
 		'.cm-diagnosticSource': { color: 'var(--text-muted)', opacity: '1', fontSize: '0.74rem' },
+		// Explain this error (chunk 12h): Postgres's message, then what it means and what to try.
+		'.cm-errorHelp': { display: 'grid', gap: '3px', maxWidth: '34em' },
+		'.cm-errorHelp-msg': { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', marginBottom: '2px' },
+		'.cm-errorHelp p': { margin: '0' },
+		'.cm-errorHelp-label': { fontWeight: '600' },
+		'.cm-errorHelp code': {
+			fontFamily: 'var(--font-mono)',
+			fontSize: '0.9em',
+			padding: '0.05em 0.3em',
+			borderRadius: '4px',
+			background: 'var(--code-bg)',
+			border: '1px solid var(--border-soft)'
+		},
 		// ---- Vim: block cursor and the mode line ----
 		'.cm-fat-cursor': {
 			background: 'var(--accent) !important',
