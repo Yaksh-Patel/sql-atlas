@@ -15,7 +15,16 @@ The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot
 
 **Done 2026-12-11, in parallel: chunks 16, 17, 20 and 21a** (Done entries below).
 
-**Chunk 18 done 2026-12-11** (Done entry below). **Next: chunk 19, trap hunting** (PLAN →
+**Chunk 19 in progress (2026-12-11).** Script `npm run hunt:traps` (`tools/hunt-traps.ts`) and
+the hunters' brief (`docs/brainstorming/chunk19/brief.md`) are committed. Eight Fable 5.2 hunters,
+one per block (A 0001–14, B 15–28, C 29–42, D 43–56, E 57–70, F 71–84, G 85–96, H 97–107), two
+at a time. Reports A–F are committed (`hunt-A.md` … `hunt-F.md`); G and H hit the 5-hour spend
+limit mid-run and were resumed (their candidates are in the gitignored `_hunt/`). **Left:** merge
+the eight reports into `docs/brainstorming/chunk19/findings.md` for Yaksh (real holes ranked, plus
+the data-legality questions they rest on), then apply what he approves. Until then the paragraph
+below is the original brief for 19.
+
+**Chunk 18 done 2026-12-11** (Done entry below). **Chunk 19, trap hunting** (PLAN →
 Chunk 19): Opus writes the `tools/` script, **Fable 5.2** writes the candidate wrong answers
 (spawn with the Agent tool's `model: "fable"`, general-purpose agent, and ask it to state its
 model ID first). Seed it with group 5 of `docs/brainstorming/chunk18/findings.md` (the Lows
