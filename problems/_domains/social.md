@@ -89,7 +89,7 @@ conventions; a problem declares only the tables and columns it needs.
 | `checklist_events` | one row per thing a member did with a checklist item | `event_id bigint PK`, `user_id int`, `step_no int`, `action text`, `occurred_at timestamp` |
 
 - `step_no` is the order the app shows the items (1, 2, 3, …). Step names are short imperatives
-  (`Add a profile photo`, `Join a community`). Checklist event ids from 1400001.
+  (`Add a profile photo`, `Join a community`), and no two current steps share a name. Checklist event ids from 1400001.
 - `checklist_events.action`: `completed`, `dismissed` (the member hid the item with "not for
   me"). Items can be done in any order; completing an item again (a new photo, a second
   community) logs another `completed` event, and a member can dismiss an item and complete it

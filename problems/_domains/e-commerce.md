@@ -28,7 +28,7 @@ and columns it needs.
 - Names are invented and varied; no real people or brands.
 - `order_items` normally has one line per product per order. A problem may allow the same
   product on more than one line of an order (a quantity split over two lines); it then says so in
-  its statement and leaves the primary key off `order_items`.
+  its statement and leaves the primary key off `order_items`. Every order has at least one line.
 
 ## Gift bundles (added 2026-12-06)
 

@@ -134,6 +134,7 @@ apply; every test file states what it checks (`-- checks:`), which is shown when
 | Case & whitespace | Mixed-case or padded strings when the problem involves text |
 | Larger dataset | A few thousand generated rows: catches accidental Cartesian joins and wrong grain |
 | Order | When `ordered: true`, data inserted in an order that differs from the expected order |
+| Ids vs time | Ids are unique but don't promise time order (imports, backfills): where "first" or "latest" is by time, a test has a later row with a lower id. Two events can also share a timestamp |
 
 ## 4. Quality gates (enforced by `tools/build-problems.ts`; the build fails on any)
 

@@ -28,7 +28,8 @@ these tables and conventions; a problem declares only the tables and columns it 
   employee or at another leaver). When someone leaves, their reports are moved to another
   manager, so a current employee's `manager_id` is always a current employee, or NULL.
 - `employees.department_id` is NULL for a new hire still waiting to be placed.
-- `employees.left_on` is NULL while the person still works here; leavers keep their row.
+- `employees.left_on` is NULL while the person still works here; leavers keep their row. It is
+  set only once someone has actually left, so it is never a future date (no notice periods).
 - `departments.name`: `Engineering`, `Design`, `Finance`, `People`, `Sales`, `Operations`.
   `departments.office`: `Leeds`, `Bristol`, `Glasgow`, `Remote`. A name can repeat across
   offices (Engineering in Leeds and Engineering in Bristol are two departments), so join and
@@ -53,7 +54,7 @@ these tables and conventions; a problem declares only the tables and columns it 
   text sorts in level order (single digit), so `ORDER BY level` is `L1` first.
 - `applicants` are people who applied, not staff; they don't link to `employees`. Ids from
   1001. `email` can be NULL, empty or only spaces, and is typed as people typed it (stray
-  leading/trailing spaces, mixed case); emails use reserved `.example` domains
+  leading/trailing spaces, mixed case) but never has a space inside it; emails use reserved `.example` domains
   (`postbox.example`, `inbox.example`, `mail.example`, `fastmail.example`). `phone`, `cv_url`
   and `portfolio_url` are optional and can be NULL, `''` or only spaces. URLs live under
   `https://files.example/cv/…` and `https://portfolio.example/…`; phones are UK-style
