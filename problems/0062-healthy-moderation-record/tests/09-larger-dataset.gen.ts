@@ -1,8 +1,9 @@
-// Generated test: twelve communities and about 2,500 reports from April to the start of October 2025, from a fixed seed.
+// Generated test: twelve communities and about 2,500 reports from April to the start of October 2025, from a fixed seed,
+// plus three fixed communities whose shares differ only after rounding.
 import { pgTimestamp, randInt, seededRandom } from '../../../tools/lib/rng';
 
 export const name = 'Larger dataset';
-export const checks = 'About 2,500 reports across twelve communities, with open reports young and old, slow resolutions, reports outside the quarter and communities with too few reports: catches wrong shares, NULL handling and filters at scale.';
+export const checks = 'About 2,900 reports across fifteen communities, with open reports young and old, slow resolutions, reports outside the quarter and communities with too few reports: catches wrong shares, NULL handling and filters at scale. Rounding is only for show: 188 of 209 (89.95%) shows as 90.0 but is below 90%, so that community is out; 149 of 164 and 10 of 11 both show 90.9, so they are ordered by community_id, not by the exact share.';
 
 const NAMES = ['Allotment Growers', 'Sourdough Circle', 'Knit & Natter', 'Balcony Herbs', 'Jam & Chutney', 'Pressed Flowers', 'Woodturning Corner', 'Bonsai Beginners', 'Seed Swappers', 'Quilting Bee', 'Pickling Pantry', 'Cacti Collectors'];
 const REASONS = ['spam', 'spam', 'abuse', 'off_topic', 'other'];
@@ -38,6 +39,23 @@ export default function generate(): string {
 			const post = 600001 + randInt(rand, 0, 20_000);
 			const by = 4001 + randInt(rand, 0, 3_000);
 			reports.push(`(${id++}, ${cid}, ${post}, ${by}, '${REASONS[randInt(rand, 0, REASONS.length - 1)]}', '${pgTimestamp(new Date(at))}', ${res})`);
+		}
+	}
+	// Three fixed communities where only the rounding differs: 149 of 164 (90.85%) and 10 of 11 (90.91%)
+	// both show 90.9, and 188 of 209 (89.95%) shows 90.0 but is below 90%. Quick reports are
+	// resolved in an hour, the rest in 30 hours.
+	const ROUNDING: [number, string, number, number, number, number][] = [
+		// community_id, name, first report, hours between reports, reports, quick ones
+		[213, 'Hedgerow Foragers', Date.UTC(2025, 6, 2, 8), 6, 164, 149],
+		[214, 'Dry Stone Wallers', Date.UTC(2025, 7, 1, 10), 24, 11, 10],
+		[215, 'Canal Boat Life', Date.UTC(2025, 6, 1, 12), 6, 209, 188]
+	];
+	for (const [cid, label, first, every, n, quick] of ROUNDING) {
+		communities.push(`(${cid}, '${label}', '${pgTimestamp(new Date(Date.UTC(2024, cid - 213 + 1, 1, 9)))}')`);
+		for (let g = 1; g <= n; g++) {
+			const at = first + g * every * HOUR;
+			const resolved = at + (g <= quick ? 1 : 30) * HOUR;
+			reports.push(`(${id++}, ${cid}, ${620000 + g}, ${4001 + g}, 'spam', '${pgTimestamp(new Date(at))}', '${pgTimestamp(new Date(resolved))}')`);
 		}
 	}
 	return `INSERT INTO communities VALUES\n${communities.join(',\n')};\n\nINSERT INTO reports VALUES\n${reports.join(',\n')};\n`;

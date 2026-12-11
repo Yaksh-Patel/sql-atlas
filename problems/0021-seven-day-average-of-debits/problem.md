@@ -17,9 +17,9 @@ Quillfield Bank's treasury desk watches how much money leaves the bank each day.
 around (rent and salaries go out at month end, weekends are quiet), so the desk charts a
 **seven-day moving average** instead, for March 2025.
 
-Money leaving the bank is every transaction whose `direction` is `debit`, across all accounts;
-credits don't count. A day's **debit total** is the sum of `amount` over the debits posted on
-that UTC calendar day (`posted_at` has a time of day). A day with no debits has a total of 0.
+Money leaving the bank is every transaction whose `direction` is `debit`, across all accounts,
+including debits with no `account_id`; credits don't count. A day's **debit total** is the sum
+of `amount` over the debits posted on that UTC calendar day (`posted_at` has a time of day). A day with no debits has a total of 0.
 
 A day's **seven-day average** is the average of the debit totals of that day and the six
 calendar days before it: always seven days, quiet days included as 0, reaching back into

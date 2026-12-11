@@ -1,5 +1,5 @@
 -- name: Edges of the quarter
--- checks: Reports made at 2025-07-01 00:00:00 and 2025-09-30 23:59:59 are in the quarter; reports at 2025-06-30 23:59:59 and 2025-10-01 00:00:00 are not, even when open or slow.
+-- checks: Reports made at 2025-07-01 00:00:00 and 2025-09-30 23:59:59 are in the quarter; reports at 2025-06-30 23:59:59 and 2025-10-01 00:00:00 are not, even when open or slow, and nor is a slow report from August 2024.
 INSERT INTO communities VALUES
     (207, 'Woodturning Corner', '2024-05-17 16:40:33'),
     (208, 'Bonsai Beginners', '2024-08-03 10:05:00');
@@ -23,4 +23,5 @@ INSERT INTO reports VALUES
     (920016, 207, 601663, 4191, 'off_topic', '2025-09-18 19:46:00', '2025-09-19 04:57:05'),
     (920017, 207, 600962, 4450, 'spam', '2025-09-30 23:59:59', NULL),
     (920018, 207, 601445, 4187, 'abuse', '2025-10-01 00:00:00', NULL),
-    (920019, 208, 602449, 4372, 'abuse', '2025-10-01 00:00:00', NULL);
+    (920019, 208, 602449, 4372, 'abuse', '2025-10-01 00:00:00', NULL),
+    (920020, 207, 600777, 4101, 'spam', '2024-08-10 09:00:00', '2024-08-20 09:00:00');

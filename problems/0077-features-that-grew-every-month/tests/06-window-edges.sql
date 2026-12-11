@@ -1,5 +1,5 @@
 -- name: Edges of the window
--- checks: Uses at 00:00:00 on 1 January and 23:59:59 on 30 June are inside the window; uses on 31 December 2024 and from 1 July 2025 are outside and change nothing; a feature used only in 2024 does not appear.
+-- checks: Uses at 00:00:00 on 1 January and 23:59:59 on 30 June are inside the window; uses on 31 December 2024 and from 1 July 2025 are outside and change nothing; a feature used only in 2024 does not appear, and uses from January 2024 don't count towards January 2025.
 INSERT INTO feature_uses VALUES
     (4831, 205, 'backlinks', '2024-12-28 09:00:00'),
     (4789, 208, 'backlinks', '2024-12-30 11:20:00'),
@@ -52,4 +52,7 @@ INSERT INTO feature_uses VALUES
     (4771, 222, 'templates', '2025-06-20 14:08:24'),
     (4777, 229, 'templates', '2025-06-25 17:21:53'),
     (4780, 198, 'templates', '2025-06-30 23:59:59'),
-    (4810, 195, 'templates', '2025-07-01 00:00:00');
+    (4810, 195, 'templates', '2025-07-01 00:00:00'),
+    (4901, 301, 'backlinks', '2024-01-09 10:00:00'),
+    (4902, 302, 'backlinks', '2024-01-15 11:00:00'),
+    (4903, 303, 'backlinks', '2024-01-22 12:00:00');

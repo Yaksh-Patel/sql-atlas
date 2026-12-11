@@ -33,8 +33,8 @@ the range, so a long gap (say a chequebook skipped by thousands) costs thousands
   numbers can fill another account's real gap.
 - **Reporting the neighbours.** `cheque_number` and `next_number` are the cheques that *were*
   presented on either side of the run, not its first and last missing numbers.
-- **`next_number - cheque_number`** counts one too many: from 205 to 209 is a step of 4, but
-  only three numbers (206, 207, 208) are missing.
+- **`next_number - cheque_number`** counts one too many: from 45 to 49 is a step of 4, but
+  only three numbers (46, 47, 48) are missing.
 - **`next_number <> cheque_number + 1`.** "Not the next number" also catches a repeat, a step
   of 0, which then reports a "run" from n + 1 to n - 1 with -1 cheques missing.
 - **`NOT IN` in the series approach.** With an unreadable (NULL) number in the subquery, `NOT IN`

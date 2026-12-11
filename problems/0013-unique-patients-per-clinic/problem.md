@@ -19,8 +19,8 @@ several times at a clinic, with the email typed slightly differently each time.
 
 Two records **at the same clinic** are the same patient when their emails match after ignoring
 letter case and any spaces at the start or end. Emails have no other differences worth cleaning.
-A record with no email (`email` is NULL) can't be matched to anything, so it is a patient of its
-own. A person registered at two clinics counts once at each.
+A record with no email (`email` is NULL; it is never empty or only spaces) can't be matched to
+anything, so it is a patient of its own. A person registered at two clinics counts once at each.
 
 For example, a clinic with the records `' Mina.Rao@example.com'`, `'mina.rao@example.com '` and
 two with no email has 3 patients.

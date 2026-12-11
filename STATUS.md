@@ -15,23 +15,18 @@ The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot
 
 **Done 2026-12-11, in parallel: chunks 16, 17, 20 and 21a** (Done entries below).
 
-**Chunk 18 review done 2026-12-11; waiting on Yaksh's picks.** Read
-`docs/brainstorming/chunk18/findings.md` (merged, grouped 1–5 with a recommendation each); the
-detail and ready-made test rows and traps are in `review-a.md` (0001–0054) and `review-b.md`
-(0055–0107), both run on `claude-fable-5-2`. No correct answer is rejected anywhere; about 25
-confirmed holes where a wrong answer passes (10 problems never test the year). Apply only what he
-approves, as hidden tests, traps and wording. Then full build, unit, Chrome e2e.
-Scratch copies `_w18-a/` and `_w18-b/` (repo root, **untracked: never commit**) hold the probes
-and the proposed tests already applied: copy from there, then delete both folders.
-`_w18-b/tools` is a symlink to `tools/` (generated tests import `../../../tools/lib/rng`, so a
-scratch folder must sit at the same depth as `problems/`, or link `tools`).
+**Chunk 18 done 2026-12-11** (Done entry below). **Next: chunk 19, trap hunting** (PLAN →
+Chunk 19): Opus writes the `tools/` script, **Fable 5.2** writes the candidate wrong answers
+(spawn with the Agent tool's `model: "fable"`, general-purpose agent, and ask it to state its
+model ID first). Seed it with group 5 of `docs/brainstorming/chunk18/findings.md` (the Lows
+Yaksh skipped: far-fetched wrong answers that already pass, ready-made in `review-a.md` /
+`review-b.md`), and tell it what chunk 18 already closed so it doesn't repeat them. Then 21b once
+Yaksh picks items from `docs/brainstorming/ui-critique.md`.
 
-**Chunk 18 brief (kept for reference): the Fable 5.2 hostile review** of the rewritten statements (PLAN → Chunk 18).
-Feed it the four logs in `docs/brainstorming/chunk17/` (block-a … block-d): each lists, per
-problem, every rule kept, reworded or moved into the worked example, plus a "For the reviewer"
-list. **Spawn the reviewer with the Agent tool's `model: "fable"`** (general-purpose agent, not
-the PayZen "readonly … fable-5" one); without it, it runs on the chat's Opus 5.5. Ask it to state
-its model ID first in its report. The main chat stays on Opus 5.5. Then 19 (trap hunting), and 21b once Yaksh picks items from `docs/brainstorming/ui-critique.md`.
+**Scratch copies for probing a problem**: a repo-root folder at the same depth as `problems/`
+(`_wNN-x/` with `problems/_domains` and `_taxonomy.yaml` copied in; generated tests import
+`../../../tools/lib/rng`). A probe in `traps/` that "passes every test" is a confirmed hole; a
+probe in `alt/` that fails is a confirmed rejection. Never commit these folders.
 
 **First real CI run of the new workflow: green and deployed** (run 48777727259, 8 min end to
 end vs 22–37 before). Jobs: build 99 s, unit 69 s, e2e shards 83–362 s (shards 7–8 are tiny,
@@ -48,18 +43,10 @@ end vs 22–37 before). Jobs: build 99 s, unit 69 s, e2e shards 83–362 s (shar
 - Engine chip stuck at "Loading PostgreSQL N%" if one of the three engine files fails
   (`downloadAssets` in `client.svelte.ts`). Pinned by a `test.fail()` in `e2e/engine.spec.ts`.
 
-**For chunk 18/19 from the writers' logs** (highlights; full lists in the logs):
-- 0081: two alts agree with the reference only because no test has a 0.00 purchase: add one.
-- 0097: unrounded fractions; one alt returns numeric where the reference returns float8 and
-  both pass. Decide whether to ask for rounding.
-- 0003 (and 0037, 0060 once each) tripped the 1 s gate under load from parallel agents; fine
-  alone, but 0003's `alt/self-join-ends.sql` is near the edge (1074 ms once).
-- 0071, 0080: explanations still quote the old worked examples (still correct).
-- 0094's worked example differs from the approved draft (it reused a sample answer; now
-  invented numbers). Revert if Yaksh wants the approved text exactly.
-- Length: every block's medians are still over target (Easy ~170–215, Medium ~240–265, Hard
-  ~240–350) because no tested rule was dropped. 0107 (427), 0061 (384), 0084 (391), 0086 (383)
-  are the longest.
+**Left over from chunk 17's logs:** statement length. Every block's medians are still over
+target (Easy ~170–215, Medium ~240–265, Hard ~240–350) because no tested rule was dropped. 0107
+(427), 0061 (384), 0084 (391), 0086 (383) are the longest. 0094's worked example differs from the
+approved draft (new invented numbers, checked correct in 18); revert only if Yaksh asks.
 
 **Models** (Yaksh, 2026-12-11): Opus 5.5 by default. **Fable 5.2** for chunk 18 (hostile review),
 chunk 19's wrong answers, and chunk 21's design critique. Run one or two Fable agents at a time.
@@ -68,10 +55,15 @@ chunk 19's wrong answers, and chunk 21's design critique. Run one or two Fable a
 until Yaksh raises it.
 
 **Pushes are batched** (Yaksh, 2026-12-10: every push runs a 25–40 min Actions run): commit each
-chunk locally, push every 2–3 chunks, and check the run once it's done. **Pushed 2026-12-11** with chunks 17, 20 and 21a (CI green, live). **Unpushed:** the STATUS commit
-  recording that run.
+chunk locally, push every 2–3 chunks, and check the run once it's done. **Pushed 2026-12-11** with chunks 17, 20 and 21a (CI green, live),
+and again with chunk 18 (review + fixes): check that run's result at the next turn.
 
 ## Waiting on Yaksh (at his pace; details in `docs/archive/STATUS-v1.md`)
+
+- **0013 blank emails (from 18):** the reference treats an empty or all-spaces email as a real
+  email, so blank records at a clinic would merge into one patient. The statement now says emails
+  are never blank, so it never shows. Ask whether to define "blank counts as no email" instead
+  (reference, alts and hints would change).
 
 - **Chunk 21a landed:** pick which UI items to build in 21b from `docs/brainstorming/ui-critique.md`
   (top: results pane too small after Submit, verdict header too tall, 158 px of chrome above the
@@ -118,6 +110,23 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
     leave STATUS ready to continue and resume the same agents after the reset.
 
 ## Done on 2026-12-11
+
+- **Chunk 18, hostile review and fixes** (two Fable 5.2 reviewers, confirmed `claude-fable-5-2`;
+  two Opus writers applied; ~1 h):
+  - Findings: `docs/brainstorming/chunk18/findings.md` (merged), `review-a.md`, `review-b.md`.
+    No correct answer was rejected anywhere. About 25 confirmed holes where a wrong answer
+    passed. Yaksh approved groups 1–4 as recommended and skipped group 5 (Lows, now chunk 19
+    seeds).
+  - Applied in 30 problems (logs: `applied-a.md`, `applied-b.md`): new hidden tests or rows and
+    a trap per hole (10 problems never tested the year; same-moment and midnight edges in 0019,
+    0028, 0044, 0086; rounding-too-early in 0015, 0023, 0024, 0062, 0067; untested filters in
+    0058, 0082, 0084, 0098, 0100). Wording: 0013, 0021, 0022, 0035, 0059, 0081. 0003's slow
+    `alt/self-join-ends.sql` dropped. Explanations: 0066 (keep the final sort), 0071, 0080.
+  - Expected outputs changed only where approved: 0062 test 09 (+2 rows), 0086 tests 04 and 08.
+  - Leads closed with no change: 0097 (no rounding rule needed), 0094 (example correct), 0060
+    (gate didn't trip again).
+  - Checks: build:problems 107/0 errors/0 warnings, unit 593 + 1 expected fail, check clean,
+    full build, Chrome e2e 448 passed (8.1 min).
 
 - **Planning and tidying** (no site change):
   - Planned the v1.1 quality pass with Yaksh (chunks 16–21 in PLAN) and the model for each chunk.

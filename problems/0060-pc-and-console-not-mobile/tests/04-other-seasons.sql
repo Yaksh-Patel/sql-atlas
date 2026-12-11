@@ -1,5 +1,5 @@
 -- name: Sessions in other seasons
--- checks: Mobile sessions last season or next season don't rule a player out; PC or console sessions outside the season don't count towards qualifying.
+-- checks: Mobile sessions last season, next season or in the same months of 2024 don't rule a player out; PC or console sessions outside the season don't count towards qualifying.
 INSERT INTO players VALUES
     (3301, 'ashcomb'),
     (3302, 'velvetnook'),
@@ -20,4 +20,5 @@ INSERT INTO sessions VALUES
     (53010, 3304, 'pc',      '2025-03-09 18:15:00', '2025-03-09 19:45:00'),
     (53011, 3305, 'pc',      '2025-07-17 21:25:00', '2025-07-17 22:40:00'),
     (53012, 3305, 'console', '2025-07-18 21:30:00', '2025-07-18 23:05:00'),
-    (53013, 3305, 'mobile',  '2025-08-22 12:10:00', '2025-08-22 12:25:00');
+    (53013, 3305, 'mobile',  '2025-08-22 12:10:00', '2025-08-22 12:25:00'),
+    (53014, 3301, 'mobile',  '2024-08-03 09:00:00', '2024-08-03 09:20:00');

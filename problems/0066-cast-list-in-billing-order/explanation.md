@@ -24,6 +24,10 @@ by `name` alone: two titles can share a name.
 - **No `ORDER BY` inside `STRING_AGG`.** Rows in a group come in whatever order the engine reads
   them, which here is roughly the order they were loaded. It can look right on tidy data and
   break on the next import.
+- **No final `ORDER BY`.** Here the rows happen to come back in `title_id` order anyway, because
+  Postgres sorts the rows by the grouping columns to build each ordered `STRING_AGG`. That is a
+  side effect of the plan, not a promise: nothing guarantees it, and a different plan or engine
+  returns the rows in another order. Keep the `ORDER BY title_id`.
 - **Inner join.** `JOIN cast_credits` drops titles with no credits, so they disappear from the
   page instead of showing an empty cast line.
 - **Ordering by name.** `ORDER BY c.performer` gives an alphabetical list, not the billing.

@@ -41,6 +41,6 @@ Find the five pairs bought together most often.
 | `orders_together` | the number of delivered orders containing both |
 | `lift` | the pair's lift, rounded to 2 decimal places |
 
-One row per pair, each pair once. Order by `orders_together`, highest first, then by `lift`,
-highest first, then by `product_a` and then `product_b`, lowest first, and keep the first five
-rows. With fewer than five pairs, return them all; with none, return no rows.
+One row per pair, each pair once. Order by `orders_together`, highest first, then by `lift` as
+shown (rounded), highest first, then by `product_a` and then `product_b`, lowest first, and keep
+the first five rows. With fewer than five pairs, return them all; with none, return no rows.

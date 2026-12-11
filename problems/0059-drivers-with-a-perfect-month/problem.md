@@ -17,8 +17,8 @@ Tarnway Logistics gives a "perfect month" bonus to drivers who kept every delive
 bonus for June 2025 is being worked out now, after the month has closed.
 
 A shipment belongs to June 2025 if its `promised_date` is from 1 to 30 June 2025, whenever it was
-delivered, or if it hasn't been delivered yet. Shipments promised for other months don't count,
-for or against a driver.
+delivered and even if it hasn't been delivered yet. Shipments promised for other months don't
+count, for or against a driver.
 
 A June shipment is **on time** if it was handed over on or before its promised date, at any time
 of day. A shipment still out (no `delivered_at`) has missed its promise and **counts as late**.

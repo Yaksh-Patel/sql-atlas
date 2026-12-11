@@ -1,5 +1,5 @@
 -- name: Edges of the month
--- checks: Visits at 07:00 on 1 March and 20:45 on 31 March count; visits on 28 February and 1 April don't, and a cell whose only visits fall just outside March shows 0.
+-- checks: Visits at 07:00 on 1 March and 20:45 on 31 March count; visits on 28 February and 1 April don't, nor do visits in March 2024 or March 2026, and a cell whose only visits fall outside March 2025 shows 0.
 INSERT INTO clinics VALUES
     (4, 'Riverside',  'Kestwick'),
     (5, 'Old Forge',  'Brantley');
@@ -16,4 +16,6 @@ INSERT INTO appointments VALUES
     (5107, 1106, 5, 'gp_checkup',        'completed', '2025-03-31 07:00:00'),
     (5108, 1107, 5, 'nutrition_consult', 'completed', '2025-03-01 08:15:00'),
     (5109, 1108, 5, 'nutrition_consult', 'completed', '2025-03-15 12:00:00'),
-    (5110, 1109, 5, 'nutrition_consult', 'completed', '2025-03-31 19:30:00');
+    (5110, 1109, 5, 'nutrition_consult', 'completed', '2025-03-31 19:30:00'),
+    (5111, 1110, 4, 'nutrition_consult', 'completed', '2024-03-12 10:00:00'),
+    (5112, 1111, 5, 'gp_checkup',        'completed', '2026-03-20 15:30:00');

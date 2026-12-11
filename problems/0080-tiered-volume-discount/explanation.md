@@ -36,17 +36,18 @@ to reason about but builds a row per unit, which gets slow on very large quantit
 ## Common mistakes
 
 - **A flat rate for the tier reached.** Looking up the tier the quantity falls in and applying
-  its percentage to every unit is how many real price lists work, but not this one: a 120-unit
-  line would get 15% off all 120 units.
+  its percentage to every unit is how many real price lists work, but not this one: the 80-unit
+  line in the example would get 10% off all 80 units, a discount of 20.00 instead of 9.25.
 - **One unit short per band.** `LEAST(quantity, to_unit) - from_unit` treats the band as
-  half-open. A line of exactly 10 units then gets no discount on its tenth unit.
+  half-open. The 80-unit line in the example then gets 39 units at 4% and 20 at 10%, one
+  short in each band.
 - **Losing the open top tier.** `CASE WHEN quantity <= to_unit THEN … ELSE to_unit - from_unit
   + 1 END` falls to the `ELSE` branch when `to_unit` is NULL, the result is NULL, and `SUM`
   silently skips it, so the biggest lines lose their best discount.
 - **An inner join.** Lines below the first tier (and every line, when the tier table is empty)
   have no matching tier and vanish instead of showing a 0 discount.
-- **Integer division.** `band_units * discount_pct / 100` is all integers, so 40 units at 3%
-  becomes 1 unit's worth instead of 1.2. Bring the `numeric` price in before dividing.
+- **Integer division.** `band_units * discount_pct / 100` is all integers, so the example's 40
+  units at 4% become 1 unit's worth instead of 1.6. Bring the `numeric` price in before dividing.
 - **Rounding each band.** Rounding every band to cents before adding them up can be a cent or
   more out once two or three bands are involved. Round the line's total once.
 

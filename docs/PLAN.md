@@ -643,7 +643,7 @@ one or two agents at a time (seven Opus writers at once already hit the 5-hour s
 - Check: full build, unit, Chrome e2e; spot-read a sample of statements against the old ones.
 - **Done when:** every statement meets the chunk 16 rules and the checks are green.
 
-### Chunk 18: Hostile review of all 107 problems · **Fable 5.2**
+### Chunk 18: Hostile review of all 107 problems · **Fable 5.2** · ✅ DONE 2026-12-11 (findings and logs in `docs/brainstorming/chunk18/`)
 - On the rewritten statements, look for: two readings that give different answers; correct
   answers the grader rejects (type, rounding, order, ties); wrong answers it accepts.
 - Output: a findings list for Yaksh, ranked. Apply only what he approves (wording, a sample row,

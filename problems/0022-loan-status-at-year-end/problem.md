@@ -33,6 +33,6 @@ since 1 March 2024 that went `in_arrears` on 6 January 2025 stood at `active`.
 |---|---|
 | `loan_id` | the loan |
 | `status` | its status at the close of 31 December 2024 |
-| `status_since` | the `changed_at` of the change that set that status (a timestamp) |
+| `status_since` | the `changed_at` of that latest change (a timestamp), even when the change before it recorded the same status |
 
 Exactly one row per loan. Row order doesn't matter.

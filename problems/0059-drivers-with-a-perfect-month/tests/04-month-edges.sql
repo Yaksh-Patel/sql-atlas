@@ -1,5 +1,5 @@
 -- name: Shipments across the month edges
--- checks: The promised date puts a shipment in June: a June promise delivered late on 1 July counts against June, a July promise delivered on 30 June doesn't count, and a late May promise delivered in June doesn't spoil June.
+-- checks: The promised date puts a shipment in June: a June promise delivered late on 1 July counts against June, a July promise delivered on 30 June doesn't count, a late May promise delivered in June doesn't spoil June, and nor does a late June 2024 promise.
 INSERT INTO drivers VALUES
     (130, 'Dev Moorcroft',  2),
     (131, 'Ines Kallas',    5),
@@ -21,4 +21,5 @@ INSERT INTO shipments VALUES
     (50314, 132, 'express',  '2025-06-08', '2025-06-08 13:35:00'),
     (50315, 132, 'standard', '2025-06-15', '2025-06-14 11:00:00'),
     (50316, 132, 'standard', '2025-06-22', '2025-06-22 17:20:00'),
-    (50317, 132, 'next_day', '2025-06-30', '2025-06-30 23:30:00');
+    (50317, 132, 'next_day', '2025-06-30', '2025-06-30 23:30:00'),
+    (50318, 132, 'standard', '2024-06-10', '2024-06-12 10:00:00');

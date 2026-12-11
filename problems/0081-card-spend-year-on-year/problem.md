@@ -20,8 +20,8 @@ A **card purchase** is a `debit` with a `merchant_category`. Card refunds (`cred
 category) are ignored: they neither add to spend nor reduce it. Rows with no category are never
 card spend. A purchase belongs to the calendar month of its `posted_at` (UTC), from 00:00 on the
 first day up to, but not including, 00:00 on the first day of the next month. A month's
-**spend** is the total `amount` of its card purchases. The data covers 2023 to 2025, and some
-months have no card purchases.
+**spend** is the total `amount` of its card purchases. Every amount is more than 0. The data
+covers 2023 to 2025, and some months have no card purchases.
 
 Compare each 2025 month only with the same month of 2024, never 2023. For example, if March 2025
 has 250.00 of spend and March 2024 had 200.00, growth is 25.0; if April 2025 has 300.00 and April

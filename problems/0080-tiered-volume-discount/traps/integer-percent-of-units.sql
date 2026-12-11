@@ -1,4 +1,4 @@
--- Multiplies the band's units by the percent and divides by 100 before bringing in the price: both are integers, so the division truncates (40 units at 3% become 1 unit's worth, not 1.2).
+-- Multiplies the band's units by the percent and divides by 100 before bringing in the price: both are integers, so the division truncates (40 units at 4% become 1 unit's worth, not 1.6).
 WITH per_line AS (
     SELECT l.line_id,
            l.quantity,
