@@ -28,7 +28,8 @@ stream plus a users table. A problem declares only the tables and columns it nee
   `source`, `words`). Several app versions report at once, so a key can be missing, JSON `null`, or
   a number sent as a string; each problem says how to treat them. `search` events carry `source`
   (`toolbar`, `command_bar`, `quick_open`), `latencyMs` and `resultCount`; `app_open` carries
-  `coldStart` and `latencyMs`.
+  `coldStart` and `latencyMs`. Other event types can carry a `source` key too, so pick `search`
+  events by `event_type`, never by the keys present.
 - `daily_actives` (rollup, only in problems that need it): `active_users` is the number of distinct
   users active that UTC date, in the low thousands (about 2,000 to 8,000). The rollup for a date
   runs after the date ends, so today's row, or a date whose rollup failed, has `active_users` NULL

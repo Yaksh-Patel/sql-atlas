@@ -34,7 +34,7 @@ and columns it needs.
 
 | Table / column | Meaning |
 |---|---|
-| `products.kind text` | `item` (sold on its own) or `bundle` (a gift bundle made of other products). An item's `list_price` may be NULL when it hasn't been priced yet; a bundle's `list_price` is the bundle's own selling price. |
+| `products.kind text` | `item` (sold on its own) or `bundle` (a gift bundle made of other products). An item's `list_price` may be NULL when it hasn't been priced yet; a bundle's `list_price` is the bundle's own selling price, and can be NULL too. |
 | `bundle_components` | one row per component of a bundle: `bundle_id int`, `component_id int`, `quantity int` (1 or more), primary key `(bundle_id, component_id)`. A component may itself be a bundle; bundles never contain themselves, directly or indirectly. |
 
 ## Trade accounts (added 2026-12-10)

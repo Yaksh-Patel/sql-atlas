@@ -47,7 +47,8 @@ the tables and columns it needs.
   `orig_utm_campaign` (added by the share button) and `utm_campaign_id`. `utm_campaign` values
   are typed by hand, so their case varies.
 - `site_events.event_type` is one of `ad_click`, `signup`, `purchase`, `page_view`,
-  `basket_add` (lower case). Event ids start from 1. A visitor can repeat any event, and nothing
+  `basket_add` (lower case). Event ids start from 1 and are unique, but don't follow
+  `occurred_at` (events arrive late and are backfilled): order by time, not by id. A visitor can repeat any event, and nothing
   forces the steps to happen in funnel order.
 
 ## Added 2026-12-09
