@@ -1,6 +1,7 @@
 // Chunk 8: progress survives reloads, drafts restore, and export / import / transfer link
 // move progress between browsers. Each test gets a fresh browser context (empty storage).
 import { readFileSync } from 'node:fs';
+import { deflateRawSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import type { CompiledProblem, ProblemIndex } from '../src/lib/problems/types';
 
@@ -177,6 +178,38 @@ test('a transfer link moves progress to another browser after a confirm', async 
 test('a damaged transfer link says so and imports nothing', async ({ page }) => {
 	await page.goto('progress/#import=1abc');
 	await expect(page.getByRole('alert')).toContainText('transfer link');
+	await expect(page.locator('[data-totals]')).toContainText('0 solved');
+});
+
+/** A transfer link's hash payload for `file`, made the way transfer.ts makes it (format "1"). */
+const transferHash = (file: unknown) =>
+	'#import=1' + deflateRawSync(JSON.stringify(file)).toString('base64url');
+
+test('"Not now" on a transfer link imports nothing, and a reload does not ask again', async ({ page }) => {
+	const at = '2026-12-01T10:00:00.000Z';
+	const file = {
+		app: 'sql-atlas',
+		version: 1,
+		exportedAt: at,
+		progress: { [first.slug]: { status: 'solved', firstSolvedAt: at, lastAttemptAt: at, runs: 1, submits: 1 } },
+		drafts: {}
+	};
+	await page.goto(`progress/${transferHash(file)}`);
+	const confirm = page.getByRole('region', { name: 'Import from a transfer link?' });
+	await expect(confirm).toContainText('1 problem (1 solved)');
+	await confirm.getByRole('button', { name: 'Not now' }).click();
+	await expect(confirm).toHaveCount(0);
+	await expect(page.locator('[data-totals]')).toContainText('0 solved');
+	await page.reload();
+	await expect(page.locator('[data-totals]')).toContainText('0 solved');
+	await expect(confirm).toHaveCount(0);
+	expect(await storageKeys(page)).not.toContain('sql-atlas:v1:progress');
+});
+
+test('a well-formed transfer link that holds another app\'s data is refused', async ({ page }) => {
+	await page.goto(`progress/${transferHash({ app: 'something-else', progress: {} })}`);
+	await expect(page.getByRole('alert')).toContainText("isn't a SQL Atlas progress file");
+	await expect(page.getByRole('region', { name: 'Import from a transfer link?' })).toHaveCount(0);
 	await expect(page.locator('[data-totals]')).toContainText('0 solved');
 });
 

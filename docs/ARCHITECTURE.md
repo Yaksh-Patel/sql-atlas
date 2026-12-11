@@ -323,9 +323,11 @@ interface ProgressStore {
 
 ## 8. Deploy: Decided (built in chunk 3)
 
-- Public repo `Yaksh-Patel/sql-atlas` → `.github/workflows/deploy.yml` on every push: `npm ci`,
-  `build:problems` (quality gates), `npm test`, `npm run check`, `build:site` with
-  `BASE_PATH=/sql-atlas`; on `main` only, upload `build/` and deploy with `actions/deploy-pages`.
+- Public repo `Yaksh-Patel/sql-atlas` → `.github/workflows/deploy.yml` on every push (jobs since
+  chunk 20): `build` (`npm ci`, `build:problems` with the quality gates and `--traps-json`,
+  `build:site` with `BASE_PATH=/sql-atlas`, once) → `unit` (`npm test`, `npm run check`) and
+  `e2e` (8 Playwright shards serving that same build, `E2E_PREBUILT=1`) in parallel → `deploy`
+  on `main` only (`build/` via `actions/deploy-pages`), after all of them pass.
   Locally `npm run build` runs `build:problems` then `build:site`.
 - `build:site` = `build:seo` then `vite build`. `build:seo` (`tools/build-seo.ts`) reads
   `static/data/index.json` and writes `static/og/<slug>.png` + `og/site.png` (1200×630 Open

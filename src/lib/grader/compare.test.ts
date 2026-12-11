@@ -256,3 +256,45 @@ describe('mixed float columns', () => {
 		expect(compare(bad, e, ORDERED)).toMatchObject({ pass: false, reason: { kind: 'value-mismatch', column: 'b' } });
 	});
 });
+
+describe('edge cases (chunk 20)', () => {
+	it('matches float rows whose values only differ in the last bit, in any order', () => {
+		const e = rs(['k', TEXT], ['a', FLOAT8])(['x', '0.1'], ['x', '0.30000000000000004'], ['y', '0.2']);
+		const got = rs(['k', TEXT], ['a', FLOAT8])(['y', '0.20000000000000001'], ['x', '0.3'], ['x', '0.1']);
+		expect(compare(got, e, UNORDERED).pass).toBe(true);
+	});
+
+	it('keeps -0 equal to 0, and NULL apart from 0, in float columns', () => {
+		expect(compare(rs(['a', FLOAT8])(['-0']), rs(['a', FLOAT8])(['0']), UNORDERED).pass).toBe(true);
+		expect(compare(rs(['a', FLOAT8])([null]), rs(['a', FLOAT8])(['0']), UNORDERED).pass).toBe(false);
+	});
+
+	it('compares int8 values past 2^53 exactly', () => {
+		const e = rs(['n', INT8])(['9007199254740993']);
+		expect(compare(rs(['n', INT8])(['9007199254740992']), e, UNORDERED).pass).toBe(false);
+		expect(compare(rs(['n', NUMERIC])(['9007199254740993.0']), e, UNORDERED).pass).toBe(true);
+	});
+
+	it('compares a padded char(n) column as text, so the padding counts', () => {
+		const BPCHAR = 1042;
+		expect(compare(rs(['c', BPCHAR])(['ab  ']), rs(['c', TEXT])(['ab']), UNORDERED).pass).toBe(false);
+	});
+
+	it('says "wrong order" for float rows that match within the tolerance', () => {
+		const e = rs(['a', FLOAT8])(['1'], ['2']);
+		const got = rs(['a', FLOAT8])(['2'], ['1.0000000000000002']);
+		expect(compare(got, e, ORDERED)).toMatchObject({ pass: false, reason: { kind: 'wrong-order', row: 0 } });
+	});
+
+	// KNOWN BUG (found in chunk 20, not fixed: src/ was out of scope). With two or more float
+	// columns, the multiset match sorts rows by their float values and pairs them greedily, so two
+	// rows whose first float differs only within the tolerance can sort differently on each side
+	// and fail to pair: a correct answer is rejected. No current problem can hit it (the one
+	// unordered problem with two float columns, season-standing-by-region, has a unique
+	// player_id). When compare.ts is fixed, this test fails: turn `it.fails` into `it`.
+	it.fails('matches rows with two float columns whose first values differ within the tolerance', () => {
+		const e = rs(['a', FLOAT8], ['b', FLOAT8])(['0.5', '0.25'], ['0.5000000000000001', '0.75']);
+		const got = rs(['a', FLOAT8], ['b', FLOAT8])(['0.5000000000000001', '0.25'], ['0.5', '0.75']);
+		expect(compare(got, e, UNORDERED).pass).toBe(true);
+	});
+});

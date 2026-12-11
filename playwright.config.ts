@@ -37,8 +37,10 @@ export default defineConfig({
 				]
 			: [])
 	],
+	// CI builds the site once (BASE_PATH=/sql-atlas) and hands build/ and .svelte-kit/output (what
+	// `vite preview` serves) to every e2e shard, so E2E_PREBUILT=1 skips the build here.
 	webServer: {
-		command: `npm run build:site && npx vite preview --port ${PORT} --strictPort`,
+		command: `${process.env.E2E_PREBUILT ? '' : 'npm run build:site && '}npx vite preview --port ${PORT} --strictPort`,
 		env: { BASE_PATH: BASE },
 		url: `http://localhost:${PORT}${BASE}/`,
 		reuseExistingServer: !process.env.CI,

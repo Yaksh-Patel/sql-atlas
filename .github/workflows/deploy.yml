@@ -1,6 +1,11 @@
 # Build, test and deploy to GitHub Pages (https://yaksh-patel.github.io/sql-atlas/).
 # Pull requests and other branches run the same checks without deploying.
 # One-time setting: Settings → Pages → Source: GitHub Actions.
+#
+# Jobs (chunk 20): `build` compiles the problems (the quality gates, 1 s gate included) and builds
+# the site once, under /sql-atlas. The unit tests and the e2e shards test that same build, in
+# parallel, and `deploy` publishes it only when all of them pass. The e2e tests took 20–32 min on
+# one runner; split over 8 runners they take a few minutes each.
 name: Build and deploy
 
 on:
@@ -19,7 +24,9 @@ concurrency:
 
 jobs:
   build:
+    name: Compile problems and build the site
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -30,8 +37,56 @@ jobs:
 
       - run: npm ci
 
+      # Also writes which tests each trap fails, for e2e/submit.spec.ts (saves every e2e worker a
+      # full rebuild of the problems). node_modules/.cache: git-ignored, and not part of the site.
       - name: Compile problems (quality gates)
-        run: npm run build:problems
+        run: npm run build:problems -- --traps-json node_modules/.cache/sql-atlas/traps.json
+
+      - name: Build site
+        run: npm run build:site
+        env:
+          BASE_PATH: /sql-atlas
+
+      # For the test jobs: .svelte-kit/output is what `vite preview` serves (build/ is a copy of
+      # it, for Pages), static/data is read by the tests, and the trap list. One tar, because
+      # upload-artifact skips hidden folders like .svelte-kit; uncompressed, because
+      # upload-artifact zips it. The test jobs unpack it after `npm ci`, which would delete
+      # node_modules/.cache.
+      - name: Pack the build for the test jobs
+        run: tar -cf site.tar .svelte-kit/output static/data node_modules/.cache/sql-atlas/traps.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: site.tar
+          # Long enough to re-run only the failed jobs of a run the next day.
+          retention-days: 3
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: build
+
+  unit:
+    name: Unit tests and type check
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+
+      - run: tar -xf site.tar
 
       - name: Unit tests
         run: npm test
@@ -39,23 +94,50 @@ jobs:
       - name: Type check
         run: npm run check
 
-      # Uses the runner's installed Google Chrome (playwright.config.ts: channel 'chrome'), so
-      # no browser download. Builds the site itself under /sql-atlas and serves it.
-      - name: End-to-end tests
-        run: npm run test:e2e
+  e2e:
+    name: End-to-end tests (${{ matrix.shard }}/8)
+    needs: build
+    runs-on: ubuntu-latest
+    # A shard takes a few minutes; this only stops a hung one from running for hours.
+    timeout-minutes: 25
+    strategy:
+      # Let every shard finish, so one run reports every failing test.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
 
-      - name: Build site
-        run: npm run build:site
-        env:
-          BASE_PATH: /sql-atlas
-
-      - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - uses: actions/setup-node@v7
         with:
-          path: build
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+
+      - run: tar -xf site.tar
+
+      # Uses the runner's installed Google Chrome (playwright.config.ts: channel 'chrome'), so
+      # no browser download. Serves the build job's site with `vite preview` under /sql-atlas.
+      - name: End-to-end tests
+        run: npx playwright test --shard=${{ matrix.shard }}/8
+        env:
+          E2E_PREBUILT: '1'
+          E2E_TRAPS_JSON: node_modules/.cache/sql-atlas/traps.json
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-failures-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
 
   deploy:
-    needs: build
+    needs: [build, unit, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
