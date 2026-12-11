@@ -13,25 +13,42 @@ problems unless he asks.
 **Next: the v1.1 quality pass** (PLAN → *v1.1*, chunks 16–21; planned with Yaksh 2026-12-11).
 The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot.
 
-**Chunk 16 is done** (Yaksh approved the rule 2026-12-11: length targets as drafted, **a worked
-example in every statement**). It now lives in CONTENT.md §2, rules 2 and 7.
+**Done 2026-12-11, in parallel: chunks 16, 17, 20 and 21a** (Done entries below).
 
-**Next session: run chunks 17, 20 and 21a in parallel** (PLAN → *v1.1*; Yaksh asked for this
-2026-12-11). Who owns which files is set out at the top of PLAN's v1.1 section; keep to it.
-- **17:** Opus 5.5 writers rewrite every statement and its hints to CONTENT §2. There are four
-  blocks of about 27 problems, run in two waves of two. Each writer lists every rule it reworded
-  or moved into the sample.
-- **20:** one Opus 5.5 agent makes CI faster. It is the only agent that builds the site or runs
-  Playwright.
-- **21a:** one Fable 5.2 agent writes a UI critique from screenshots of the live site to
-  `docs/brainstorming/ui-critique.md`.
-  **Spawn it with the Agent tool's `model: "fable"`.** Leaving it out runs the agent on the
-  main chat's model (Opus 5.5). Use the general-purpose agent, not the PayZen
-  "readonly … fable-5" agent, which is pinned to the older Fable 5 and can only read files.
-  Ask it to state its model ID at the top of its report, to confirm it ran on Fable 5.2.
+**Next: chunk 18, the Fable 5.2 hostile review** of the rewritten statements (PLAN → Chunk 18).
+Feed it the four logs in `docs/brainstorming/chunk17/` (block-a … block-d): each lists, per
+problem, every rule kept, reworded or moved into the worked example, plus a "For the reviewer"
+list. Then 19 (trap hunting), and 21b once Yaksh picks items from `docs/brainstorming/ui-critique.md`.
 
-When they finish, merge, then run the full build, unit and Chrome e2e myself, commit, and push
-(that makes 3+ chunks). Then 18 (Fable review), 19, and 21b once Yaksh picks from the critique.
+**First, check the first real CI run of the new workflow** (chunk 20: `build` → `unit` + 8
+`e2e` shards → `deploy`; expected ~6–8 min instead of 22–37). Watch for: `vite preview` serving
+the unpacked `.svelte-kit/output` in a clean checkout; artifact upload/download time; shard
+balance (3–6 carry the submit tests). The job names changed (no branch protection known to
+depend on them).
+
+**Small `src/` fixes queued for 21b** (found this session, not yet fixed):
+- Submissions list prints raw runtimes (`13.200000286102295 ms`): round `s.ms` at
+  `src/routes/problems/[slug]/+page.svelte` ~line 1114.
+- Hints render as plain text, so backticks show literally (`{h}` in the same file, hints tab).
+  Render inline code (and the last hint's SQL) properly.
+- Grader: with 2+ float columns in an unordered result, near-equal floats can pair wrongly
+  (`compare.ts`; no current problem hits it). Pinned by an `it.fails` in `compare.test.ts`:
+  flip it to `it` when fixed.
+- Engine chip stuck at "Loading PostgreSQL N%" if one of the three engine files fails
+  (`downloadAssets` in `client.svelte.ts`). Pinned by a `test.fail()` in `e2e/engine.spec.ts`.
+
+**For chunk 18/19 from the writers' logs** (highlights; full lists in the logs):
+- 0081: two alts agree with the reference only because no test has a 0.00 purchase: add one.
+- 0097: unrounded fractions; one alt returns numeric where the reference returns float8 and
+  both pass. Decide whether to ask for rounding.
+- 0003 (and 0037, 0060 once each) tripped the 1 s gate under load from parallel agents; fine
+  alone, but 0003's `alt/self-join-ends.sql` is near the edge (1074 ms once).
+- 0071, 0080: explanations still quote the old worked examples (still correct).
+- 0094's worked example differs from the approved draft (it reused a sample answer; now
+  invented numbers). Revert if Yaksh wants the approved text exactly.
+- Length: every block's medians are still over target (Easy ~170–215, Medium ~240–265, Hard
+  ~240–350) because no tested rule was dropped. 0107 (427), 0061 (384), 0084 (391), 0086 (383)
+  are the longest.
 
 **Models** (Yaksh, 2026-12-11): Opus 5.5 by default. **Fable 5.2** for chunk 18 (hostile review),
 chunk 19's wrong answers, and chunk 21's design critique. Run one or two Fable agents at a time.
@@ -40,14 +57,13 @@ chunk 19's wrong answers, and chunk 21's design critique. Run one or two Fable a
 until Yaksh raises it.
 
 **Pushes are batched** (Yaksh, 2026-12-10: every push runs a 25–40 min Actions run): commit each
-chunk locally, push every 2–3 chunks, and check the run once it's done. **Unpushed:**
-- `ae11273` (STATUS: 10h live, CI green);
-- the 2026-12-11 restructure commit (this STATUS, the archive, PLAN-2, chunks 16–21, the style
-  draft).
+chunk locally, push every 2–3 chunks, and check the run once it's done. **Pushed 2026-12-11** with chunks 17, 20 and 21a (see "First, check the first real CI run").
 
 ## Waiting on Yaksh (at his pace; details in `docs/archive/STATUS-v1.md`)
 
-- **Chunk 21a, when it lands:** pick which UI items to build in 21b.
+- **Chunk 21a landed:** pick which UI items to build in 21b from `docs/brainstorming/ui-critique.md`
+  (top: results pane too small after Submit, verdict header too tall, 158 px of chrome above the
+  workspace, flat panes in dark, Accepted under-celebrated; 10 S-effort quick wins).
 - **Content reviews** while he solves problems. For each batch, the judgment calls are under its
   heading in the archive: *Batch 10h*, *10g*, *10f*, *10e*, *10d*, and *Batch 10a/10b/10c* for
   the launch set (chunk 12c). Apply his lists whenever he brings them.
@@ -102,3 +118,16 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Unpu
 - **Chunk 16, statement style rule**: approved by Yaksh (worked example in every statement);
   moved into CONTENT.md §2 (rules 2 and 7); the draft file now records the decision. Planned
   the parallel trio for next session (17 + 20 + 21a) and who owns which files.
+- **Chunks 17, 20, 21a, run in parallel** (two waves of two Opus writers, one Opus CI agent, one
+  Fable 5.2 critic; ~1 h wall time, no spend limit hit):
+  - **17:** all 107 statements and hints rewritten (only the body and `hints`; front matter
+    otherwise byte-identical, checked across all 107). No SQL left in any statement; every
+    statement has a worked example and an order sentence matching `ordered`.
+  - **20:** CI split into `build` → `unit` + 8 e2e shards → `deploy`; measured from 4 real
+    runs, e2e was ~92% of the time (1236–1900 s). New `--traps-json` build flag; new
+    `e2e/engine.spec.ts`; more transfer-link and grader tests; two `src/` bugs pinned as
+    expected failures (above). ARCHITECTURE §8 updated.
+  - **21a:** `docs/brainstorming/ui-critique.md`, confirmed run on `claude-fable-5-2`;
+    screenshots were in the session scratchpad (not kept).
+  - Integrated check: build:problems 107/0 errors, unit 593 + 1 expected fail, check clean,
+    Chrome e2e 448 passed (5.5 min).

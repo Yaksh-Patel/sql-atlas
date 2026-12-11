@@ -606,7 +606,7 @@ the thin spots in `docs/archive/STATUS-v1.md` → *Coverage after 10h*.
 
 ## v1.1: quality pass (planned 2026-12-11)
 
-**Run in parallel next (Yaksh asked, 2026-12-11): chunks 17, 20 and 21a.** They touch separate
+**Ran in parallel on 2026-12-11 (done): chunks 17, 20 and 21a.** They touched separate
 files:
 - **17** edits only `problems/*/problem.md` (statement body and hints). Writers run only
   `build:problems --check`, which writes nothing.
@@ -635,7 +635,7 @@ one or two agents at a time (seven Opus writers at once already hit the 5-hour s
 - **Done when:** Yaksh approves and CONTENT.md says it. Approved 2026-12-11: the targets as drafted,
   and **a worked example in every statement**.
 
-### Chunk 17: Rewrite every statement and its hints · Opus 5.5 (parallel writers)
+### Chunk 17: Rewrite every statement and its hints · Opus 5.5 (parallel writers) · ✅ DONE 2026-12-11 (logs in `docs/brainstorming/chunk17/`)
 - All 107 `problem.md` files: only the statement body and `hints`. Data, tests, solutions,
   traps, titles and explanations are untouched, so the build gates hold as they are.
 - Writers own disjoint blocks of problems, run 2–3 at a time. Each lists every rule it reworded
@@ -657,7 +657,7 @@ one or two agents at a time (seven Opus writers at once already hit the 5-hour s
 - **Done when:** no candidate wrong answer passes, or each one that does is judged acceptable by
   Yaksh.
 
-### Chunk 20: Faster CI and better tests · Opus 5.5
+### Chunk 20: Faster CI and better tests · Opus 5.5 · ✅ Built 2026-12-11 (green locally; first real run to check)
 - The last run took 37 min (the one before took 26 min); Chrome e2e takes about 6 min locally.
   Time each CI step, then cache (PGlite, Playwright browsers, compiled problems), parallelise or
   shard e2e, and drop duplicate work (the build re-run in tests).
@@ -670,6 +670,7 @@ one or two agents at a time (seven Opus writers at once already hit the 5-hour s
   Playwright script in the scratchpad, so it needs no local server) and write a ranked critique
   and a direction (layout, type, spacing, motion, the workspace) to
   `docs/brainstorming/ui-critique.md`. Yaksh picks what to do.
+- 21a ✅ DONE 2026-12-11: `docs/brainstorming/ui-critique.md` (22 ranked items, 10 quick wins).
 - **21b (Opus 5.5):** build the picked items over rounds of screenshots; update DESIGN.md; keep
   contrast and axe green. It touches `src/` and `e2e/`, so don't run it alongside chunk 20.
 - **Done when:** Yaksh likes the result on the live site.
