@@ -56,8 +56,10 @@ browser, so the two can never disagree on dialect.
 
 ## Where things are
 
-- `STATUS.md`: handoff log. **Read first**; it names the current chunk.
-- `docs/PLAN.md`: the chunked plan. **Read only the current chunk.**
+- `STATUS.md`: handoff log. **Read first**; it names the current chunk. The full v1 log (Done
+  entries, every batch's judgment calls, coverage tables) is in `docs/archive/STATUS-v1.md`.
+- `docs/PLAN.md`: the chunked plan. **Read only the current chunk.** Phase 2 (domain, sign-in;
+  parked) is in `docs/PLAN-2.md`.
 - `docs/PRODUCT.md`: pages, layout, filters, behaviour.
 - `docs/ARCHITECTURE.md`: engine, grading, problem format, storage, deploy, Phase 2.
 - `docs/CONTENT.md`: taxonomy and how to write a problem and its tests.
@@ -75,5 +77,5 @@ browser, so the two can never disagree on dialect.
 
 ## Session ritual
 
-Read STATUS → read the current chunk in PLAN → work (Opus 5.5 throughout) → verify →
+Read STATUS → read the current chunk in PLAN → work (Opus 5.5, or Fable 5.2 where the chunk names it) → verify →
 update STATUS → commit by explicit paths → `/clear`.

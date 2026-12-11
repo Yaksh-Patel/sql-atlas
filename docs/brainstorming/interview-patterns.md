@@ -181,7 +181,7 @@ percentiles 5, subqueries 5.
 **Approved by Yaksh 2026-12-10** with one change: #11 was "Customers reached by both email and
 post" (INTERSECT), swapped for the UNION ALL problem above (my recommendation; INTERSECT was too
 basic). #12 and #13 kept as proposed. **Built 2026-12-10** by seven parallel writers as
-0081–0093 in list order (#1 → 0081 … #13 → 0093); final titles and judgment calls are in STATUS
+0081–0093 in list order (#1 → 0081 … #13 → 0093); final titles and judgment calls are in `docs/archive/STATUS-v1.md`
 under *Batch 10g*. Site after it: 93 problems, 30 Easy / 37 Medium / 26 Hard.
 
 Study plans (placed as planned, blurb counts updated; #4 and #6 in the Hard set's renamed
@@ -224,7 +224,7 @@ approval, blurb counts updated.
 
 **Approved by Yaksh 2026-12-10** as proposed, no changes. **Built 2026-12-10** by seven
 parallel writers as 0094–0107 in list order (#1 → 0094 … #14 → 0107); final titles and
-judgment calls are in STATUS under *Batch 10h*. Site after it: 107 problems, 36 Easy / 40
+judgment calls are in `docs/archive/STATUS-v1.md` under *Batch 10h*. Site after it: 107 problems, 36 Easy / 40
 Medium / 31 Hard. One change to a trap: #13's "UNION ALL never ends" is a UNION ALL capped at 4
 hops (the build can't kill a runaway query; the never-ending case is taught in the explanation).
 

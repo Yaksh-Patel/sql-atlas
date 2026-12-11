@@ -13,8 +13,9 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 - One chunk per session by default, then `/clear`. When Yaksh says "do as many chunks as you
   can", run consecutive chunks, commit each separately, verify each before starting the next,
   and stop at anything that needs his eyes (content review, deploy settings, decisions).
-- **Model**: **Opus 5.5 for every chunk** (Yaksh, 2026-12-05). The `sonnet`/`opus`/`haiku` tags
-  on the chunks below are historical; ignore them and don't suggest switching models.
+- **Model**: **Opus 5.5 by default** (Yaksh, 2026-12-05). **Fable 5.2 only where a v1.1 chunk
+  names it** (Yaksh, 2026-12-11: chunks 18, 19 and 21). The `sonnet`/`opus`/`haiku` tags on the
+  older chunks are historical; ignore them and don't suggest other switches.
 - Every chunk ends with: tests green, STATUS.md updated, a commit by explicit paths.
 - Order is **risk-first**: the engine spike and grader come before any UI, because if
   in-browser Postgres can't isolate tests or kill runaway queries, the architecture changes.
@@ -41,8 +42,8 @@ personal site / ML Atlas. Everything in the repo so work can continue on another
 Roughly 16 sessions for v1. **v1 is live (2026-12-06).** The ordered **Post-launch** chunks
 are all built (12b ✅ → 10d ✅ → 12d ✅ → 10e ✅ → 12e ✅ → 12f ✅ → 10f ✅ → 12g ✅ → 12h ✅ →
 12i ✅ → 12j ✅ → 10g ✅ → 10h ✅). **Content is paused at 107 problems** (Yaksh, 2026-12-10).
-**Nothing is left but Phase 2** (domain, sign-in; parked, see the end), the unordered Backlog,
-and Yaksh's reviews, which he does at his own pace while solving problems.
+**Next: the v1.1 quality pass** (chunks 16–21, near the end of this file). Phase 2 (domain,
+sign-in) is parked and lives in `docs/PLAN-2.md`.
 
 ---
 
@@ -294,7 +295,7 @@ and `SideBySide.svelte` shows both outputs with differences marked.
 Yaksh, 2026-12-06: "nothing to review for now", so 10d goes first; 12c runs whenever he brings a
 list (it can share a session with any later chunk).
 Yaksh, 2026-12-06: "keep in backlog, will check later in detail." He looked over the live site;
-the detailed pass over the launch problems is still to do (10d went first, on his say-so). The judgment calls to check are listed in STATUS under *Batch 10a*, *10b*, *10c*
+the detailed pass over the launch problems is still to do (10d went first, on his say-so). The judgment calls to check are listed in `docs/archive/STATUS-v1.md` under *Batch 10a*, *10b*, *10c*
 (the main one: 0013 counts each record with no email as its own patient). Session shape: he
 goes through problems (live site or the files), lists changes; apply them, rebuild, keep every
 gate and the e2e matrix green.
@@ -302,7 +303,7 @@ gate and the e2e matrix green.
 
 ### Chunk 10d: Content batch (~10 problems) · Needs Yaksh (review) · **Built 2026-12-06**
 Built: 13 problems, 0041–0053 (2 JSON); every thin spot now has 2+. Awaiting his review on the
-live site; judgment calls in STATUS under *Batch 10d*.
+live site; judgment calls in `docs/archive/STATUS-v1.md` under *Batch 10d*.
 
 Yaksh, 2026-12-06: "add many more problems … plan it in proper chunks." Batches of ~10, each
 with a coverage goal, written by parallel agents (he asks for speed) and reviewed like 10a–c,
@@ -352,11 +353,11 @@ them. Phase 2 stays parked.
 
 ### Chunk 10e: Content batch, thinnest spots (~12 problems) · Needs Yaksh (review, at his pace) · **Built 2026-12-10**
 Built: 12 problems, 0054–0065 (list approved by Yaksh 2026-12-09). Judgment calls and the
-coverage table for the next batch are in STATUS under *Batch 10e*.
+coverage table for the next batch are in `docs/archive/STATUS-v1.md` under *Batch 10e*.
 Same process as 10d: plan the list first and show it to Yaksh before writing (he asked to see
 it), then parallel writers, review against CONTENT.md (original, rule 8, rule 9, 3–6 traps each
 caught by a hidden test, gate 10), full matrix and e2e green, push, check CI and the live site.
-Coverage goals (from the table under *Batch 10d* in STATUS):
+Coverage goals (from the table under *Batch 10d* in `docs/archive/STATUS-v1.md`):
 - **Easy** window functions, ranking and CTEs (none today; a beginner jumps straight to Medium).
 - **Medium/Hard strings** (all three are Easy).
 - **having** and **set-ops** at Medium and Hard (two each, none Hard).
@@ -396,7 +397,7 @@ skipped while the engine is busy), so it was built rather than parked (ARCHITECT
 - **Done when:** the toggles are live, saved across reloads, with e2e + axe green.
 
 ### Chunk 10f: Interview-pattern batch (~12–15 problems) · Needs Yaksh (review, at his pace) · **Built 2026-12-10**
-Built: 15 problems, 0066–0080 (list approved by Yaksh 2026-12-10). Judgment calls in STATUS
+Built: 15 problems, 0066–0080 (list approved by Yaksh 2026-12-10). Judgment calls in `docs/archive/STATUS-v1.md`
 under *Batch 10f*; the checklist is in `docs/brainstorming/interview-patterns.md`.
 Yaksh, 2026-12-09: "scrape LeetCode problems and if similar ones are not added then add those
 too, even where the topics are covered, for more practice." **Changed to fit the rules:** no
@@ -515,7 +516,7 @@ what to try. Everything stays in the browser (a static catalogue; no model, no s
   PGlite and asserts the entry matches the real error, so a PGlite upgrade that rewords a
   message fails the test instead of silently dropping the hint. e2e: GROUP BY and unknown
   column (with did-you-mean) on a real problem; axe in both themes.
-- **For Yaksh**: the wording of the catalogue (a list in STATUS to skim).
+- **For Yaksh**: the wording of the catalogue (a list in `docs/archive/STATUS-v1.md` to skim).
 - **Done when:** live, unit + e2e + axe green.
 
 ### Chunk 12i: Bookmarks and notes · **Built 2026-12-10**
@@ -563,7 +564,7 @@ the current and longest streak beside it.
 - **Done when:** live, unit + e2e + axe green.
 
 ### Chunk 10g: Content batch (~12 problems) · Needs Yaksh (review at his pace) · **Built 2026-12-10**
-Built: 13 problems, 0081–0093 (list approved by Yaksh 2026-12-10). Judgment calls in STATUS under
+Built: 13 problems, 0081–0093 (list approved by Yaksh 2026-12-10). Judgment calls in `docs/archive/STATUS-v1.md` under
 *Batch 10g*.
 Same method as 10e/10f: I propose a list first (title, difficulty, domain, category, the trap),
 Yaksh approves, then parallel writers, one per domain pair, each in its own `_w10g-<name>/`
@@ -582,7 +583,7 @@ scratch folder, reviewed and merged here.
 
 
 ### Chunk 10h: Content batch (~14 problems) · Needs Yaksh (review at his pace) · ✅ DONE 2026-12-10 (live)
-Built: 14 problems, 0094–0107 (list approved by Yaksh 2026-12-10). Judgment calls in STATUS under
+Built: 14 problems, 0094–0107 (list approved by Yaksh 2026-12-10). Judgment calls in `docs/archive/STATUS-v1.md` under
 *Batch 10h*.
 Same method as 10g. Every checklist row is covered, so the list adds new techniques (weighted
 ratios, as-of joins, unpivot, overlapping pairs, bucketing, PERCENT_RANK / CUME_DIST, FIFO,
@@ -599,32 +600,64 @@ categories and adds Hard problems. **Proposed 2026-12-10** in
 content, use the 10g/10h method (propose a list in `docs/brainstorming/interview-patterns.md`,
 he approves, parallel writers two problems each in `_w10i-<name>/`; seven Opus writers at once
 hit the 5-hour spend limit in 10h). Candidates then: distinct users over a rolling 7 days, and
-the thin spots in STATUS → *Coverage after 10h*.
+the thin spots in `docs/archive/STATUS-v1.md` → *Coverage after 10h*.
 
 ---
 
-## Phase 2 (after v1; detail these chunks when v1 is live)
+## v1.1: quality pass (planned 2026-12-11)
 
-**Parked, 2026-12-09 (Yaksh):** "keep custom domain and sign-in aside for quite some long time,
-since that requires a lot of thinking from my end." Don't propose chunks 13–15 until he raises
-them.
+Asked for by Yaksh on 2026-12-11. No new problems (content stays at 107). The work is making
+what exists clearer, better checked, faster to test and better looking. **Order:** 16 → 17 → 18
+→ 19 (each builds on the last); 20 and 21 don't depend on them and can go in any slot.
+**Model per chunk** (Yaksh, 2026-12-11): Opus 5.5 unless the chunk names Fable 5.2. Run Fable as
+one or two agents at a time (seven Opus writers at once already hit the 5-hour spend limit).
 
-### Chunk 13: Custom domain · `sonnet` · Needs Yaksh (buy domain, DNS)
-- Launch was on github.io (decided 2026-12-05), so users will have progress there. Follow
-  ARCHITECTURE §9 **option 2**: serve the new domain from Cloudflare Pages / Netlify, keep the
-  github.io build as a "we moved" page that forwards progress via `#import=…`, and only then
-  announce the new address. Don't set a custom domain on the GitHub Pages repo itself (that
-  redirects server-side and strands the data).
+### Chunk 16: Statement style rule · Opus 5.5 · Needs Yaksh (approve) · **Draft written 2026-12-11**
+- Draft: `docs/brainstorming/statement-style.md`. Its rules: context in 2–3 sentences; no SQL in
+  statements; order, rounding and NULLs in plain words, naming the columns; define, don't warn;
+  keep every rule the tests check; SQL only in the last hint; length targets. It includes a
+  worked rewrite of 0094 and two open points for Yaksh.
+- After approval: move the rules into CONTENT.md §2 (replacing rules 2 and 7) and update the
+  hint wording in CONTENT §2 rule 7.
+- **Done when:** Yaksh approves and CONTENT.md says it.
 
-### Chunk 14: Sign-in + sync design · `opus` · Needs Yaksh (accounts)
-- Choose Supabase vs Firebase, write the schema and RLS policy, sync protocol and conflict rules
-  (ARCHITECTURE §10), privacy page draft. Keys outside the repo (`~/.sql-atlas/`) and in CI secrets.
+### Chunk 17: Rewrite every statement and its hints · Opus 5.5 (parallel writers)
+- All 107 `problem.md` files: only the statement body and `hints`. Data, tests, solutions,
+  traps, titles and explanations are untouched, so the build gates hold as they are.
+- Writers own disjoint blocks of problems, run 2–3 at a time. Each lists every rule it reworded
+  or moved into the sample (input for chunk 18).
+- Check: full build, unit, Chrome e2e; spot-read a sample of statements against the old ones.
+- **Done when:** every statement meets the chunk 16 rules and the checks are green.
 
-### Chunk 15: Sign-in + sync build · `sonnet`
-- `SyncedProgressStore`, sign-in UI (header avatar menu, "sync your progress" prompt after a few
-  solves), first-sign-in merge, sign-out, delete account.
+### Chunk 18: Hostile review of all 107 problems · **Fable 5.2**
+- On the rewritten statements, look for: two readings that give different answers; correct
+  answers the grader rejects (type, rounding, order, ties); wrong answers it accepts.
+- Output: a findings list for Yaksh, ranked. Apply only what he approves (wording, a sample row,
+  a new hidden test or trap).
+- **Done when:** the list is reviewed and the approved fixes are live.
 
-### Backlog (unordered)
+### Chunk 19: Trap hunting · Opus 5.5 for the script, **Fable 5.2** for the wrong answers
+- A script (`tools/`) runs a set of candidate wrong queries per problem against the hidden tests
+  and reports any that pass. Fable writes 10–20 plausible mistakes per problem.
+- A wrong query that passes means a missing test: add the test (and the trap file) so it fails.
+- **Done when:** no candidate wrong answer passes, or each one that does is judged acceptable by
+  Yaksh.
+
+### Chunk 20: Faster CI and better tests · Opus 5.5
+- The last run took 37 min (the one before took 26 min); Chrome e2e takes about 6 min locally.
+  Time each CI step, then cache (PGlite, Playwright browsers, compiled problems), parallelise or
+  shard e2e, and drop duplicate work (the build re-run in tests).
+- Look for test gaps the trap hunting doesn't cover (grader, engine restart, import links).
+- **Done when:** CI is clearly faster, still green, and catches what it caught before.
+
+### Chunk 21: UI made very good · **Fable 5.2** design critique, then Opus 5.5 builds
+- Fable reviews screenshots of every page in both themes and writes a ranked critique and a
+  direction (layout, type, spacing, motion, the workspace). Yaksh picks what to do.
+- Opus builds the picked items over rounds of screenshots; DESIGN.md is updated; contrast and
+  axe stay green.
+- **Done when:** Yaksh likes the result on the live site.
+
+## Backlog (unordered)
 Moved out on 2026-12-06 into the ordered Post-launch chunks: custom test cases (12b), the
 content review (12c), more problems (10d+), slow but correct answers (12d). On 2026-12-09:
 study plans (12e) and the editor extras (12f).
