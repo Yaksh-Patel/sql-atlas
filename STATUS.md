@@ -20,11 +20,9 @@ Feed it the four logs in `docs/brainstorming/chunk17/` (block-a … block-d): ea
 problem, every rule kept, reworded or moved into the worked example, plus a "For the reviewer"
 list. Then 19 (trap hunting), and 21b once Yaksh picks items from `docs/brainstorming/ui-critique.md`.
 
-**First, check the first real CI run of the new workflow** (chunk 20: `build` → `unit` + 8
-`e2e` shards → `deploy`; expected ~6–8 min instead of 22–37). Watch for: `vite preview` serving
-the unpacked `.svelte-kit/output` in a clean checkout; artifact upload/download time; shard
-balance (3–6 carry the submit tests). The job names changed (no branch protection known to
-depend on them).
+**First real CI run of the new workflow: green and deployed** (run 48777727259, 8 min end to
+end vs 22–37 before). Jobs: build 99 s, unit 69 s, e2e shards 83–362 s (shards 7–8 are tiny,
+4–6 the slowest: rebalancing could save ~2 min if ever worth it), deploy 9 s.
 
 **Small `src/` fixes queued for 21b** (found this session, not yet fixed):
 - Submissions list prints raw runtimes (`13.200000286102295 ms`): round `s.ms` at
@@ -57,7 +55,8 @@ chunk 19's wrong answers, and chunk 21's design critique. Run one or two Fable a
 until Yaksh raises it.
 
 **Pushes are batched** (Yaksh, 2026-12-10: every push runs a 25–40 min Actions run): commit each
-chunk locally, push every 2–3 chunks, and check the run once it's done. **Pushed 2026-12-11** with chunks 17, 20 and 21a (see "First, check the first real CI run").
+chunk locally, push every 2–3 chunks, and check the run once it's done. **Pushed 2026-12-11** with chunks 17, 20 and 21a (CI green, live). **Unpushed:** the STATUS commit
+  recording that run.
 
 ## Waiting on Yaksh (at his pace; details in `docs/archive/STATUS-v1.md`)
 
