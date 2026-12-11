@@ -1,8 +1,10 @@
-# Statement style (draft for chunk 16, waiting on Yaksh)
+# Statement style (chunk 16, approved by Yaksh 2026-12-11)
 
 Drafted 2026-12-11 from Yaksh's asks: statements read too heavy, take long to get through, and
-sometimes give the code away. Once he approves this, the rules replace CONTENT.md §2 rules 2
-and 7. Chunk 17 then rewrites every statement and hint to match.
+sometimes give the code away. **Approved 2026-12-11**: the length targets as drafted, and **a
+worked example in every statement**. The rules now live in CONTENT.md §2 (rules 2 and 7), which
+is the version to follow. This file keeps the reasons and the worked rewrite. Chunk 17 rewrites
+every statement and hint to match.
 
 **Where we are (measured 2026-12-11):** statement length (words, output table included) has a
 median of 239 for Easy, 304 for Medium and 354 for Hard; the longest is 659. **106 of 107**
@@ -91,8 +93,7 @@ trap ("**not** the average of the daily rates"). The middle hint also has SQL (`
   that nothing the tests depend on was lost.
 - The rewritten statements then go to chunk 18 (the Fable 5.2 hostile review).
 
-## Open points for Yaksh
+## Decided (Yaksh, 2026-12-11)
 
-- Are the length targets right (Easy 150 / Medium 200 / Hard 280)?
-- Should a statement end with **one** worked example (as in 0094 above), or only when a rule
-  is easy to misread?
+- Length targets: Easy about 150 / Medium about 200 / Hard about 280, as drafted.
+- **Every statement gets one worked example**, not only the ones with an easy-to-misread rule.

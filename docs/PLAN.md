@@ -606,20 +606,34 @@ the thin spots in `docs/archive/STATUS-v1.md` → *Coverage after 10h*.
 
 ## v1.1: quality pass (planned 2026-12-11)
 
+**Run in parallel next (Yaksh asked, 2026-12-11): chunks 17, 20 and 21a.** They touch separate
+files:
+- **17** edits only `problems/*/problem.md` (statement body and hints). Writers run only
+  `build:problems --check`, which writes nothing.
+- **20** owns `.github/`, the Playwright and Vitest config, `e2e/` and the test files. It is the
+  only agent that builds the site or runs Playwright (`build/` and port 4173 are shared).
+- **21a** is read-only. It screenshots the live site and writes one critique file.
+
+No test depends on statement wording (checked 2026-12-11). Held back: 18 (needs 17's text), 19
+(after 18, which may add tests too) and 21b (needs Yaksh's picks, and it clashes with 20 over
+`src/` and `e2e/`). About spend: 17's writers go in two waves of two, so at most four agents
+run at once (two writers, one CI agent, one Fable agent).
+
 Asked for by Yaksh on 2026-12-11. No new problems (content stays at 107). The work is making
 what exists clearer, better checked, faster to test and better looking. **Order:** 16 → 17 → 18
 → 19 (each builds on the last); 20 and 21 don't depend on them and can go in any slot.
 **Model per chunk** (Yaksh, 2026-12-11): Opus 5.5 unless the chunk names Fable 5.2. Run Fable as
 one or two agents at a time (seven Opus writers at once already hit the 5-hour spend limit).
 
-### Chunk 16: Statement style rule · Opus 5.5 · Needs Yaksh (approve) · **Draft written 2026-12-11**
+### Chunk 16: Statement style rule · Opus 5.5 · ✅ DONE 2026-12-11 (approved; now CONTENT.md §2 rules 2 and 7)
 - Draft: `docs/brainstorming/statement-style.md`. Its rules: context in 2–3 sentences; no SQL in
   statements; order, rounding and NULLs in plain words, naming the columns; define, don't warn;
   keep every rule the tests check; SQL only in the last hint; length targets. It includes a
   worked rewrite of 0094 and two open points for Yaksh.
 - After approval: move the rules into CONTENT.md §2 (replacing rules 2 and 7) and update the
   hint wording in CONTENT §2 rule 7.
-- **Done when:** Yaksh approves and CONTENT.md says it.
+- **Done when:** Yaksh approves and CONTENT.md says it. Approved 2026-12-11: the targets as drafted,
+  and **a worked example in every statement**.
 
 ### Chunk 17: Rewrite every statement and its hints · Opus 5.5 (parallel writers)
 - All 107 `problem.md` files: only the statement body and `hints`. Data, tests, solutions,
@@ -651,10 +665,12 @@ one or two agents at a time (seven Opus writers at once already hit the 5-hour s
 - **Done when:** CI is clearly faster, still green, and catches what it caught before.
 
 ### Chunk 21: UI made very good · **Fable 5.2** design critique, then Opus 5.5 builds
-- Fable reviews screenshots of every page in both themes and writes a ranked critique and a
-  direction (layout, type, spacing, motion, the workspace). Yaksh picks what to do.
-- Opus builds the picked items over rounds of screenshots; DESIGN.md is updated; contrast and
-  axe stay green.
+- **21a (Fable 5.2, read-only):** screenshot every page of the **live site** in both themes (a
+  Playwright script in the scratchpad, so it needs no local server) and write a ranked critique
+  and a direction (layout, type, spacing, motion, the workspace) to
+  `docs/brainstorming/ui-critique.md`. Yaksh picks what to do.
+- **21b (Opus 5.5):** build the picked items over rounds of screenshots; update DESIGN.md; keep
+  contrast and axe green. It touches `src/` and `e2e/`, so don't run it alongside chunk 20.
 - **Done when:** Yaksh likes the result on the live site.
 
 ## Backlog (unordered)

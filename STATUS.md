@@ -13,12 +13,21 @@ problems unless he asks.
 **Next: the v1.1 quality pass** (PLAN → *v1.1*, chunks 16–21; planned with Yaksh 2026-12-11).
 The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot.
 
-**Current chunk: 16, statement style rule.** The draft is written:
-`docs/brainstorming/statement-style.md`. **Waiting on Yaksh to approve it**, along with its two
-open points (the length targets, and whether every statement gets one worked example). Then:
-- move the rules into CONTENT.md §2;
-- start **chunk 17**, the rewrite of all 107 statements and hints by Opus 5.5 writers, 2–3 at a
-  time.
+**Chunk 16 is done** (Yaksh approved the rule 2026-12-11: length targets as drafted, **a worked
+example in every statement**). It now lives in CONTENT.md §2, rules 2 and 7.
+
+**Next session: run chunks 17, 20 and 21a in parallel** (PLAN → *v1.1*; Yaksh asked for this
+2026-12-11). Who owns which files is set out at the top of PLAN's v1.1 section; keep to it.
+- **17:** Opus 5.5 writers rewrite every statement and its hints to CONTENT §2. There are four
+  blocks of about 27 problems, run in two waves of two. Each writer lists every rule it reworded
+  or moved into the sample.
+- **20:** one Opus 5.5 agent makes CI faster. It is the only agent that builds the site or runs
+  Playwright.
+- **21a:** one Fable 5.2 agent writes a UI critique from screenshots of the live site to
+  `docs/brainstorming/ui-critique.md`.
+
+When they finish, merge, then run the full build, unit and Chrome e2e myself, commit, and push
+(that makes 3+ chunks). Then 18 (Fable review), 19, and 21b once Yaksh picks from the critique.
 
 **Models** (Yaksh, 2026-12-11): Opus 5.5 by default. **Fable 5.2** for chunk 18 (hostile review),
 chunk 19's wrong answers, and chunk 21's design critique. Run one or two Fable agents at a time.
@@ -34,7 +43,7 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Unpu
 
 ## Waiting on Yaksh (at his pace; details in `docs/archive/STATUS-v1.md`)
 
-- **Chunk 16:** approve the statement style rule (the draft above).
+- **Chunk 21a, when it lands:** pick which UI items to build in 21b.
 - **Content reviews** while he solves problems. For each batch, the judgment calls are under its
   heading in the archive: *Batch 10h*, *10g*, *10f*, *10e*, *10d*, and *Batch 10a/10b/10c* for
   the launch set (chunk 12c). Apply his lists whenever he brings them.
@@ -86,3 +95,6 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Unpu
     `git log -- STATUS.md`) and Phase 2 to
     `docs/PLAN-2.md`.
   - Pointed PLAN and the checklist at the archive for judgment calls.
+- **Chunk 16, statement style rule**: approved by Yaksh (worked example in every statement);
+  moved into CONTENT.md §2 (rules 2 and 7); the draft file now records the decision. Planned
+  the parallel trio for next session (17 + 20 + 21a) and who owns which files.

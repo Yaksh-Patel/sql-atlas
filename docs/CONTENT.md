@@ -64,13 +64,33 @@ still declares its own tables; nothing is shared at run time.
    StrataScratch, HackerRank or a book. Generic patterns ("second-highest salary") are fair game
    as ideas, but the wording, tables and data must be new. No real company names or "asked at"
    claims. No employer data or schemas.
-2. **Statement**: the business question first, then the precise output spec: columns (in order,
-   with names), one row per what, rounding, how to treat NULLs and ties, and whether order
-   matters. If order matters, say exactly how (`ORDER BY revenue DESC, product_id`) and set
-   `ordered: true`. Name the output **type** wherever a natural answer could print differently
-   (a `date` vs a timestamp at midnight, a number vs the same digits as text): dates, timestamps,
-   intervals and text compare as exact Postgres text. Numbers compare by value (`2` = `2.0`), so
-   say how to round, not how many zeros to print.
+2. **Statement** (style approved by Yaksh 2026-12-11; the reasons and a worked rewrite are in
+   `docs/brainstorming/statement-style.md`). A solver reads it in about a minute and knows
+   exactly what to return, without being told how to write it.
+   - **Shape:**
+     - context in 2–3 sentences (who wants the answer and why);
+     - data notes, only for facts the schema and sample don't show and that change the answer;
+     - the task in one sentence;
+     - **one worked example**: a small concrete case and its answer ("275 clicks over 15,500
+       impressions is 1.77"), placed where the rule it shows is defined;
+     - the output table (columns in order, name and meaning) plus one line on grain and order.
+   - **No SQL.** Names in backticks are fine: tables, columns, output columns, literal values.
+     Clauses, expressions, functions and operators are not (`ORDER BY …`, `ROUND(…)`, `NULLIF`,
+     `INTERVAL '30 days'`, `<=`, `::date`). Say it in words.
+   - **Order in words, naming the columns:** "Order by `revenue`, highest first, then by
+     `product_id`" (and set `ordered: true`), or "Row order doesn't matter".
+   - **Rounding, NULLs and types in words:** "rounded to 2 decimal places"; "blank (NULL) when the
+     campaign was never shown". Name the output **type** wherever a natural answer could print
+     differently ("a date, not a timestamp"). Dates, timestamps, intervals and text compare as
+     exact Postgres text. Numbers compare by value (`2` = `2.0`), so say how to round, not how
+     many zeros to print.
+   - **Define, don't warn:** say what the answer means. Don't name the trap ("not the average of
+     the daily rates") or the technique ("use a LEFT JOIN"). Warnings belong in the hints and
+     the explanation.
+   - **Precise first:** every rule the hidden tests check stays, in words or shown in the
+     sample: windows and their edges, tie-breaks, what counts and what doesn't.
+   - **Length targets** (words, output table included): Easy about 150, Medium about 200, Hard
+     about 280. A problem may run over rather than drop a rule.
 3. **Ambiguity check**: if two reasonable readings give different answers, the statement is
    wrong, not the solver. Fix the wording or pin it with an example in the sample.
 4. **Sample data** (test 01): 8–20 rows per table, realistic values, and enough to show the
@@ -82,8 +102,9 @@ still declares its own tables; nothing is shared at run time.
    `COUNT(col)`, `INNER` where `LEFT` is needed, `RANK` vs `DENSE_RANK` vs `ROW_NUMBER`, `WHERE`
    instead of `HAVING`, `NOT IN` with a NULL in the subquery, `BETWEEN` on timestamps missing the
    last day, integer division, a join that fans out and double-counts. Aim for 3–6 per problem.
-7. **Hints**: 1–3, from a nudge to almost the answer. The last may quote a key line, never the
-   whole query.
+7. **Hints**: 1–3, from a nudge to almost the answer. The earlier hints are words only (names in
+   backticks are fine). **Only the last hint may show SQL**: the line or two that carry the idea,
+   never the whole query.
 8. **Explanation**: the approach, why the traps fail, and one "in a real interview, mention…"
    note where relevant. The Solution tab already shows the full reference query right above the
    explanation (with Copy to editor), so **never repeat the whole query**: quote only the line
