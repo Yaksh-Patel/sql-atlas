@@ -166,6 +166,11 @@ files are `NN-slug.sql` starting at `01`; the domain has a `problems/_domains/<s
 catch it. Aim for every trap to be caught by at least one hidden test, not only the sample (the
 pilots are; `tools/build-problems.test.ts` asserts it for them).
 
+**Trap hunting** (chunk 19): put candidate wrong answers in `_hunt/<NNNN-slug>/*.sql` (gitignored;
+leading `--` lines say what the mistake is) and run `npm run hunt:traps -- --only NNNN`. It reports
+each candidate as `HOLE` (passes every test), `ORDER` (passes only in insertion order), `caught`
+or `error`. A real HOLE becomes a new hidden test plus a trap file.
+
 ## 5. Study plans
 
 `problems/_plans.yaml` (chunk 12e) lists the study plans in display order: `slug`, `title`, a

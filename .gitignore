@@ -17,3 +17,5 @@ static/data/
 static/og/
 static/sitemap.xml
 vite.config.ts.timestamp-*
+# Trap-hunting candidates (npm run hunt:traps; chunk 19)
+_hunt/

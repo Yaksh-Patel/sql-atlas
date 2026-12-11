@@ -337,9 +337,9 @@ export function splitNote(sql: string): { note: string; sql: string } {
 	return { note: note.join(' ').trim(), sql: lines.join('\n').trim() + '\n' };
 }
 
-type Graded = { pass: true; error?: undefined } | { pass: false; message: string; error: boolean };
+export type Graded = { pass: true; error?: undefined } | { pass: false; message: string; error: boolean };
 
-async function grade(session: Session, i: number, sql: string, expected: ResultSet, opts: CompareOptions): Promise<Graded> {
+export async function grade(session: Session, i: number, sql: string, expected: ResultSet, opts: CompareOptions): Promise<Graded> {
 	let got: ResultSet;
 	try {
 		got = await runInSchema(session, `t${i}`, sql);
@@ -354,7 +354,7 @@ async function grade(session: Session, i: number, sql: string, expected: ResultS
  * Rewrites every table in the schema with its rows in reverse physical order. FK triggers are off
  * while rows move; a temp table keeps user-defined types intact (they are per schema).
  */
-async function reverseRows(session: Session, schema: string): Promise<void> {
+export async function reverseRows(session: Session, schema: string): Promise<void> {
 	const tables = await session.db.query<{ name: string }>(
 		`SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 		 WHERE n.nspname = $1 AND c.relkind = 'r' ORDER BY c.oid`,
