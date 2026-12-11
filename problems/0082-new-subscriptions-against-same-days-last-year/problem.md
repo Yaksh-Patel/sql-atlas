@@ -7,45 +7,41 @@ categories: [dates, ctes, aggregation, nulls]
 domain: streaming
 ordered: true
 hints:
-  - "Work out the cut-off once, from the data, then turn each window into a half-open range: from 1 January up to (but not including) midnight at the end of its last day. That way every subscription on the last day counts, whatever its time."
-  - Last year's last day is the cut-off minus one year. Postgres already does the right thing for a leap day (2024-02-29 minus a year is 2023-02-28). Take the year off the cut-off date first and add the day after; doing it the other way round moves the boundary in leap years.
-  - "Start FROM plans so every tier gets a row, LEFT JOIN subscriptions, and count each window with COUNT(s.subscription_id) FILTER (WHERE s.started_at >= this_from AND s.started_at < this_to). Growth is ROUND(100.0 * (this_year_subs - last_year_subs) / NULLIF(last_year_subs, 0), 1)."
+  - Work out the cut-off once, as a date, from the data. Each window is then a pair of bounds, its first day and the midnight after its last day, so every time on the last day falls inside.
+  - Start from `plans` so a tier with nothing in a window still gets a row, and count the two windows separately. For last year's end, take a year off the cut-off date first and then add a day. Postgres turns 29 February minus a year into 28 February; the other order lets a leap day in.
+  - "COUNT(s.subscription_id) FILTER (WHERE s.started_at >= this_from AND s.started_at < this_to), with last year's end as (cut_day - interval '1 year')::date + 1."
 added: 2026-12-10
 ---
 
 Halcyon Reel's growth team checks new subscriptions part-way through the year. Comparing the
-year so far with the whole of last year would always look bad (last year had more days in it),
-so they compare **this year to date** with **the same days last year**, tier by tier.
+year so far with all of last year would always look bad, so they compare **this year to date**
+with **the same days last year**, tier by tier.
 
-Each row of `subscriptions` is one new subscription. A viewer who starts, cancels and comes back,
-or who switches plan, gets a new row each time, and every row counts: count subscriptions, not
-viewers. A subscription's tier is its `plan`. Timestamps are UTC.
+Each row of `subscriptions` is one new subscription, and every row counts: a viewer who comes
+back or switches plan has several. A subscription's tier is its `plan`. Times are UTC.
 
-**The two windows**
+The **cut-off** is the calendar date of the latest `started_at` in the data, never today's date
+(there is always at least one subscription). The two windows:
 
-- The **cut-off** is the calendar date of the latest `started_at` in `subscriptions`. The data
-  is a snapshot, so the report must come from the data alone, never from today's date. There is
-  always at least one subscription.
-- **This year to date** runs from 1 January of the cut-off's year through the cut-off date. The
-  whole cut-off day counts, any time up to `23:59:59`.
-- **The same days last year** run from 1 January of the year before through the date with the
-  **same month and day** as the cut-off, again the whole of that day.
-- **Leap days.** If the cut-off is 29 February, the year before has no 29 February, so last
-  year's window ends on **28 February** (the whole of February). If the year before was the leap
-  year, its 29 February is inside the window only when the cut-off is in March or later. For
-  example, a cut-off of 28 February 2025 compares 1 Jan–28 Feb 2025 with 1 Jan–28 Feb 2024,
-  while a cut-off of 1 March 2025 compares with 1 Jan–1 Mar 2024, 29 February included.
-- Subscriptions outside both windows (older years, or later in last year than its last day)
-  don't count anywhere.
+- **This year to date**: from 00:00 on 1 January of the cut-off's year up to, but not including,
+  00:00 on the day after the cut-off.
+- **The same days last year**: from 00:00 on 1 January of the year before up to, but not
+  including, 00:00 on the day after last year's matching date. That date has the cut-off's month
+  and day, or is 28 February when the cut-off is 29 February.
 
-**Output columns**, in this order:
+A subscription outside both windows counts nowhere. For example, a cut-off of 28 February 2025
+compares 1 January to 28 February 2025 with 1 January to 28 February 2024, so 29 February 2024 is
+left out; a cut-off of 1 March 2025 runs last year to the end of 1 March 2024, 29 February
+included.
+
+Count each tier's subscriptions in both windows and the growth between them.
 
 | Column | Meaning |
 |---|---|
-| `plan` | the tier, one row for **every** plan in `plans`, even one with no subscriptions in either window |
-| `last_year_subs` | subscriptions in that tier in the same days last year (`0` if none) |
-| `this_year_subs` | subscriptions in that tier this year to date (`0` if none) |
-| `growth_pct` | `ROUND(100.0 * (this_year_subs - last_year_subs) / last_year_subs, 1)`, a `numeric` with one decimal; `-100.0` when there were some last year and none this year; **`NULL`** when `last_year_subs` is `0` (growth from nothing can't be measured) |
+| `plan` | the tier: one row for every plan in `plans`, even one with nothing in either window |
+| `last_year_subs` | its subscriptions in the same days last year; 0 if none |
+| `this_year_subs` | its subscriptions this year to date; 0 if none |
+| `growth_pct` | the change from last year to this year as a percentage of last year, rounded to 1 decimal place (3 to 4 is 33.3; some to none is -100.0); blank (NULL) when `last_year_subs` is 0 |
 
-Order the rows by tier, the plan with the fewest screens first:
-`ORDER BY screen_limit, plan` (from `plans`; `screen_limit` is not an output column).
+One row per plan. Order by the plan's `screen_limit` in `plans`, fewest screens first, then by
+`plan` (`screen_limit` is not an output column).

@@ -7,30 +7,29 @@ categories: [dates, nulls, filtering]
 domain: logistics
 ordered: false
 hints:
-  - promised_date is a date and delivered_at is a timestamp. Compare like with like.
-  - Turn the delivery time into a calendar date with delivered_at::date, then compare it with promised_date.
-  - Subtracting one date from another in Postgres gives a whole number of days.
+  - "`promised_date` is a date and `delivered_at` is a timestamp. Compare like with like: if the date is turned into a timestamp, it becomes midnight at the start of the promised day."
+  - Turn the delivery time into its calendar date, then compare that with `promised_date`. Count days late in calendar dates too, not in elapsed hours or day-of-month numbers.
+  - "delivered_at::date > promised_date picks the late ones, and delivered_at::date - promised_date gives a whole number of days."
 added: 2026-12-06
 ---
 
 Tarnway Logistics promises every customer a delivery date. The service desk wants a list of the
 shipments that missed it, and by how much.
 
-In the `shipments` table, `promised_date` is a calendar date and `delivered_at` is the moment the
-parcel was handed over. A shipment is **on time** if it was delivered on or before its promised
-date, at any time of day: a hand-over at 23:30 on the promised date is on time. It is **late** if
-it was delivered on a later calendar date (from 00:00 on the day after).
+In `shipments`, `promised_date` is a calendar date and `delivered_at` is the moment the parcel was
+handed over. Shipments still in transit have no `delivered_at` (it is NULL); they are not part
+of this report, however overdue they are.
 
-Shipments still in transit have no `delivered_at` (it is NULL). They are not part of this report,
-however overdue they are.
-
-**Output columns**, in this order:
+A shipment is **late** when it was delivered on a calendar date after its promised date. Any
+time on the promised date itself, up to 23:59:59, is on time; 00:00 on the next day is already
+late. For example, a parcel promised for 30 January and handed over at 18:30 on 2 February is
+3 days late.
 
 | Column | Meaning |
 |---|---|
 | `shipment_id` | the shipment |
 | `promised_date` | the date it was promised for |
 | `delivered_at` | when it was delivered |
-| `days_late` | whole calendar days between `promised_date` and the date of delivery, as an integer (delivered the day after the promised date = 1) |
+| `days_late` | calendar days from `promised_date` to the date of delivery, as a whole number (the day after the promised date is 1) |
 
-Return one row per late shipment. Row order doesn't matter.
+One row per late shipment. Row order doesn't matter.

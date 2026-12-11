@@ -7,30 +7,28 @@ categories: [case-when, pivoting, aggregation]
 domain: finance
 ordered: false
 hints:
-  - One row per account means one GROUP BY account_id. The credit and debit totals are two different sums over the same group.
-  - Make each sum look at only one direction, with CASE inside SUM (or FILTER). What should a sum over no matching rows give?
+  - One row per account means grouping by account. The credit and debit totals are two different sums over the same group, each looking at only one direction.
+  - "A sum over no matching rows (or over nothing but blanks) comes out NULL, not 0. An account with only credits must still show 0 debits and a real net flow."
   - SUM(CASE WHEN direction = 'credit' THEN amount ELSE 0 END), and the same for debits.
 added: 2026-12-06
 ---
 
-Quillfield Bank's monthly statement summary shows, for each account, how much money came in,
-how much went out, and the difference.
+Quillfield Bank's monthly statement summary shows, for each account, how much money came in, how
+much went out, and the difference.
 
-Every row in `transactions` is either a `credit` (money into the account) or a `debit` (money out
-of it); `amount` is always positive, and `direction` says which way it went. Some transactions
-have no account yet (`account_id` is NULL): payments the bank couldn't match. They belong to no
-account and must be left out.
+Each row in `transactions` is a `credit` (money in) or a `debit` (money out); `amount` is always
+positive, and `direction` says which way it went. Some transactions have no account yet
+(`account_id` is NULL): payments the bank couldn't match. They belong to no account.
 
-For each account that has at least one transaction, report its total credits, its total debits,
-and its **net flow**: total credits minus total debits.
-
-**Output columns**, in this order:
+For each account with at least one transaction, report its total credits, its total debits and
+its **net flow**: total credits minus total debits. For example, an account with a single debit
+of 12.00 shows credits 0, debits 12.00 and a net flow of -12.00.
 
 | Column | Meaning |
 |---|---|
 | `account_id` | the account |
-| `total_credits` | sum of `amount` over its credits, or `0` if it has none |
-| `total_debits` | sum of `amount` over its debits, as a positive number, or `0` if it has none |
-| `net_flow` | `total_credits - total_debits` (negative when more went out than came in) |
+| `total_credits` | sum of its credit amounts; 0 if it has none |
+| `total_debits` | sum of its debit amounts, as a positive number; 0 if it has none |
+| `net_flow` | total credits minus total debits; negative when more went out than came in |
 
-None of the three totals may be NULL. Return one row per account. Row order doesn't matter.
+None of the three totals is ever blank (NULL). One row per account. Row order doesn't matter.

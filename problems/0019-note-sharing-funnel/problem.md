@@ -7,40 +7,34 @@ categories: [funnels, ctes, case-when]
 domain: product-analytics
 ordered: false
 hints:
-  - Build one row per March signup first (start from `users`, so people with no events still count), with the time of their first `note_create` and the time of their latest `note_share`.
-  - A user reaches step 3 if some share comes after their first note, which is the same as their latest share coming after their first note. Count users, never events, and multiply by `100.0` before dividing.
-  - "MIN(CASE WHEN e.event_type = 'note_create' THEN e.occurred_at END) AS first_create, then COUNT(CASE WHEN last_share > first_create THEN 1 END) AS shared_note"
+  - Build one row per March signup first, starting from `users` so people with no events still count, holding the time of their first `note_create` and the time of their latest `note_share`.
+  - A user reaches step 3 when some share comes after their first note, which is the same as their latest share coming after it. Count users, never events, and remember that dividing two whole-number counts drops the fraction.
+  - "COUNT(CASE WHEN last_share > first_create THEN 1 END) AS shared_note, and ROUND(100.0 * shared_note / NULLIF(created_note, 0), 1) for the rate."
 added: 2026-12-06
 ---
 
 Fieldnote's growth team wants to see how far people who signed up in March 2024 get through the
 app's core loop: sign up, write a note, share a note.
 
-The **cohort** is every user in `users` whose `signed_up_at` falls in March 2024: from the start
-of 1 March 2024 to the end of 31 March 2024 (`signed_up_at` is a UTC timestamp with a time of
-day). Users who signed up at any other time are ignored, together with all their events.
+The **cohort** is every user in `users` whose `signed_up_at` (UTC, with a time of day) is from
+00:00:00 on 1 March 2024 up to, but not including, 00:00:00 on 1 April 2024. Everyone else, and
+all their events, is ignored. Events count whenever they happened, including after March.
 
-For a cohort user, the three funnel steps are:
+The funnel steps, each counting **users**, not events:
 
-1. **Signed up**: every cohort user reaches this step, including users with no events at all.
-2. **Created a note**: the user has at least one `note_create` event.
-3. **Shared a note**: the user created a note (step 2) **and** has at least one `note_share` event
-   that happened strictly later than their **first** `note_create`. Fieldnote lets people share
-   team notes that someone else wrote, so a share before the user's first note doesn't count; a
-   share after it does, even if the user also shared earlier.
-
-Events are counted whenever they happened (also after March). Each step counts **users**, not
-events: a user with ten notes counts once.
-
-**Output columns**, in this order:
+1. **Signed up**: every cohort user, including those with no events.
+2. **Created a note**: at least one `note_create` event.
+3. **Shared a note**: created a note, and has a `note_share` event strictly later than their
+   **first** `note_create`. People can share team notes someone else wrote, so a share before
+   the first note doesn't count. For example, a user who shares on 9 March and writes their
+   first note on 11 March stops at step 2; if they share again on 12 March, they reach step 3.
 
 | Column | Meaning |
 |---|---|
-| `signed_up` | number of users at step 1 |
-| `created_note` | number of users at step 2 |
-| `shared_note` | number of users at step 3 |
-| `create_rate_pct` | `ROUND(100.0 * created_note / signed_up, 1)`: step 2 as a percentage of step 1, a `numeric` with one decimal (`71.4`, `0.0`) |
-| `share_rate_pct` | `ROUND(100.0 * shared_note / created_note, 1)`: step 3 as a percentage of step 2, also with one decimal |
+| `signed_up` | users at step 1 |
+| `created_note` | users at step 2 |
+| `shared_note` | users at step 3 |
+| `create_rate_pct` | step 2 as a percentage of step 1, rounded to 1 decimal place (5 of 7 is 71.4) |
+| `share_rate_pct` | step 3 as a percentage of step 2, rounded to 1 decimal place |
 
-Return exactly **one row**. When a percentage's denominator is 0 (no cohort users, or no one who
-created a note), that percentage is NULL; the counts are then 0 as usual.
+Exactly one row. A percentage whose base is 0 is blank (NULL); the counts are then 0.

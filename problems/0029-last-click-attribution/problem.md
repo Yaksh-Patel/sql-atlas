@@ -7,44 +7,38 @@ categories: [window-functions, joins, dates]
 domain: marketing
 ordered: false
 hints:
-  - Pair each order with the same visitor's valid clicks that fall inside its window, then keep only the latest pair for each order. Orders with no pair must survive the join.
-  - Put every click condition (visitor, bot flag, both ends of the window) in the ON clause of a LEFT JOIN, then number the pairs per order, newest first, with a tie-breaker.
-  - ROW_NUMBER() OVER (PARTITION BY o.order_id ORDER BY k.clicked_at DESC, k.click_id DESC) = 1
+  - Each order gets at most one click. Pair every order with the clicks that could take its credit, then keep only the latest pair for each order. Orders with no candidate click must survive the pairing.
+  - Put every click rule (visitor, bot flag, both ends of the window) in the join condition of an outer join from `orders`, so an order with no match keeps one row with a NULL campaign. Then number each order's pairs, newest click first, with `click_id` breaking ties.
+  - "`ROW_NUMBER() OVER (PARTITION BY o.order_id ORDER BY k.clicked_at DESC, k.click_id DESC) = 1`, after joining on `k.clicked_at BETWEEN o.ordered_at - INTERVAL '7 days' AND o.ordered_at`."
 added: 2026-12-06
 ---
 
-Brightfern's marketing team wants to know which campaigns are driving sales. They use
-**last-click attribution**: each order is credited to the campaign of the last ad click the
-shopper made before buying.
+Brightfern's marketing team wants to know which campaigns drive sales. They use **last-click
+attribution**: each order is credited to the campaign of the shopper's last ad click before
+buying.
 
-An order's **credited click** is chosen from the clicks that meet all of these:
+An order's **credited click** is the latest of the clicks that:
 
-- the same visitor: `clicks.visitor_id = orders.visitor_id`;
-- a valid click: `is_bot = false` (bot clicks never get credit, even if they are the latest);
-- at or before the order: `clicked_at <= ordered_at` (a click at the very same second counts; a
-  click after the order never does);
-- inside the **7-day lookback**: `clicked_at >= ordered_at - INTERVAL '7 days'`. Both ends are
-  inclusive, so a click exactly 7 days (168 hours) before the order still counts, and one a
-  second earlier does not.
+- have the same `visitor_id` as the order;
+- are not bot clicks (`is_bot` is `false`);
+- fall in the 7 days up to the order, both ends included: from exactly 7 days (168 hours)
+  before `ordered_at` up to the same second as `ordered_at`. A click after the order never
+  counts.
 
-Among those clicks, the credited click is the one with the latest `clicked_at`; if several share
-that latest time, the one with the highest `click_id` wins. Each order is credited to **at most
-one** campaign. A click can be the credited click for several orders by the same visitor.
+If two such clicks share the latest `clicked_at`, the higher `click_id` wins. For example, a
+visitor clicks campaign 3 at 20:15 on 3 May and campaign 2 at 11:02 on 4 May, and orders at
+10:30 on 4 May: the order is credited to campaign 3.
 
-An order with no qualifying click is **unattributed**. That includes every order whose
-`visitor_id` is NULL (the shopper had cookies blocked).
+An order with no such click is **unattributed**, including every order with a NULL
+`visitor_id`. One click can be credited with several orders.
 
-Report, for each campaign credited with at least one order, the number of orders and their
-total value, plus one row with a NULL `campaign_id` for the unattributed orders (only when there
-are any).
-
-**Output columns**, in this order:
+Report each credited campaign's orders and revenue, plus one row for the unattributed orders.
 
 | Column | Meaning |
 |---|---|
-| `campaign_id` | the credited campaign; NULL for the unattributed row |
-| `order_count` | number of orders credited to it |
-| `revenue` | sum of those orders' `order_total`, with two decimal places as stored |
+| `campaign_id` | the credited campaign; blank (NULL) for the unattributed row |
+| `order_count` | the number of orders credited to it |
+| `revenue` | the total `order_total` of those orders |
 
-Return one row per credited campaign, plus at most one NULL row. Campaigns that were clicked
-but credited with no order don't appear. Row order doesn't matter.
+One row per campaign credited with at least one order, plus one NULL row when any order is
+unattributed. Row order doesn't matter.

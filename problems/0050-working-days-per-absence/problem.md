@@ -7,41 +7,32 @@ categories: [dates, aggregation, anti-joins]
 domain: hr
 ordered: false
 hints:
-  - Turn each absence into its individual days with generate_series, then count only the days that are working days. An absence with no working days still needs a row with 0.
-  - EXTRACT(ISODOW …) numbers Monday 1 to Sunday 7; EXTRACT(DOW …) numbers Sunday 0 to Saturday 6. For holidays, ask "is this day in the table?" (NOT EXISTS) rather than subtracting a count, so a weekend holiday or a date listed twice can't take off an extra day.
-  - "A correlated count per absence: SELECT COUNT(*) FROM generate_series(a.starts_on, a.ends_on, interval '1 day') AS g(day) WHERE EXTRACT(ISODOW FROM g.day) < 6 AND NOT EXISTS (… holiday on g.day::date)."
+  - Turn each absence into its individual days with a date series, then count only the days that are working days. An absence with no working days still needs a row with 0.
+  - Postgres has two day-of-week numberings, the ISO one (Monday 1 to Sunday 7) and the plain one (Sunday 0 to Saturday 6). For holidays, ask "is this date in the table?" rather than subtracting a count, so a weekend holiday or a date listed twice can't take off an extra day.
+  - "`(SELECT COUNT(*) FROM generate_series(a.starts_on, a.ends_on, interval '1 day') AS g(day) WHERE EXTRACT(ISODOW FROM g.day) < 6 AND NOT EXISTS (… holiday on g.day::date))` for each absence."
 added: 2026-12-06
 ---
 
 Copperfern's payroll team needs to know how many **working days** each absence took out of
 someone's working week, so leave balances and sick pay are charged correctly.
 
-Each row of `absences` is one period away from work. `starts_on` is the first day away and
-`ends_on` is the last day away: **both days are part of the absence**, so an absence that starts
-and ends on the same day is one day long. `ends_on` is never before `starts_on`. Every kind of
-absence (`annual`, `sick`, `parental`, `unpaid`) is counted the same way.
+Each row of `absences` is one period away from work, from `starts_on` to `ends_on`, **both days
+included**: an absence that starts and ends on the same day is one day long. Every `kind` of
+absence counts the same way.
 
-`public_holidays` is the company's closure calendar, put together from the England and Wales
-list and the Scotland list. Copperfern closes on **every date in the table**, in every office,
-whichever region the row belongs to. A date that is on both lists appears **twice** (once per
-region); it is still a single day off. A holiday that falls on a weekend is listed on its real
-date, usually with a weekday "substitute day" listed as well.
+`public_holidays` is the company's closure calendar, merged from two regional lists. Copperfern
+closes on every date in it, whatever the `region`. A date on both lists appears twice but is
+still one day off. A holiday that falls on a weekend is listed on its real date, often with a
+weekday substitute day listed as well.
 
-A day is a **working day** when it is Monday to Friday **and** its date is not in
-`public_holidays`. Saturdays and Sundays are never working days, so a holiday on a weekend
-takes nothing extra off.
-
-For example, an absence from Thursday 21 December 2023 to Wednesday 27 December 2023, with
-25 and 26 December in the holiday table, has **3** working days: the 21st, the 22nd and the
-27th.
-
-**Output columns**, in this order:
+A **working day** is a Monday to Friday whose date is not in `public_holidays`. For example, an
+absence from Thursday 21 December 2023 to Wednesday 27 December 2023, with 25 and 26 December in
+the holiday table, has 3 working days: the 21st, the 22nd and the 27th.
 
 | Column | Meaning |
 |---|---|
 | `absence_id` | the absence |
 | `employee_id` | the employee who was away |
-| `working_days` | the number of working days from `starts_on` to `ends_on`, both included, as a whole number (`0` if there are none) |
+| `working_days` | its number of working days, a whole number (0 if there are none) |
 
-Return one row for **every** absence, including those with 0 working days (an absence recorded
-over a weekend, say). Row order doesn't matter.
+One row for every absence, including absences with no working days. Row order doesn't matter.

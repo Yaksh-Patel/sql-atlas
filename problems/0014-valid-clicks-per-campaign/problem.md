@@ -7,27 +7,25 @@ categories: [joins, nulls]
 domain: marketing
 ordered: false
 hints:
-  - Every campaign must appear, even one nobody clicked. Which join keeps all rows of one table?
-  - A condition on the clicks table in WHERE runs after the join, and throws away the rows the outer join added. Where else can it go?
-  - COUNT(*) counts the NULL-filled row a LEFT JOIN adds for a campaign with no match; COUNT(k.click_id) does not.
+  - Every campaign must appear, even one nobody clicked, so start from `campaigns` and keep campaigns that have no matching clicks.
+  - A filter on the clicks that runs after the tables are combined also throws away the empty rows kept for unclicked campaigns, and a campaign clicked only by bots has no empty row to keep. Apply the bot rule while matching clicks to campaigns.
+  - "LEFT JOIN clicks k ON k.campaign_id = c.campaign_id AND NOT k.is_bot, then COUNT(k.click_id): COUNT(*) would count the empty row as 1."
 added: 2026-12-06
 ---
 
 Brightfern's marketing team is reviewing which campaigns bring real visitors to the shop. The ad
-platform flags clicks it believes came from automated traffic (`is_bot = true`); those don't
+platform flags clicks it believes came from automated traffic (`is_bot` is true); those don't
 count.
 
-For **every campaign** in `campaigns`, report how many valid clicks (clicks with
-`is_bot = false`) it has received. A campaign with no valid clicks, because nobody clicked it or
-because all of its clicks were bots, must still appear, with `0`.
-
-**Output columns**, in this order:
+For **every campaign** in `campaigns`, report how many valid clicks (`is_bot` false) it has
+received. Campaign names can repeat when a campaign is re-run, so each `campaign_id` is its own
+campaign. For example, a campaign with 3 clicks, one of them flagged as a bot, has 2 valid
+clicks; a campaign clicked only by bots, or never clicked, has 0.
 
 | Column | Meaning |
 |---|---|
 | `campaign_id` | the campaign |
-| `name` | the campaign's name |
-| `clicks` | number of valid clicks on the campaign; `0` when there are none, never NULL |
+| `name` | its name |
+| `clicks` | number of valid clicks on it; 0 when there are none, never blank (NULL) |
 
-Return exactly one row per campaign. Names can repeat (a re-run campaign keeps its old name),
-so treat each `campaign_id` as its own campaign. Row order doesn't matter.
+Exactly one row per campaign. Row order doesn't matter.

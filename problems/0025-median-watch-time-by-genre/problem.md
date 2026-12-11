@@ -7,41 +7,34 @@ categories: [percentiles, aggregation, joins]
 domain: streaming
 ordered: false
 hints:
-  - Join each play to its title to get the genre, keep only plays with a known duration, and group by genre. A median is not an average.
-  - Postgres has ordered-set aggregates for percentiles. One of them interpolates between neighbouring values; the other always returns a value from the list.
-  - ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY p.seconds_watched) / 60)::numeric, 2). ROUND with a number of places needs a numeric, and the percentile comes back as double precision.
+  - Bring in each play's genre from its title, keep only plays with a known duration, and group by genre. Every play counts on its own; don't total a viewer's plays first.
+  - Postgres has ordered-set aggregates for percentiles. One interpolates between neighbouring values, the other always returns a value from the list; you want the first. Convert to minutes with decimals, not whole-number division.
+  - "ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY p.seconds_watched) / 60)::numeric, 2). ROUND to a number of places needs a numeric, and the percentile comes back as double precision."
 added: 2026-12-06
 ---
 
 Halcyon Reel's content team suspects that a few marathon sessions make some genres look more
-engaging than they are. Instead of the average, they want the **typical** play: the median watch
+engaging than they are. They want the **typical** play instead of the average: the median watch
 time, alongside the 90th percentile.
 
-Each row in `plays` is one playback. `seconds_watched` is how long it ran, in seconds; it is NULL
-when the app never reported it. Plays with an unknown duration are left out completely: they
-don't count as 0, and they don't count as plays. A play's genre is the `genre` of its title.
+Each row in `plays` is one playback; `seconds_watched` is how long it ran, or NULL when the app
+never reported it. Plays of unknown duration are left out completely: they are neither plays
+nor zeros. A known duration of 0 is a real play. A play's genre is its title's `genre`, and
+every play counts on its own, even repeat plays by one viewer.
 
-Every play counts on its own, even when the same viewer played the same title several times: the
-percentiles are over **plays**, not viewers.
-
-For each genre, take the known durations of its plays and compute two **continuous
-(interpolated) percentiles**. Sort the genre's n durations from shortest to longest; the
-p-th percentile sits at position 1 + p × (n − 1) in that list, counting from 1. When the position
-falls between two entries, interpolate linearly: for position 2.7, take the 2nd value plus 0.7 of
-the gap to the 3rd. So the median (p = 0.5) of an even number of plays is the mean of the middle
-two, and the 90th percentile (p = 0.9) of four plays sits at position 3.7.
-
-Report both percentiles in **minutes** (seconds / 60), rounded to 2 decimal places with
-`ROUND(…, 2)` as a `numeric` (for example `42.00` or `17.35`). Round only the final minute value.
-
-**Output columns**, in this order:
+For each genre, sort the known durations from shortest to longest and number them from 1. The
+percentile p (0.5 for the median, 0.9 for the 90th) sits at position 1 plus p times one less than
+the number of plays; between two entries, interpolate linearly. For example, drama plays of
+1,200, 3,000, 5,400 and 6,100 seconds have a median at position 2.5, halfway from 3,000 to 5,400:
+4,200 seconds, or 70.00 minutes. The 90th percentile is at position 3.7, 5,400 plus 0.7 of the
+gap to 6,100: 5,890 seconds, or 98.17 minutes.
 
 | Column | Meaning |
 |---|---|
 | `genre` | the genre |
-| `plays` | number of plays in the genre with a known duration |
-| `median_minutes` | the median duration of those plays, in minutes |
-| `p90_minutes` | the 90th percentile duration of those plays, in minutes |
+| `plays` | number of its plays with a known duration |
+| `median_minutes` | the median duration, in minutes, rounded to 2 decimal places |
+| `p90_minutes` | the 90th percentile duration, in minutes, rounded to 2 decimal places |
 
-Return one row per genre that has at least one play with a known duration. Genres with no plays,
-or only plays of unknown duration, don't appear. Row order doesn't matter.
+Round only the final minutes. One row per genre with at least one play of known duration. Row
+order doesn't matter.

@@ -7,25 +7,25 @@ categories: [set-ops]
 domain: logistics
 ordered: false
 hints:
-  - Build two lists of drivers, one per depot, and keep only the drivers that appear in both.
-  - A driver with many runs from a depot is still one driver, so whatever combines the two lists must remove duplicates.
-  - INTERSECT between two SELECTs keeps the rows both return, once each (INTERSECT ALL keeps the duplicates).
+  - Build two lists of drivers, one per depot, and keep only the drivers that appear in both. A condition on a single row can't do it, because no run is from two depots at once.
+  - A driver with many runs from a depot is still one driver, so whatever combines the two lists must remove duplicates. Counting runs instead of depots lets a driver with two Harbourside runs through.
+  - INTERSECT between the two lists keeps the drivers both return, once each. INTERSECT ALL would keep the duplicates.
 added: 2026-12-06
 ---
 
 Tarnway Logistics is drawing up a cover rota for two of its busiest depots, **Harbourside**
-(`depot_id = 2`) and **Millbrook** (`depot_id = 4`). The planners want the drivers who already
-know both: those who have done at least one run from Harbourside **and** at least one run from
-Millbrook.
+(`depot_id` 2) and **Millbrook** (`depot_id` 4). The planners want the drivers who already know
+both.
 
-Each row in `runs` is one delivery run by one driver from one depot on one day. A driver can do
-many runs from the same depot, and runs from other depots too.
+Each row in `runs` is one delivery run by one driver from one depot on one day.
 
-**Output columns**, in this order:
+Find the drivers with at least one run from depot 2 **and** at least one run from depot 4. Runs
+from other depots don't matter either way. For example, a driver with three Harbourside runs and
+two Millbrook runs is listed once; a driver with two Millbrook runs and a run from depot 1 is not
+listed.
 
 | Column | Meaning |
 |---|---|
-| `driver_id` | a driver with at least one run from depot 2 and at least one run from depot 4 |
+| `driver_id` | a driver with at least one run from each of the two depots |
 
-Return one row per driver, with no duplicates. Runs from other depots don't matter either way.
-Row order doesn't matter.
+One row per driver, with no duplicates. Row order doesn't matter.

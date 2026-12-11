@@ -7,43 +7,40 @@ categories: [json, joins, aggregation]
 domain: logistics
 ordered: false
 hints:
-  - "`jsonb_array_elements(s.parcels)` turns one shipment's array into one row per parcel. Put it in a `LATERAL` join so it can read each shipment's column, and start from `depots` so every depot gets a row."
-  - A `CROSS JOIN LATERAL` drops a shipment whose array is empty, because the function returns no rows for it. After unnesting there is one row per parcel, so a plain count of rows is no longer a count of shipments.
-  - "LEFT JOIN LATERAL jsonb_array_elements(s.parcels) AS p(parcel) ON true, then COUNT(DISTINCT s.shipment_id) for shipments and COUNT(p.parcel) for parcels."
+  - Unnest each shipment's array into one row per parcel with the jsonb array-elements function, in a lateral join so it can read each shipment's column. Start from `depots` so every depot gets a row.
+  - A plain (inner) lateral join drops a shipment whose array is empty, because the function returns no rows for it, so make it an outer one. After unnesting there is one row per parcel, so counting rows no longer counts shipments.
+  - "`LEFT JOIN LATERAL jsonb_array_elements(s.parcels) AS p(parcel) ON true`, then `COUNT(DISTINCT s.shipment_id)` for shipments and `COUNT(p.parcel)` for parcels."
 added: 2026-12-06
 ---
 
 Tarnway Logistics' depot managers want a load summary: how many shipments each depot sent out,
 how many parcels that was, and how heavy they were.
 
-A shipment can be several parcels. When it's booked, its parcels are listed in the `parcels`
-column of `shipments`, a `jsonb` array with one small object per parcel:
+A shipment leaves from the depot in `origin_depot_id`. Its parcels are listed in `parcels`, a
+`jsonb` array with one object per parcel, such as
+`[{"weight_kg": 2.5, "fragile": true}, {"weight_kg": 9.5, "fragile": false}]`.
 
-```json
-[{"weight_kg": 2.5, "fragile": true}, {"weight_kg": 9.5, "fragile": false}]
-```
+- `weight_kg` is a JSON number. A parcel that hasn't been weighed has no `weight_kg` key, or a
+  JSON `null`: it is still a parcel, but adds no weight.
+- A parcel is fragile only when `fragile` is `true`; `false` or no key means not fragile.
+- The array can be empty (`[]`) when a shipment was booked before its parcels were scanned. It
+  is still a shipment, with 0 parcels.
 
-- `weight_kg` is the parcel's weight in kilograms, a JSON number with at most two decimals. A
-  parcel that hasn't been weighed yet has no `weight_kg` key, or `"weight_kg": null`. It still
-  counts as a parcel, but adds nothing to the weight.
-- `fragile` is a JSON boolean. A parcel is fragile only when it is `true`; `false` and a missing
-  key both mean not fragile.
-- The array can be empty (`[]`) when the booking is made before the parcels are scanned. That
-  shipment still counts as a shipment, with 0 parcels.
+For example, a depot whose three shipments hold a 2.5 kg fragile parcel and a 9.5 kg one, a
+single 12.0 kg parcel, and no parcels at all has 3 shipments, 3 parcels, 24.0 kg in total, a
+heaviest parcel of 12.0 and 1 fragile parcel.
 
-Every shipment belongs to the depot in `origin_depot_id`.
-
-**Output columns**, in this order:
+Summarise every depot's load.
 
 | Column | Meaning |
 |---|---|
 | `depot_id` | the depot |
-| `depot_name` | the depot's `name` |
-| `shipments` | number of shipments from the depot |
-| `parcels` | number of parcels in those shipments |
-| `total_weight_kg` | sum of the weighed parcels' `weight_kg`, a number (no rounding needed); `0` if there are none |
-| `heaviest_parcel_kg` | the largest `weight_kg` of any of its parcels, a number; NULL if none of its parcels is weighed |
-| `fragile_parcels` | number of parcels with `"fragile": true` |
+| `depot_name` | its `name` |
+| `shipments` | the number of shipments from it |
+| `parcels` | the number of parcels in those shipments |
+| `total_weight_kg` | the total weight of its weighed parcels, unrounded; 0 if none is weighed |
+| `heaviest_parcel_kg` | the weight of its heaviest parcel; blank (NULL) if none is weighed |
+| `fragile_parcels` | the number of fragile parcels |
 
-Return **one row per depot in `depots`**, including depots with no shipments (counts and total
-`0`, heaviest parcel NULL). Row order doesn't matter.
+One row per depot in `depots`, including depots with no shipments (zero counts and weight, and a
+blank heaviest parcel). Row order doesn't matter.

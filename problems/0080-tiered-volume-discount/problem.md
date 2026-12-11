@@ -7,39 +7,32 @@ categories: [joins, aggregation, nulls]
 domain: e-commerce
 ordered: false
 hints:
-  - Treat it like income-tax brackets. For one line and one tier, how many of the line's units fall inside the tier? That count only depends on the quantity and the tier's two edges, and the open top tier has no upper edge.
-  - The units of a line inside a tier are min(quantity, to_unit) − from_unit + 1, when that is positive. Postgres LEAST ignores a NULL argument, so LEAST(quantity, to_unit) is just the quantity for the open tier. Join every tier the line reaches, add the bands up per line, and keep lines that reach no tier.
+  - "Treat it like income-tax brackets. For one line and one tier, how many of the line's units fall inside the tier? That count only depends on the quantity and the tier's two edges, and the open top tier has no upper edge."
+  - "The units of a line inside a tier run from the tier's first unit to whichever comes first, the line's last unit or the tier's last unit, both included. Pair each line with every tier it reaches, add the bands up per line, and keep the lines that reach no tier. In Postgres, the smaller of the quantity and a NULL upper edge is the quantity, which suits the open tier."
   - "LEFT JOIN volume_tiers t ON t.from_unit <= l.quantity, then ROUND(COALESCE(SUM((LEAST(l.quantity, t.to_unit) - t.from_unit + 1) * l.unit_price * t.discount_pct / 100), 0), 2)."
 added: 2026-12-10
 ---
 
-Lantern & Loom sells to cafés, gift shops and boutiques through a trade account, with a
-**volume discount** on every order line. The discount is **tiered like tax brackets**: a tier's
-percentage applies only to the units of the line that fall inside that tier, not to the whole
-line.
+Lantern & Loom sells to cafés, gift shops and boutiques through a trade account, with a volume
+discount on every order line. The discount is tiered like tax brackets: a tier's percentage
+applies only to the units of the line that fall inside that tier.
 
-Think of the units on a line as numbered 1, 2, …, `quantity`. Each row of `volume_tiers` covers
-the unit numbers from `from_unit` to `to_unit`, **both included**; `to_unit` is NULL for a tier
-with no upper limit. Every unit gets the `discount_pct` of the tier its number falls in, or no
-discount if it is in no tier. For example, with tiers 10–49 at 5%, 50–99 at 10% and 100+ at 15%,
-a line of 120 units has units 1–9 at full price, 40 units at 5% off, 50 units at 10% off and
-21 units at 15% off.
+Number the units on a line 1, 2, and so on up to `quantity`. Each row of `volume_tiers` covers
+unit numbers from `from_unit` to `to_unit`, both included; a blank (NULL) `to_unit` means no
+upper limit. Each unit gets the `discount_pct` (a whole number of percent) of the tier its number
+falls in, or none if it is in no tier. Tiers never overlap but can leave gaps or start above
+unit 1, and the table can be empty when discounts are suspended.
 
-- `discount_pct` is a whole number of percent (5 means 5%).
-- Tiers never overlap, and at most one is open-ended (it is then the highest). The tiers don't
-  have to start at unit 1 and may leave gaps; units in no tier are full price. The tier table
-  can be **empty**, when discounts are suspended: then every line is at full price.
-- `quantity` is at least 1, and `unit_price` is the list price of one unit.
-
-**Output columns**, in this order:
+For example, with tiers of 4% on units 20 to 59 and 10% from unit 60 on, a line of 80 units at
+2.50 has units 1 to 19 at full price, 40 units at 4% off and 21 units at 10% off: a list total of
+200.00, a discount of 9.25 (4.00 plus 5.25) and a net total of 190.75.
 
 | Column | Meaning |
 |---|---|
 | `line_id` | the order line |
 | `quantity` | its number of units |
-| `list_total` | `quantity × unit_price`, before any discount |
-| `discount` | the total discount on the line, **rounded to 2 decimal places once**, after adding up all its tiers (Postgres `round` on `numeric`: halves round away from zero). `0` when no unit is discounted. |
-| `net_total` | `list_total − discount`, using the rounded discount |
+| `list_total` | `quantity` times `unit_price`, before any discount |
+| `discount` | the line's total discount, added up over all its tiers and then rounded once to 2 decimal places (halves round away from zero); 0 when no unit is discounted |
+| `net_total` | `list_total` minus the rounded `discount` |
 
-Return **one row per line in `trade_lines`**, including lines with no discount. Row order
-doesn't matter.
+One row per line in `trade_lines`, including lines with no discount. Row order doesn't matter.

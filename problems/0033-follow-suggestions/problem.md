@@ -7,43 +7,43 @@ categories: [self-joins, anti-joins, ranking, ctes]
 domain: social
 ordered: true
 hints:
-  - Clean the follows first (one row per follower and followee, no self-follows), then join that set to itself to go two steps out. The middle person must be someone the user follows.
-  - Before counting, drop candidates who are the user themself or whom the user already follows (NOT EXISTS). Count distinct middle people, and keep counts of at least 2.
-  - Only then number each user's candidates with ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY followed_by_count DESC, suggested_id) and keep numbers 1 to 3.
+  - Clean the follows first (one row per follower and followee, no self-follows), then match that set against itself to go two steps out. The middle person must be someone the user follows.
+  - Remove the user themself and the accounts they already follow before counting, and so before the top-three cut. Count distinct middle people and keep counts of 2 or more.
+  - "`ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY followed_by_count DESC, suggested_id)`, keeping numbers 1 to 3."
 added: 2026-12-06
 ---
 
-Lumenreed is adding a "suggested for you" panel. For each user it should show up to three
-accounts they don't follow yet, chosen because several of the people they already follow
-follow those accounts.
+Lumenreed is adding a "suggested for you" panel. For each user it shows up to three accounts they
+don't follow yet, chosen because several of the people they follow already follow those
+accounts.
 
-The `follows` table has one row per follow, but it isn't clean:
+`follows` has one row per follow, but it isn't clean:
 
-- The same follow can appear more than once (an app retry logged it twice, with different
-  `followed_at` times). Repeated rows are still one follow.
-- An old client bug let a few users follow themselves (`follower_id = followee_id`). Those rows
-  are not follows: nobody counts as following themselves.
+- The same follow can appear more than once, with different `followed_at` times (an app retry
+  logged it twice). Repeated rows are still one follow.
+- An old client bug let a few users follow themselves. Those rows are not follows.
 
-Account C is a **suggestion** for user U when all of these hold:
+Account C is a **suggestion** for user U when C is not U, U doesn't already follow C, and at
+least two different people that U follows each follow C. Its **followed-by count** is the number
+of distinct people U follows who follow C. Direction matters: someone who follows U, but whom U
+doesn't follow, adds nothing.
 
-- C is not U, and U does not already follow C;
-- at least **two different people that U follows** each follow C.
+For example, U follows A, B and E. A and B both follow D, and only E follows F: D is a
+suggestion with a count of 2, and F is not one. If A and B both follow U back, U is still not
+their own suggestion.
 
-A suggestion's `followed_by_count` is the number of **distinct** people that U follows who
-follow C. Follow direction matters: people who follow U, but whom U doesn't follow, are not
-counted.
+Each user keeps at most three suggestions: the highest count first, and the lower
+`suggested_id` first between equal counts. They are numbered 1, 2, 3 in that order, with no
+shared numbers.
 
-For each user, keep at most **three** suggestions: the highest `followed_by_count` first, and
-between equal counts, the **lower** `suggested_id` first. Number the kept suggestions 1, 2, 3 in
-that order (no shared numbers, no gaps). Users with no suggestion don't appear.
-
-**Output columns**, in this order:
+List every user's kept suggestions.
 
 | Column | Meaning |
 |---|---|
 | `user_id` | the user who gets the suggestion |
 | `suggested_id` | the suggested account |
-| `followed_by_count` | how many distinct people that the user follows follow this account (an integer, at least 2) |
-| `suggestion_rank` | 1, 2 or 3: the suggestion's place in the user's list |
+| `followed_by_count` | its followed-by count for this user (2 or more) |
+| `suggestion_rank` | 1, 2 or 3: its place in the user's list |
 
-Order the rows by `user_id`, then `suggestion_rank` (`ORDER BY user_id, suggestion_rank`).
+One row per kept suggestion; users with none don't appear. Order by `user_id`, then by
+`suggestion_rank`.

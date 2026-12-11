@@ -7,46 +7,32 @@ categories: [strings, data-cleaning, dedup]
 domain: marketing
 ordered: false
 hints:
-  - Build one clean address per signup first (trim, lower-case, drop the +tag), skip the blanks, and only then think about sources. `regexp_replace` or `split_part` can drop the tag.
-  - The tag ends at the `@`. A pattern such as `'\+.*'` runs on to the end of the address and takes the domain with it. Once addresses are clean, keep one row per address, its earliest signup, before you count.
+  - "Build one clean address per signup first and skip the blank ones; only then think about sources. Postgres has functions to trim, lower-case and replace by pattern."
+  - "The tag ends at the `@`: a pattern that runs on to the end of the address takes the domain with it. Once addresses are clean, keep one row per address, its earliest signup, before you count. Matching on the earliest time alone credits a same-moment pair to both sources."
   - "regexp_replace(lower(btrim(email)), '\\+[^@]*@', '@') gives the clean address; DISTINCT ON (subscriber) … ORDER BY subscriber, signed_up_at, signup_id keeps the first signup."
 added: 2026-12-09
 ---
 
-Brightfern collects newsletter signups through several forms on its site. Each time someone
-submits one, a row is added to `newsletter_signups` with the email address **exactly as it was
-typed** and the form it came from in `source` (`footer`, `checkout`, `popup` or `quiz`, always
-lower case). The marketing team wants to know how many **different people** each form has
-brought in.
+Brightfern collects newsletter signups through several forms on its site, named in `source`. The
+marketing team wants to know how many **different people** each form brought in.
 
-People type the same address in many ways, so first turn each email into a **clean address**
-with these three rules, and no others:
+`email` is stored exactly as typed. Turn each one into a **clean address** with these three
+rules and no others: remove the spaces at the start and end; lower-case it; and remove
+everything from the first `+` up to, but not including, the `@`. Dots stay, and so does
+everything from the `@` on. Every email that isn't blank has exactly one `@` and no `+` after it.
 
-1. Remove the spaces at the start and end.
-2. Lower-case the whole address.
-3. If there is a `+` before the `@`, remove everything from the first `+` up to, but not
-   including, the `@`. The part from the `@` onwards stays: `ana+deals@leafmail.example` becomes
-   `ana@leafmail.example`, and `ana+promo+june@post.example` becomes `ana@post.example`.
+Signups with the same clean address belong to one **subscriber**. Signups whose email is NULL,
+empty or only spaces belong to nobody. Credit each subscriber to one source only: the source of
+their **first signup**, the earliest `signed_up_at`, with the lower `signup_id` first on a tie.
 
-Nothing else changes: dots stay where they are, so `tom.h@post.example` and `tomh@post.example`
-are two different people, and the same name at two domains is two people. Every email that isn't
-blank has exactly one `@`, no spaces inside it, at least one character before any `+`, and never
-a `+` after the `@`.
-
-Two signups belong to the same **subscriber** when their clean addresses are equal. Leave out
-signups whose email is NULL, empty, or nothing but spaces: they belong to no subscriber.
-
-Many subscribers signed up more than once, through the same form or different ones. Credit each
-subscriber to **one source only: the source of their first signup**, the one with the earliest
-`signed_up_at`. If two of their signups share that earliest timestamp, the one with the lower
-`signup_id` is first.
-
-**Output columns**, in this order:
+For example, `Joe+win@mail.example ` through `quiz` at 10:00 and `joe@mail.example` through
+`footer` at 09:00 the same day are one subscriber, credited to `footer`. `j.oe@mail.example`
+and `joe+x@other.example` are two more subscribers.
 
 | Column | Meaning |
 |---|---|
 | `source` | the form |
-| `subscribers` | number of subscribers whose first signup came through it |
+| `subscribers` | how many subscribers had their first signup through it |
 
-Return one row per source that is the first source of at least one subscriber; a source whose
-signups are all repeats or blanks gets no row. Row order doesn't matter.
+One row per source that is the first source of at least one subscriber. Row order doesn't
+matter.

@@ -7,36 +7,30 @@ categories: [window-functions, aggregation]
 domain: finance
 ordered: true
 hints:
-  - First total the card purchases per category, with the purchase rules in WHERE. Then each category needs the grand total of those totals next to it, without collapsing the rows.
-  - A window function with an empty OVER () sees every row of the result after GROUP BY, so it can sum the per-category totals.
+  - "First keep only October's card purchases and total them per category. Then each category needs the grand total of those totals next to it, without collapsing the rows."
+  - "A window function with an empty window sees every row of the grouped result, so it can add up the per-category totals. Round only the final percentage."
   - "ROUND(100 * SUM(amount) / SUM(SUM(amount)) OVER (), 1): the inner SUM is the group's total, the outer one adds up all the groups."
 added: 2026-12-10
 ---
 
-Quillfield Bank's monthly statement is getting a "where your money went" chart. Before it ships,
-the product team wants the bank-wide version for **October 2025**: how much was spent on cards in
-each merchant category, and what share of all card spend that is.
+Quillfield Bank's statement is getting a "where your money went" chart. First the product team
+wants the bank-wide version for October 2025: card spend per merchant category, and its share
+of all card spend.
 
-Every row in `transactions` is a posted transaction. A card payment made at a merchant has a
-`merchant_category` (such as `groceries` or `travel`); everything else (transfers, direct debits,
-salaries, repayments) has a NULL `merchant_category`.
+A **card purchase** is a `debit` with a `merchant_category`. Card refunds (`credit`s with a
+category) are ignored: they neither add to spend nor reduce it. Rows with no category
+(transfers, direct debits, salaries) are not card spend. October runs from 00:00 on 1 October
+2025 up to, but not including, 00:00 on 1 November 2025.
 
-- A **card purchase** is a row with `direction` = `debit` and a non-NULL `merchant_category`.
-- A card **refund** is a `credit` with a merchant category. Refunds are **ignored**: they don't
-  count as spend, and they don't reduce it either.
-- Rows without a merchant category are not card spend, whatever their direction.
-- October 2025 runs from `2025-10-01 00:00:00` up to, but not including, `2025-11-01 00:00:00`:
-  the whole of 31 October counts.
-
-**Output columns**, in this order:
+For each category, give its October card spend and its share of all October card spend. For
+example, 120.00 of groceries out of 480.00 of card purchases in all is a share of 25.0.
 
 | Column | Meaning |
 |---|---|
 | `merchant_category` | the category |
-| `spend` | the total `amount` of the category's card purchases in October 2025 |
-| `share_pct` | `spend` as a percentage of the total of **all** card purchases in October 2025, rounded to 1 decimal place (`ROUND(…, 1)`), so `23.4` means 23.4 % |
+| `spend` | the total `amount` of its October card purchases |
+| `share_pct` | `spend` as a percentage of all October card purchases, rounded to 1 decimal place |
 
-Round only the final percentage; because each share is rounded on its own, the shares need not
-add up to exactly 100. Return one row per category with at least one card purchase in October
-2025, ordered by `spend` descending, then by `merchant_category` ascending (`ORDER BY spend DESC,
-merchant_category`).
+Each share is rounded on its own, so the shares need not add up to exactly 100. One row per
+category with at least one October card purchase. Order by `spend`, highest first, then by
+`merchant_category` alphabetically.

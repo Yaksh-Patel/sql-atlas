@@ -7,20 +7,24 @@ categories: [filtering]
 domain: streaming
 ordered: true
 hints:
-  - Filter on genre, release year (both ends included) and a known runtime before you sort.
-  - In descending order Postgres puts NULLs first, so a title with no runtime would jump to the top unless you exclude it.
-  - ORDER BY runtime_minutes DESC, title_id LIMIT 5. The second sort key decides who makes the cut on a tie.
+  - Filter on genre, release year (both 2015 and 2019 included) and a known runtime before you sort.
+  - In a highest-first sort Postgres puts blank (NULL) values first, so a title with no runtime would jump to the top unless you leave it out. A second sort key decides who makes the cut on a tie.
+  - ORDER BY runtime_minutes DESC, title_id LIMIT 5
 added: 2026-12-06
 ---
 
 Halcyon Reel's editors are building a "Settle in" row on the home screen: the five longest
 documentaries released from **2015 to 2019**.
 
-Using the `titles` table, consider titles whose `genre` is `documentary` and whose
-`release_year` is between 2015 and 2019, **both years included**. Some titles have no runtime
-recorded yet (`runtime_minutes` is NULL); they can't be ranked by length and are left out.
+In `titles`, consider titles whose `genre` is `documentary` and whose `release_year` is 2015 to
+2019, both years included. Titles with no runtime recorded yet (`runtime_minutes` is NULL) can't
+be ranked by length and are left out.
 
-**Output columns**, in this order:
+Return the five longest of those documentaries; if fewer than five qualify, return all of them.
+Rank by `runtime_minutes`, longest first, then by `title_id`, lowest first, and that same rule
+settles a tie at the cut-off, so there are never more than five rows. For example, if the fifth,
+sixth and seventh longest all run 112 minutes, only the one with the lowest `title_id` of the
+three makes the list.
 
 | Column | Meaning |
 |---|---|
@@ -29,10 +33,4 @@ recorded yet (`runtime_minutes` is NULL); they can't be ranked by length and are
 | `release_year` | its release year |
 | `runtime_minutes` | its runtime in minutes |
 
-Return the five longest of those documentaries, one row per title. If fewer than five qualify,
-return all of them.
-
-Order the rows by `runtime_minutes` descending, then by `title_id` ascending
-(`ORDER BY runtime_minutes DESC, title_id`). The same rule decides ties at the cut-off: if
-several titles share the fifth-longest runtime, only the one with the lowest `title_id` is
-included, so the answer never has more than five rows.
+One row per title. Order by `runtime_minutes`, longest first, then by `title_id`, lowest first.
