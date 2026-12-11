@@ -18,7 +18,9 @@ The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot
 **Next: chunk 18, the Fable 5.2 hostile review** of the rewritten statements (PLAN → Chunk 18).
 Feed it the four logs in `docs/brainstorming/chunk17/` (block-a … block-d): each lists, per
 problem, every rule kept, reworded or moved into the worked example, plus a "For the reviewer"
-list. Then 19 (trap hunting), and 21b once Yaksh picks items from `docs/brainstorming/ui-critique.md`.
+list. **Spawn the reviewer with the Agent tool's `model: "fable"`** (general-purpose agent, not
+the PayZen "readonly … fable-5" one); without it, it runs on the chat's Opus 5.5. Ask it to state
+its model ID first in its report. The main chat stays on Opus 5.5. Then 19 (trap hunting), and 21b once Yaksh picks items from `docs/brainstorming/ui-critique.md`.
 
 **First real CI run of the new workflow: green and deployed** (run 48777727259, 8 min end to
 end vs 22–37 before). Jobs: build 99 s, unit 69 s, e2e shards 83–362 s (shards 7–8 are tiny,
