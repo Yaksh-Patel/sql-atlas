@@ -15,7 +15,18 @@ The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot
 
 **Done 2026-12-11, in parallel: chunks 16, 17, 20 and 21a** (Done entries below).
 
-**Next: chunk 18, the Fable 5.2 hostile review** of the rewritten statements (PLAN → Chunk 18).
+**Chunk 18 review done 2026-12-11; waiting on Yaksh's picks.** Read
+`docs/brainstorming/chunk18/findings.md` (merged, grouped 1–5 with a recommendation each); the
+detail and ready-made test rows and traps are in `review-a.md` (0001–0054) and `review-b.md`
+(0055–0107), both run on `claude-fable-5-2`. No correct answer is rejected anywhere; about 25
+confirmed holes where a wrong answer passes (10 problems never test the year). Apply only what he
+approves, as hidden tests, traps and wording. Then full build, unit, Chrome e2e.
+Scratch copies `_w18-a/` and `_w18-b/` (repo root, **untracked: never commit**) hold the probes
+and the proposed tests already applied: copy from there, then delete both folders.
+`_w18-b/tools` is a symlink to `tools/` (generated tests import `../../../tools/lib/rng`, so a
+scratch folder must sit at the same depth as `problems/`, or link `tools`).
+
+**Chunk 18 brief (kept for reference): the Fable 5.2 hostile review** of the rewritten statements (PLAN → Chunk 18).
 Feed it the four logs in `docs/brainstorming/chunk17/` (block-a … block-d): each lists, per
 problem, every rule kept, reworded or moved into the worked example, plus a "For the reviewer"
 list. **Spawn the reviewer with the Agent tool's `model: "fable"`** (general-purpose agent, not
