@@ -665,7 +665,8 @@ one or two agents at a time (seven Opus writers at once already hit the 5-hour s
 - **Done when:** CI is clearly faster, still green, and catches what it caught before.
 
 ### Chunk 21: UI made very good · **Fable 5.2** design critique, then Opus 5.5 builds
-- **21a (Fable 5.2, read-only):** screenshot every page of the **live site** in both themes (a
+- **21a (Fable 5.2, read-only; spawn with the Agent tool's `model: "fable"`, which otherwise
+  inherits the main chat's Opus 5.5):** screenshot every page of the **live site** in both themes (a
   Playwright script in the scratchpad, so it needs no local server) and write a ranked critique
   and a direction (layout, type, spacing, motion, the workspace) to
   `docs/brainstorming/ui-critique.md`. Yaksh picks what to do.

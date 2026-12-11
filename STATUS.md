@@ -25,6 +25,10 @@ example in every statement**). It now lives in CONTENT.md §2, rules 2 and 7.
   Playwright.
 - **21a:** one Fable 5.2 agent writes a UI critique from screenshots of the live site to
   `docs/brainstorming/ui-critique.md`.
+  **Spawn it with the Agent tool's `model: "fable"`.** Leaving it out runs the agent on the
+  main chat's model (Opus 5.5). Use the general-purpose agent, not the PayZen
+  "readonly … fable-5" agent, which is pinned to the older Fable 5 and can only read files.
+  Ask it to state its model ID at the top of its report, to confirm it ran on Fable 5.2.
 
 When they finish, merge, then run the full build, unit and Chrome e2e myself, commit, and push
 (that makes 3+ chunks). Then 18 (Fable review), 19, and 21b once Yaksh picks from the critique.
