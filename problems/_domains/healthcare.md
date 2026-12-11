@@ -114,8 +114,9 @@ patient for an assessment, then books a course of sessions.
 | `referrals` | one row per referral: `referral_id int PK` (from 40000), `patient_id int`, `referred_on date` (the day the referral was received) |
 | `appointments.referral_id int` | the referral an appointment was booked under; NULL for an appointment booked without one |
 
-- Referral appointments use the visit types `physio_assessment` (label `Physiotherapy
-  assessment`) and `physio_session`. A referral can have several of each (a missed slot is
+- Referral appointments mostly use the visit types `physio_assessment` (label `Physiotherapy
+  assessment`) and `physio_session`, but other visits (a GP follow-up) can be booked under a
+  referral too, so filter on the visit type. A referral can have several of each (a missed slot is
   rebooked, a repeat assessment is booked), and a patient can have several referrals, each with
   its own appointments.
 - Appointments are recorded against a referral by hand, so now and then one is dated before the

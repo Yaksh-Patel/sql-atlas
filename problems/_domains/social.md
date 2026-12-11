@@ -76,6 +76,8 @@ conventions; a problem declares only the tables and columns it needs.
 - `reply_to_message_id` is the message a reply answers, NULL for a message that isn't a reply.
   Only the recipient of a message can reply to it, and they can reply more than once; a reply
   can itself be answered.
+- Message ids are unique but don't follow `sent_at` (messages synced late from the app get
+  later ids): order by `sent_at`, not by id.
 - `users.banned_at timestamp`: when trust and safety banned the account, NULL if never banned.
   Bans are never lifted. A ban is often backdated to when the abuse started, so a banned account
   can have activity after its `banned_at`. A user is banned for an event at or after

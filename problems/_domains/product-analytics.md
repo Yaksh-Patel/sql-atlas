@@ -59,7 +59,7 @@ stream plus a users table. A problem declares only the tables and columns it nee
 
 - `experiment` and `variant` are lower snake case (`upgrade_page_annual` with `control` and
   `annual_first`; `search_bar_redesign` with `control` and `command_bar`). Every experiment has a
-  `control` variant. Exposure ids from 1.
+  `control` variant. Exposure ids from 1; they don't follow `exposed_at` (logs arrive late).
 - A user is logged again every time they see the tested screen, so one user and variant can have
   many rows. The user's assignment time is their first exposure. A web-client bug put a few users
   in both variants of one experiment; analyses leave those users out.

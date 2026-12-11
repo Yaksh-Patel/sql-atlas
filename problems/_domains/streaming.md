@@ -53,7 +53,8 @@ conventions; a problem declares only the tables and columns it needs.
   come after `started_at`; renewals then fall on the same day each month (the month's last day
   when it is shorter). A subscription cancelled during its trial has no payments.
 - Cancelling and coming back, or changing plan, starts a new `subscriptions` row for the same
-  `viewer_id`.
+  `viewer_id`. Subscription ids don't follow `started_at` (some accounts were migrated from an
+  older system), so "latest" means by time, not by id.
 - A refund is a `payments` row with a negative `amount_pence`, a few days after the charge it
   reverses. `amount_pence` is never 0.
 

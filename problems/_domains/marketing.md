@@ -121,6 +121,6 @@ the tables and columns it needs.
   platform's daily count, not the `clicks` table: a problem uses one or the other.
 - `touches` are the visitor's marketing contacts across channels (an ad click, a click in an
   email, a visit from a social post). `channel` uses the `campaigns.channel` values. Touch ids
-  start from 900001 and are not in time order; `visitor_id` is never NULL and matches
+  start from 900001 and are not in time order, and two touches of one visitor can share a moment; `visitor_id` is never NULL and matches
   `orders.visitor_id`. A touch has no link to an order: which touches led to an order is for the
   problem to define (usually a lookback window before `ordered_at`).
