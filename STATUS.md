@@ -15,9 +15,10 @@ The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot
 
 **Done 2026-12-11, in parallel: chunks 16, 17, 20 and 21a** (Done entries below).
 
-**Chunk 19 done 2026-12-12** (Done entry below). **Next: 21b**, once Yaksh picks items from
-`docs/brainstorming/ui-critique.md`. Also open: the statement-length trims (below), now that 19 has
-landed.
+**Chunk 19 done 2026-12-12; 21b quick wins (2–10) done 2026-12-12** (Done entries below). **Next:**
+the larger ranked items of `docs/brainstorming/ui-critique.md` when Yaksh picks them (top: results
+pane too small after Submit, verdict header too tall, 158 px of chrome above the workspace, flat
+workspace panes in dark, Accepted under-celebrated).
 
 **Scratch copies for probing a problem**: a repo-root folder at the same depth as `problems/`
 (`_wNN-x/` with `problems/_domains` and `_taxonomy.yaml` copied in; generated tests import
@@ -82,6 +83,20 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
     leave STATUS ready to continue and resume the same agents after the reset.
 
 ## Done on 2026-12-12
+
+- **Later the same day, in parallel (Opus agents):**
+  - **21b quick wins 2–10** (log `docs/brainstorming/ui-21b-quick-wins.md`; DESIGN.md has the new
+    motion, depth, hover, tab-strip, reveal and empty-state rules). Screenshots were in the
+    session scratchpad (not kept). Note: restart `vite preview` after every `build:site`.
+  - **Data audit** of all test data against the domain files (`data-audit.md`): 22 clashes; Yaksh
+    said go: 9 row fixes (no expected output changed, 931 compared) and 13 domain rules loosened
+    (`data-audit-applied.md`). **0013:** a blank or all-spaces email now counts as no email
+    (statement, reference, alts, hints, explanation, test 09, two traps).
+  - **12 longest statements trimmed** (`statement-trims.md`, he said "do what is best"); none
+    reached target without losing a tested rule; 17 more are still >35% over.
+  - **0055 hint:** a lone keyword inside a prose sentence stays prose (`hints.ts`); e2e timings
+    re-recorded CI-style (ARCHITECTURE §8 now says to set `E2E_TRAPS_JSON`).
+  - Stopped an old ML Atlas local preview server (`serve.mjs`, port 8731) left from 2026-12-05.
 
 - **Chunk 19, trap hunting** (8 Fable 5.2 hunters, then 2 Opus writers; one Opus agent on bugs
   and CI in parallel):
