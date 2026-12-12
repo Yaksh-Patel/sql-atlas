@@ -13,25 +13,22 @@ hints:
 added: 2026-12-10
 ---
 
-Halcyon Reel's finance team reports **monthly recurring revenue** (MRR) as a bridge: last month's
-MRR, plus new, expansion and reactivated MRR, minus contraction and churned MRR, gives this
-month's. They want the bridge for every month of the data.
+Halcyon Reel's finance team wants a **monthly recurring revenue** (MRR) bridge for every month of
+the data: last month's MRR, plus new, expansion and reactivated MRR, minus contraction and churned
+MRR, gives this month's.
 
-`payments` holds the charges taken on each subscription, in whole pence (`599` is £5.99).
-
-- Changing plan, or coming back after cancelling, starts a new subscription for the same viewer,
-  so work per viewer. A month can hold two charges: an upgrade is charged at once, after that
-  month's renewal.
-- A **refund** has a negative `amount_pence`. Leave refunds out entirely, including when finding
-  the last month of data.
+`payments` holds each subscription's charges in pence. Changing plan, or coming back after
+cancelling, starts a new subscription for the same viewer, so work per viewer. A **refund** has a
+negative `amount_pence`: leave refunds out entirely, including when finding the last month of
+data.
 
 A viewer's **MRR for a calendar month** is the last charge they paid in it, over all their
-subscriptions, or 0 if they paid nothing. Compare it with their MRR in the calendar month before
-(December and the next January are consecutive):
+subscriptions (an upgrade adds a second charge mid-month), or 0 if they paid nothing. Compare it
+with their MRR in the calendar month before (December and the next January are consecutive):
 
 | Movement | When | Amount |
 |---|---|---|
-| new | above 0 in the viewer's first month with a charge, ever | this month's MRR |
+| new | the viewer's first month with a charge, ever | this month's MRR |
 | expansion | above 0 in both months, and higher this month | the increase |
 | contraction | above 0 in both months, and lower this month | the decrease |
 | churned | above 0 last month, 0 this month | last month's MRR |
@@ -41,18 +38,12 @@ For example, a viewer charged 1099 on 5 November and 5 December, nothing in Janu
 18 February adds 1099 to November's new MRR, 1099 to January's churned MRR and 599 to February's
 reactivated MRR.
 
-Report every month from the month of the earliest charge to the month of the latest charge, both
-included, even a month in which nothing happened.
-
 | Column | Meaning |
 |---|---|
 | `month` | the first day of the month, as a date, not a timestamp |
-| `new_mrr` | the total of that month's new amounts |
-| `expansion_mrr` | the total increase |
-| `contraction_mrr` | the total decrease, as a positive number |
-| `churned_mrr` | the total MRR lost to churn, as a positive number |
-| `reactivated_mrr` | the total MRR of reactivated viewers |
+| `new_mrr`, `expansion_mrr`, `contraction_mrr`, `churned_mrr`, `reactivated_mrr` | the month's total for each movement |
 | `closing_mrr` | the total MRR of all viewers that month |
 
-Every amount is a whole number of pence, and a movement with nothing in it is 0, not blank
-(NULL). One row per month. Order by `month`, earliest first.
+One row per month from the earliest charge's month to the latest's, including months in which
+nothing happened. Amounts are in pence, never negative, and 0, not blank (NULL), when there are
+none. Order by `month`, earliest first.

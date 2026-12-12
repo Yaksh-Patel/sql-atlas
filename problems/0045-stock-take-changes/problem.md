@@ -13,37 +13,27 @@ hints:
 added: 2026-12-06
 ---
 
-Once a month, someone at Willowbank Health's Harbour Road clinic counts the consumables in the
-supply room (gloves, masks, dressings and so on) and types each line of the sheet into a table.
-The practice manager wants to see what changed between the previous stock take and the latest.
+Willowbank Health's Harbour Road clinic counts the consumables in its supply room once a month
+and types each line of the count sheet into a table. The practice manager wants to see what
+changed between the previous stock take and the latest.
 
-`previous_count` and `latest_count` have the same columns: one row per line of the sheet.
+`previous_count` and `latest_count` have one row per line of the sheet.
 
 - **Codes are typed by hand.** Two codes are the same item when they match after removing spaces
   at either end and ignoring letter case: `' glv-02'` and `'GLV-02 '` are both `GLV-02`.
-- **An item can have several lines** in one stock take (several shelves, or several boxes). Its
-  quantity is the total of all its lines, even two lines that look identical. Shelves don't
-  matter otherwise.
-- **A blank quantity** (NULL) means none were found. It counts as 0, and the line still puts the
-  item on that stock take.
+- An item's quantity is the **total of all its lines** on that stock take, even two lines that
+  look identical, whatever their shelf.
+- A **blank quantity** (NULL) counts as 0, and the line still puts the item on that stock take.
 
-Compare the two stock takes item by item and label each difference:
-
-| `status` | When |
-|---|---|
-| `added` | the item has lines on the latest stock take but not on the previous one |
-| `removed` | the item has lines on the previous stock take but not on the latest one |
-| `changed` | the item is on both, with different totals |
-
-An item on both with the same total is left out. For example, `DRS-31` counted as 40 and 15 on
-two shelves last time and as 55 now is unchanged; `TAP-81` counted as 4 last time and as 4 and 5
-now is `changed`, from 4 to 9; `ICE-70` counted as 6 last time and left blank now is `changed`,
-from 6 to 0.
+An item on both stock takes with the same total is left out. For example, `DRS-31` counted as 40
+and 15 last time and as 55 now is unchanged; `TAP-81` counted as 4 last time and as 4 and 5 now
+is `changed`, from 4 to 9; `ICE-70` counted as 6 last time and left blank now is `changed`, from
+6 to 0.
 
 | Column | Meaning |
 |---|---|
 | `item_code` | the code, trimmed and in capitals |
-| `status` | `added`, `removed` or `changed` |
+| `status` | `added` (on the latest stock take only), `removed` (on the previous one only) or `changed` (on both, with different totals) |
 | `previous_quantity` | its total on the previous stock take; blank (NULL) when `added` |
 | `current_quantity` | its total on the latest stock take; blank (NULL) when `removed` |
 

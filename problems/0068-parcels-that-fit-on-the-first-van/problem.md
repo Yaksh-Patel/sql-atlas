@@ -13,16 +13,13 @@ hints:
 added: 2026-12-10
 ---
 
-Every morning the first van out of each Tarnway Logistics depot is a small electric van with a
-load limit of 150 kg, loaded from the front of the parcel queue at the loading bay.
+The first van out of each Tarnway Logistics depot every morning is a small electric van with a
+load limit of 150 kg, loaded from the front of the depot's parcel queue.
 
-Load each depot's van, starting empty, like this:
-
-- Take parcels in queue order: earliest `queued_at` first, and lowest `parcel_id` first among
-  parcels queued at the same moment.
-- Keep loading while the van stays at or under 150 kg (exactly 150.00 kg is fine).
-- Stop at the first parcel that would take it over 150 kg. That parcel and every one behind it
-  wait for the next van, even a lighter one that would still fit.
+Load each depot's van, starting empty. Take parcels in queue order: earliest `queued_at` first,
+and lowest `parcel_id` first among parcels queued at the same moment. Keep loading while the van
+stays at or under 150 kg. The first parcel that would take it over, and every parcel behind it,
+waits for the next van.
 
 For example, a queue of 60, 50, 45 and 10 kg loads the first two (60 then 110 kg on board). The
 45 kg parcel would make 155 kg, so it and the 10 kg parcel behind it wait.

@@ -17,23 +17,16 @@ Willowbank Health's physiotherapy service promises referred patients an **assess
 days** of the referral and **sessions starting within 28 days** of that assessment. The service
 manager wants a monthly funnel of how many referrals got through each step, in order and on time.
 
-- Each referral is tracked and counted on its own, even when a patient is referred more than
-  once. An appointment belongs to the referral in its `referral_id`; one without a referral is
-  ignored.
-- Only appointments with status `completed` count, and only the visit types
-  `physio_assessment` and `physio_session`.
-- Days are calendar days, whatever the time of day.
-
-For each referral, using only its own completed appointments:
+Each referral counts on its own, even when a patient is referred more than once, and has only the
+appointments with its `referral_id`. Only `completed` appointments of type `physio_assessment` or
+`physio_session` count. Days are calendar days, whatever the time of day. The steps, for each referral:
 
 1. **Referred**: every referral.
 2. **Assessed in time**: it has a `physio_assessment` dated from the referral day to 14 days
    after it, both days included. The earliest of these is the referral's **assessment**; a later
    one never restarts the clock.
 3. **Started in time**: it reached step 2 and has a `physio_session` strictly later than the
-   assessment's time and dated at most 28 days after the assessment's date. A referral assessed
-   late never reaches step 3, however soon its sessions followed. A session before the assessment
-   doesn't count, but doesn't stop a later one from counting.
+   assessment's time and dated at most 28 days after the assessment's date.
 
 For example, a referral received on 3 March is assessed in time by an assessment on any day up
 to 17 March, but not on 18 March. If it was assessed at 10:00 on 10 March, a session at 10:45
@@ -41,7 +34,7 @@ that day or at any time up to 7 April starts it in time; one at 09:00 on 10 Marc
 does not.
 
 A referral belongs to the calendar month of its `referred_on`, whenever its appointments took
-place. For each referral month, count the referrals at each step.
+place.
 
 | Column | Meaning |
 |---|---|

@@ -13,19 +13,14 @@ hints:
 added: 2026-12-06
 ---
 
-Fieldnote's search team thinks search feels slower from some places in the app than others. A
-search starts from one of three entry points: `toolbar`, `command_bar` or `quick_open`.
+Fieldnote's search team thinks search feels slower from some of the app's three entry points
+(`toolbar`, `command_bar` and `quick_open`) than from others.
 
-`events.properties` is `jsonb`. For a `search` event it looks like
-`{"source": "toolbar", "latencyMs": 420, "resultCount": 6}`:
-
-- `source`, the entry point, is always there.
-- `latencyMs` is how long the search took, in whole milliseconds. An old web build stores it as
-  a JSON string of digits (`"1450"`), which means the number 1450. A JSON `null`, or no
-  `latencyMs` key at all, means the search was **not timed**.
-
-Other event types have their own properties, some with a `latencyMs` too; only `search` events
-count. A search is **slow** when its latency is 1000 ms or more.
+Only `search` events count, whatever other event types hold. Their `properties` (`jsonb`) look
+like `{"source": "toolbar", "latencyMs": 420, "resultCount": 6}`, and `source`, the entry point,
+is always there. `latencyMs` is the search time in whole milliseconds; an old web build stores it
+as a JSON string of digits (`"1450"` means 1450). A JSON `null`, or no `latencyMs` key at all,
+means the search was **not timed**. A search is **slow** when its latency is 1000 ms or more.
 
 For example, `toolbar` searches with latencies of 420, 960, `null`, no key and 2750 give 5
 searches, 3 timed and 1 slow.
@@ -33,9 +28,9 @@ searches, 3 timed and 1 slow.
 | Column | Meaning |
 |---|---|
 | `source` | the entry point, as plain text (`toolbar`, not `"toolbar"`) |
-| `searches` | the number of its searches, timed or not |
-| `timed_searches` | how many of them have a latency |
-| `slow_searches` | how many of them are slow |
+| `searches` | its searches, timed or not |
+| `timed_searches` | how many have a latency |
+| `slow_searches` | how many are slow |
 
-One row per entry point with at least one search, even if none was timed (its counts are then
-0). Row order doesn't matter.
+One row per entry point with at least one search, even if none was timed. Row order doesn't
+matter.

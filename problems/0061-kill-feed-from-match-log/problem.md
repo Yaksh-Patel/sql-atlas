@@ -13,47 +13,38 @@ hints:
 added: 2026-12-09
 ---
 
-Gravelpine Games' arena servers write a plain-text log of every match, one row of `match_log`
-per line. The esports team wants a scoreboard for each match, built straight from those logs.
+Gravelpine Games' arena servers log each match as plain text, one row of `match_log` per line.
+The esports team wants a scoreboard for each match, built straight from those logs.
 
-The lines that matter are **kill lines**. A kill line is, as the **whole line**: the match clock
-`[mm:ss]` and a space; the killer's handle, ` eliminated `, the victim's handle; then optionally
-` with ` and a weapon of one or more lower-case words; then optionally ` (assist: `, the
-assister's handle and `)`. When both appear, the weapon comes first:
+Only **kill lines** count. A kill line is, as the **whole line**: the match clock `[mm:ss]` and a
+space; the killer's handle, ` eliminated `, the victim's handle; then optionally ` with ` and a
+weapon of one or more lower-case words; then optionally ` (assist: `, the assister's handle and
+`)`. When both appear, the weapon comes first:
 
 ```text
 [04:05] Moss eliminated Kito with throwing axe (assist: Wren_3)
 ```
 
-Every other line is ignored: system lines (`[00:00] match start`), chat lines
-(`[mm:ss] handle: message`, whose message can mention eliminations too), and lines the logger
-cut off part-way.
+Every other line is ignored: system lines, chat lines (`[mm:ss] handle: message`, whose message
+can mention eliminations too), and lines the logger cut off part-way.
 
-Handles are letters, digits and underscores, and are not case-sensitive: `Vex_7` and `VEX_7`
-are one player. A **fall** is a kill line whose killer and victim are the same player: a death
-for them and a kill for nobody. A fall never has an assist.
+Handles are letters, digits and underscores, and are not case-sensitive: `Vex_7` and `VEX_7` are
+one player. A **fall** is a kill line whose killer and victim are the same player; it never has
+an assist.
 
-For each match, score every player named in at least one kill line, as killer, victim or
-assister:
-
-- `kills`: kill lines with them as the killer, falls excluded;
-- `assists`: kill lines with them as the assister;
-- `deaths`: kill lines with them as the victim, falls included;
-- `position`: by `kills`, most first, then by `assists`, most first. Players equal on both share
-  a position, and the next position skips past them (1, 2, 2, 4).
-
+Score every player named in at least one of a match's kill lines, as killer, victim or assister.
 For example, a match whose only kill lines are `[01:00] Ana eliminated Bex (assist: Cyd)`,
 `[02:00] bex eliminated cyd` and `[03:00] Cyd eliminated CYD with lava` gives `ana` 1, 0, 0 and
-`bex` 1, 0, 1, both in position 1, and `cyd` 0, 1, 2 in position 3.
+`bex` 1, 0, 1 (kills, assists, deaths), both in position 1, and `cyd` 0, 1, 2 in position 3.
 
 | Column | Meaning |
 |---|---|
 | `match_id` | the match |
 | `handle` | the player's handle, in lower case |
-| `kills` | their kills |
-| `assists` | their assists |
-| `deaths` | their deaths |
-| `position` | their place, starting at 1 in every match |
+| `kills` | kill lines with them as the killer, falls excluded |
+| `assists` | kill lines with them as the assister |
+| `deaths` | kill lines with them as the victim, falls included |
+| `position` | by `kills`, most first, then by `assists`, most first, from 1 in each match; players level on both share a position and the next one skips (1, 2, 2, 4) |
 
-One row per match and player named in its kill lines; a match with no kill lines has no rows.
-Order by `match_id`, then `position`, then `handle`, all ascending.
+One row per match and player; a match with no kill lines has no rows. Order by `match_id`, then
+`position`, then `handle`, all ascending.

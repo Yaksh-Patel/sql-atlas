@@ -13,26 +13,24 @@ hints:
 added: 2026-12-10
 ---
 
-Fieldnote's web team ships a release every couple of weeks and checks that none of them made the
-app slower to open, by its **median** load time and its **90th percentile**.
+Fieldnote's web team checks that no release made the app slower to open, by its **median** and
+**90th percentile** load time.
 
-Each row of `page_loads` is one opening of the app; `load_ms` is how long the page took to become
-usable. A blank (NULL) `load_ms` is a **timeout**: it is counted on its own and left out of the
-percentiles.
+Each row of `page_loads` is one opening of the app. A blank (NULL) `load_ms` is a **timeout**:
+count it on its own and leave it out of the percentiles.
 
-For each release, count its timed loads and timeouts, and find the median and 90th percentile of
-its timed loads. Percentiles interpolate: with the n timed loads sorted fastest first, the p-th
-percentile sits at position 1 plus p times (n minus 1), and a position between two loads takes
-that share of the gap. For example, loads of 500, 600, 700, 800, 900 and 2,000 ms have a median
-of 750.0 (position 3.5) and a 90th percentile of 1450.0 (position 5.5).
+Percentiles interpolate: with a release's n timed loads sorted fastest first, the p-th percentile
+sits at position 1 plus p times (n minus 1), and a position between two loads takes that share of
+the gap. For example, loads of 500, 600, 700, 800, 900 and 2,000 ms have a median of 750.0
+(position 3.5) and a 90th percentile of 1450.0 (position 5.5).
 
 | Column | Meaning |
 |---|---|
 | `release` | the release |
-| `timed_loads` | loads of this release with a `load_ms` |
-| `timeouts` | loads of this release that timed out |
+| `timed_loads` | its loads with a `load_ms` |
+| `timeouts` | its loads that timed out |
 | `median_ms` | the median of its timed loads in ms, rounded to 1 decimal place |
-| `p90_ms` | the 90th percentile of its timed loads in ms, rounded to 1 decimal place |
+| `p90_ms` | the 90th percentile of its timed loads, rounded the same way |
 
-One row per release with at least one load. A release whose loads all timed out has 0 timed
-loads and blank (NULL) percentiles. Row order doesn't matter.
+One row per release with at least one load; one whose loads all timed out has blank (NULL)
+percentiles. Row order doesn't matter.

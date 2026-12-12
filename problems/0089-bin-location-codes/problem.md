@@ -20,20 +20,18 @@ reprinted, and the team needs the full code of every bin.
 `storage_nodes` is a tree. Each node is a `warehouse`, `zone`, `aisle`, `shelf` or `bin`;
 `parent_id` is the node it sits in, and `num` is its number within that parent.
 
-- Warehouses are the only nodes with no parent. Going down, the levels come in the order
-  warehouse, zone, aisle, shelf, bin, but a level can be skipped: a small warehouse has no zones,
-  and a floor bin sits straight in an aisle. Some nodes have nothing in them yet.
-- When a node is deleted, the rows beneath it can be left behind, pointing at a parent that no
-  longer exists. A node is **orphaned** when its chain of parents hits such a missing node before
-  reaching a warehouse.
+- Only warehouses have no parent. Going down, the levels come in that order, but a level can be
+  skipped: a small warehouse has no zones, and a floor bin sits straight in an aisle. Some nodes
+  have nothing in them yet.
+- Deleting a node can leave the rows beneath it pointing at a parent that no longer exists. A
+  node is **orphaned** when its chain of parents hits such a missing node before reaching a
+  warehouse.
 
 A bin's code has one piece per node on the path from its warehouse down to the bin, warehouse
 first, joined with `-`. A piece is the prefix for the node's kind (`WH`, `Z`, `A`, `S` or `B`)
-followed by its `num`. Aisle and bin numbers are written as two digits (`A07`, `B04`); the others
-have no leading zero (`S10`). A skipped level adds no piece. For example, floor bin 2 in aisle 11
-of warehouse 3, which has no zones, is `WH3-A11-B02`.
-
-Give the location code of every bin that isn't orphaned.
+followed by its `num`, with aisle and bin numbers written as two digits (`A07`, `B04`) and the
+others with no leading zero (`S10`). For example, floor bin 2 in aisle 11 of warehouse 3, which
+has no zones, is `WH3-A11-B02`.
 
 | Column | Meaning |
 |---|---|

@@ -15,28 +15,20 @@ added: 2026-12-10
 
 Gravelpine Games is closing ranked season **2503**, and each player's end-of-season screen will
 say where they finished **within their own region**: "you finished above 75% of the other players
-in Europe" and "80% of Europe finished at or below you".
+in Europe".
 
-`season_ratings` holds several seasons; only 2503 counts here. A higher `rating` is better, and
-each player's `region` is in `players`.
-
-For each player rated in 2503, compare them with the players of their region rated in 2503:
-
-- `share_below`: of the **other** players in the region, the fraction rated lower. Players on the
-  same rating are not below each other. A player alone in their region gets 0.
-- `share_at_or_below`: of **all** the region's players, themselves included, the fraction rated
-  at or below them.
-
-Both are fractions from 0 to 1, not percentages, and are not rounded. For example, in a region
-of four players rated 1000, 1200, 1200 and 1500, each player on 1200 has a share below of 1 in 3
-(0.333…) and a share at or below of 3 in 4 (0.75).
+`season_ratings` holds several seasons; only 2503 counts here. A higher `rating` is better.
 
 | Column | Meaning |
 |---|---|
 | `player_id` | the player |
-| `region` | their region |
+| `region` | their region, from `players` |
 | `rating` | their 2503 rating |
-| `share_below` | the fraction of the other players in their region rated lower |
-| `share_at_or_below` | the fraction of their region's players rated at or below them |
+| `share_below` | of the **other** players in their region rated in 2503, the fraction rated lower; 0 for a player alone in their region |
+| `share_at_or_below` | of **all** their region's players rated in 2503, themselves included, the fraction rated at or below them |
+
+Both shares are fractions from 0 to 1, not percentages, and are not rounded. For example, in a
+region of four players rated 1000, 1200, 1200 and 1500, each player on 1200 has a share below of
+1 in 3 (0.333…) and a share at or below of 3 in 4 (0.75).
 
 One row per player rated in season 2503. Row order doesn't matter.

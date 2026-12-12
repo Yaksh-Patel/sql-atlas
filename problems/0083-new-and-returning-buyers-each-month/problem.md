@@ -13,18 +13,14 @@ hints:
 added: 2026-12-10
 ---
 
-Lantern & Loom's marketing team wants to know, month by month through 2025, how many of its
-buyers were **new** to the shop and how many were **coming back**. The orders go back to 2023.
+Lantern & Loom's marketing team wants to know, for each month of 2025, how many of its buyers
+were **new** to the shop and how many were **coming back**. The orders go back to 2023.
 
-A customer is a **buyer** in a calendar month if they placed at least one order in it, and counts
-once that month however many orders they placed. A buyer is **new** in the month of their
-first-ever order, taken over all their orders, and **returning** in every later month. The report
-covers orders from 00:00 on 1 January 2025 up to, but not including, 00:00 on 1 January 2026.
-
-Count each month's new and returning buyers. For example, a customer who first ordered in
-November 2024 and orders twice in January 2025 is one returning buyer in January. A customer
-whose first two orders are both in January 2025 is one new buyer there, and not also a
-returning one.
+A customer is a **buyer** in a calendar month if they placed at least one order in it. A buyer is
+**new** in the month of their first-ever order and **returning** in every later month. For
+example, a customer who first ordered in November 2024 and orders twice in January 2025 is one
+returning buyer in January. A customer whose first two orders are both in January 2025 is one new
+buyer there, and not also a returning one.
 
 | Column | Meaning |
 |---|---|
@@ -32,5 +28,5 @@ returning one.
 | `new_buyers` | new buyers that month; 0 if none |
 | `returning_buyers` | returning buyers that month; 0 if none |
 
-One row per month of 2025 with at least one order; a month with no orders has no row. Order by
-`order_month`, earliest first.
+One row per calendar month of 2025 with at least one order. Order by `order_month`, earliest
+first.

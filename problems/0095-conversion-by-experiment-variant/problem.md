@@ -13,18 +13,18 @@ hints:
 added: 2026-12-10
 ---
 
-Fieldnote is testing a new upgrade page in the experiment `upgrade_page_annual`. Variant
-`control` shows the current page and variant `annual_first` shows the yearly price first. The
-product team wants the readout: in each variant, how many users bought an upgrade?
+Fieldnote is testing a new upgrade page in the experiment `upgrade_page_annual`: variant
+`control` shows the current page and `annual_first` shows the yearly price first. The product
+team wants to know how many users in each variant bought an upgrade.
 
-`experiment_exposures` has a row each time a user was shown an experiment; other experiments
-play no part here. A purchase is an `events` row with `event_type` `upgrade_purchase`.
+`experiment_exposures` has a row each time a user was shown an experiment; only
+`upgrade_page_annual` exposures count. A purchase is an `events` row with `event_type`
+`upgrade_purchase`.
 
-- A user is **in** the experiment if they have at least one `upgrade_page_annual` exposure. They
-  count once, in the variant they saw. A bug showed a few users both variants: leave those users
-  out entirely.
-- A user **converted** if they have at least one purchase at or after their first exposure to the
-  experiment, however much later. Purchases before it don't count.
+- A user is **in** the variant they were shown, once however often they saw it. A bug showed a few
+  users both variants: leave those users out entirely.
+- A user **converted** if they have a purchase at or after their first exposure to the
+  experiment.
 
 For example, a user first shown `control` at 09:00 on 2 June, who bought at 08:59 that day and
 again on 30 June, is one converted `control` user.
