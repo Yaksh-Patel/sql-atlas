@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
-	import { fade, fly } from 'svelte/transition';
+	import { fade, fly, slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -69,6 +69,7 @@
 		hard: summary.byDifficulty.hard.solved
 	});
 	const filtered = $derived(isFiltered(filters));
+	const noun = $derived(visible.length === 1 ? 'problem' : 'problems');
 
 	// Taxonomy order for each facet: lists stay in this order in the URL and the pills.
 	const order = $derived({
@@ -117,11 +118,13 @@
 	}
 	let activeRow: HTMLElement | undefined = $state();
 	/** Removes one filter chip and moves focus to its neighbour (or search), not to <body>. A chip
-	 * on its way out is inert while it fades. */
+	 * on its way out is inert while it fades, and so is the whole row when the last one goes. */
 	async function removeChip(remove: () => unknown, i: number) {
 		await remove();
 		await tick();
-		const tags = activeRow?.querySelectorAll<HTMLElement>('.tag:not([inert])') ?? [];
+		const tags = [...(activeRow?.querySelectorAll<HTMLElement>('.tag') ?? [])].filter(
+			(t) => !t.closest('[inert]')
+		);
 		(tags[Math.min(i, tags.length - 1)] ?? searchBox)?.focus();
 	}
 
@@ -230,11 +233,9 @@
 <svelte:window onkeydown={onKey} />
 
 <section class="wrap list" data-ready={ready || undefined}>
+	<!-- One line (critique #8): the heading at the left, the solved summary as a slim strip at the right. -->
 	<header class="top">
-		<div>
-			<span class="kicker">Practice</span>
-			<h1>Problems</h1>
-		</div>
+		<h1>Problems</h1>
 
 		<div class="summary" aria-label="Your progress">
 			<div class="solved">
@@ -270,7 +271,7 @@
 					}
 				}}
 				type="search"
-				placeholder="Search by title, number or concept"
+				placeholder="Title, number or concept"
 				autocomplete="off"
 				spellcheck="false"
 			/>
@@ -347,6 +348,7 @@
 						<option value={s.slug}>{s.label}</option>
 					{/each}
 				</select>
+				<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
 			</label>
 
 			<button
@@ -364,36 +366,39 @@
 		</div>
 	</div>
 
-	<div class="active" bind:this={activeRow}>
-		<!-- Only the count is live: the filter chips beside it would be read out on every change. -->
-		<span class="shown" aria-live="polite" data-shown
-			>{visible.length}
-			{visible.length === 1 ? 'problem' : 'problems'}{filtered ? ` of ${index.problems.length}` : ''}</span
-		>
-		{#each active as a, i (a.key)}
-			<button
-				type="button"
-				class="tag"
-				onclick={() => removeChip(a.remove, i)}
-				aria-label="Remove filter {a.text}"
-				transition:fly={{ y: 4, duration: ms(140) }}
-			>
-				{a.text}<span aria-hidden="true">×</span>
-			</button>
-		{/each}
-		{#if filters.catMode === 'all' && filters.cats.length > 1}
-			<span class="hint">all categories</span>
-		{/if}
-		{#if filtered}
+	<!-- Only while something is filtered: an unfiltered list starts right under the toolbar. -->
+	{#if filtered}
+		<div class="active" bind:this={activeRow} transition:slide={{ duration: ms(changed ? 160 : 0) }}>
+			{#each active as a, i (a.key)}
+				<button
+					type="button"
+					class="tag"
+					onclick={() => removeChip(a.remove, i)}
+					aria-label="Remove filter {a.text}"
+					transition:fly={{ y: 4, duration: ms(140) }}
+				>
+					{a.text}<span aria-hidden="true">×</span>
+				</button>
+			{/each}
+			{#if filters.catMode === 'all' && filters.cats.length > 1}
+				<span class="hint">all categories</span>
+			{/if}
 			<button type="button" class="clear" onclick={clearAll}>Clear all</button>
-		{/if}
-	</div>
+		</div>
+	{/if}
 
 	<div class="table">
+		<!-- The count sits in the header's left cell (over the status and # columns), but outside
+		     role=table, which may only hold rows. Only the count is live: the filter chips would be
+		     read out on every change. Shown "9 of 107", read "9 problems of 107". -->
+		<span class="shown" aria-live="polite" data-shown
+			>{#if filtered}<b>{visible.length}</b><span class="visually-hidden">{` ${noun}`}</span
+				>{` of ${index.problems.length}`}{:else}{`${visible.length} ${noun}`}{/if}</span
+		>
 		<div role="table" aria-label="Problems" aria-rowcount={visible.length + 1}>
 			<div class="row head" role="row">
 				<span role="columnheader" class="c-st"><span class="visually-hidden">Status</span></span>
-				<span role="columnheader" class="c-id">#</span>
+				<span role="columnheader" class="c-id"><span class="visually-hidden">Number</span></span>
 				<span role="columnheader">Title</span>
 				<span role="columnheader">Difficulty</span>
 				<span role="columnheader">Categories</span>
@@ -470,25 +475,28 @@
 
 <style>
 	.list {
-		padding-top: 52px;
+		padding-top: 30px;
 		padding-bottom: 80px;
 	}
 
-	/* ---- Heading and summary ---- */
+	/* ---- Heading and summary: one line ---- */
 	.top {
 		display: flex;
-		align-items: flex-end;
+		align-items: center;
 		justify-content: space-between;
 		gap: 32px;
-		margin-bottom: 28px;
+		margin-bottom: 18px;
 	}
 	h1 {
-		margin-top: 10px;
-		font-size: 2.4rem;
+		font-size: 2rem;
 	}
+	/* A slim strip: solved count, the bar, then the three difficulties, all on one line. */
 	.summary {
-		min-width: 340px;
-		padding: 14px 18px;
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		height: 40px;
+		padding: 0 16px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
@@ -497,24 +505,27 @@
 	.solved {
 		display: flex;
 		align-items: baseline;
-		gap: 6px;
+		gap: 5px;
+		white-space: nowrap;
 	}
 	.big {
 		font-family: var(--font-display);
-		font-size: 1.6rem;
+		font-size: 1.2rem;
 		font-weight: 600;
 		line-height: 1;
+		font-variant-numeric: tabular-nums;
 	}
 	.of {
 		color: var(--text-muted);
-		font-size: 0.88rem;
+		font-size: 0.84rem;
 	}
 	.bar {
-		margin: 10px 0 8px;
+		width: 120px;
 	}
 	.by {
 		display: flex;
-		gap: 16px;
+		gap: 14px;
+		white-space: nowrap;
 		list-style: none;
 		font-size: 0.8rem;
 		color: var(--text-muted);
@@ -538,11 +549,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 12px;
+		gap: 8px 12px;
 	}
+	/* One line from ~1200 px: search takes what the filters leave, down to 220 px; below that the
+	   filter group wraps to a second line (1024 px). */
 	.searchbox {
 		position: relative;
-		flex: 1 1 300px;
+		flex: 1 1 220px;
+		min-width: 220px;
 		display: flex;
 		align-items: center;
 	}
@@ -559,7 +573,7 @@
 	}
 	.searchbox input {
 		width: 100%;
-		height: 38px;
+		height: 36px;
 		padding: 0 36px 0 36px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
@@ -597,14 +611,14 @@
 
 	.chips {
 		display: flex;
-		gap: 6px;
+		gap: 4px;
 	}
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		gap: 7px;
-		height: 38px;
-		padding: 0 13px;
+		gap: 6px;
+		height: 36px;
+		padding: 0 11px;
 		border: 1px solid var(--border);
 		border-radius: 999px;
 		background: var(--surface);
@@ -684,35 +698,58 @@
 	}
 
 	.sort {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		height: 38px;
-		padding: 0 4px 0 12px;
+		height: 36px;
+		padding: 0 0 0 12px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
 		background: var(--surface);
 		font-size: 0.86rem;
+		transition: border-color var(--dur-feedback) var(--ease);
 	}
 	.sort span {
 		color: var(--text-muted);
 	}
 	.sort select {
+		/* As wide as the chosen option, not the longest one (where supported). */
+		field-sizing: content;
 		height: 100%;
+		/* The filters' own chevron instead of the native arrow, which sits flush against the text. */
+		appearance: none;
+		padding: 0 31px 0 0;
 		border: 0;
+		border-radius: var(--radius-sm);
 		background: none;
 		color: var(--text);
 		font: inherit;
 		font-weight: 500;
 		cursor: pointer;
 	}
+	.sort .chev {
+		position: absolute;
+		right: 12px;
+		width: 12px;
+		height: 12px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		pointer-events: none;
+	}
+	.sort:hover {
+		border-color: var(--accent);
+	}
 	.sort select option {
 		background: var(--surface);
 		color: var(--text);
 	}
 	.random {
-		height: 38px;
-		padding: 0 14px;
+		height: 36px;
+		padding: 0 13px;
 	}
 	.random svg {
 		width: 15px;
@@ -734,14 +771,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 8px;
-		min-height: 52px;
-		padding: 12px 0;
-	}
-	.shown {
-		margin-right: 6px;
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		color: var(--text-muted);
+		padding-top: 10px;
 	}
 	.tag {
 		display: inline-flex;
@@ -789,6 +819,8 @@
 
 	/* ---- Table ---- */
 	.table {
+		position: relative;
+		margin-top: 12px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
@@ -799,13 +831,13 @@
 		display: grid;
 		grid-template-columns: 44px 64px minmax(0, 2.4fr) 104px minmax(0, 2fr) 150px;
 		align-items: center;
-		min-height: 50px;
+		min-height: 44px;
 		padding: 0 14px 0 6px;
 		background: var(--surface);
 		border-top: 1px solid var(--border-soft);
 	}
 	.row.head {
-		min-height: 40px;
+		min-height: 36px;
 		border-top: 0;
 		background: var(--bg-alt);
 		font-family: var(--font-mono);
@@ -814,6 +846,25 @@
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--text-muted);
+	}
+	/* The count, in the header's left cell (status and # columns: 108 px). */
+	.shown {
+		position: absolute;
+		top: 0;
+		left: 14px;
+		z-index: 1;
+		line-height: 36px;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		font-weight: 500;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: var(--text-muted);
+	}
+	.shown b {
+		font-weight: 600;
+		color: var(--accent);
 	}
 	.body .row:first-child {
 		border-top: 0;

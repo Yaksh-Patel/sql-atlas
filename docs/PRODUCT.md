@@ -53,22 +53,22 @@ page shows the first-visit view; progress fills in after mount. Rules in `src/li
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ [logo] SQL Atlas             Problems  Progress  About          [◐ theme]   │
+│ [logo] SQL Atlas            Problems  Study plans  Progress  About  [◐]     │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Solved 12 / 60   ▓▓▓▓░░░░  Easy 8/20 · Medium 4/28 · Hard 0/12               │
-│                                                                              │
-│ [ Search problems…            ]  [Difficulty ▾] [Category ▾] [Domain ▾]      │
-│                                  [Status ▾]  [Sort: Default ▾]  [Random ▷]   │
-│ Active: (Medium ×) (Window functions ×) (Joins ×)            Clear all       │
-├────┬──────┬──────────────────────────────┬──────────┬─────────────────────── │
-│ St │  #   │ Title                        │ Diff.    │ Categories             │
-├────┼──────┼──────────────────────────────┼──────────┼─────────────────────── │
-│ ✓  │ 0004 │ Second-highest order value   │ Medium   │ Window fns · Ranking   │
-│ ◐  │ 0007 │ Customers who never ordered  │ Easy     │ Joins · NULLs          │
-│    │ 0012 │ Monthly retention cohorts    │ Hard     │ Dates · CTEs · Cohorts │
-└────┴──────┴──────────────────────────────┴──────────┴─────────────────────── ┘
-  ✓ solved   ◐ attempted   (blank) not started
+│ Problems                     [ 35 / 107 solved ▓▓░░  Easy 12/36 · Med … ]   │
+│ [⌕ Title, number or concept /] (Easy)(Medium)(Hard) [Category▾] [Domain▾]   │
+│                                [Status▾] [Sort: Default (#)▾] [Random]      │
+│ (Medium ×) (Joins ×)                                          Clear all     │  ← only while filtered
+├──────────────────────────────────────────────────────────────────────────────┤
+│ 9 OF 107   Title                        Difficulty  Categories      Domain  │
+│ ✓  0027   Depot on-time rate …          Medium      Joins · CTEs +1  Logist.│
+│    0029   Last-click attribution        Medium      Joins · Window… +1 Mark.│
+└──────────────────────────────────────────────────────────────────────────────┘
+  ✓ solved   ◐ attempted   ☐ not started   ★ bookmarked   🗎 note
 ```
+
+One heading line (h1 + solved summary), one toolbar line at ≥ 1280 (the filter group wraps to a
+second line at 1024), the shown count in the table header's left cell, 44 px rows (chunk 21c).
 
 **Filters** (all combine with AND across filters, OR within one filter):
 

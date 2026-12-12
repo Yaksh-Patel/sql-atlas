@@ -162,9 +162,9 @@
 	.trigger {
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
-		height: 38px;
-		padding: 0 12px 0 14px;
+		gap: 7px;
+		height: 36px;
+		padding: 0 11px 0 13px;
 		border-radius: var(--radius-sm);
 		border: 1px solid var(--border);
 		background: var(--surface);
