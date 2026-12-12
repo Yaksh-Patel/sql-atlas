@@ -15,10 +15,11 @@ The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot
 
 **Done 2026-12-11, in parallel: chunks 16, 17, 20 and 21a** (Done entries below).
 
-**Chunk 19 done 2026-12-12; 21b quick wins (2–10) done 2026-12-12** (Done entries below). **Next:**
-the larger ranked items of `docs/brainstorming/ui-critique.md` when Yaksh picks them (top: results
-pane too small after Submit, verdict header too tall, 158 px of chrome above the workspace, flat
-workspace panes in dark, Accepted under-celebrated).
+**Chunks 19, 21b (quick wins) and 21c (five larger UI items) done 2026-12-12** (Done entries
+below). **Next:** nothing is queued. Open when Yaksh wants them: the rest of
+`docs/brainstorming/ui-critique.md` (#3 merge the site header into the workspace bar, a11y risk
+medium; #6/#7 wider Progress and plan pages; #9 plan step rail; #10 home tile weights; #12–14),
+17 statements still >35% over target, and a timeout for `hunt:traps`.
 
 **Scratch copies for probing a problem**: a repo-root folder at the same depth as `problems/`
 (`_wNN-x/` with `problems/_domains` and `_taxonomy.yaml` copied in; generated tests import
@@ -84,6 +85,14 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
 
 ## Done on 2026-12-12
 
+- **Chunk 21c, five larger UI items** (Yaksh picked them; two Opus agents in parallel, ~1 h):
+  workspace (critique #1, #2, #5, #4: results card grows on a failed Submit or custom test, with a
+  maximise toggle, never after the user drags; compact verdict header, diff ~108–130 px below the
+  tab bar; Accepted moment with first-solve confetti; panes as cards with gutter splitters) and the
+  problem list (#8: table top 386 → 199 px, 5–6 more rows). Logs `ui-21c-workspace.md`,
+  `ui-21c-problem-list.md`; DESIGN and PRODUCT updated. Open nits from the list agent: at 1024
+  long titles wrap and categories truncate; many filter badges plus a long Sort label wrap the
+  toolbar at 1280 (Firefox sooner). Checks: check clean, unit 625, build 107/0/0, e2e 458.
 - **Later the same day, in parallel (Opus agents):**
   - **21b quick wins 2–10** (log `docs/brainstorming/ui-21b-quick-wins.md`; DESIGN.md has the new
     motion, depth, hover, tab-strip, reveal and empty-state rules). Screenshots were in the
