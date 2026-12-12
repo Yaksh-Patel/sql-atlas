@@ -6,7 +6,8 @@
  *   tsx tools/e2e-shard.ts record report.json…  rewrites e2e/durations.json from JSON reports
  *
  * Record after adding many tests, or when a CI run's shards drift apart: run the whole suite with
- * `--reporter=json` (PLAYWRIGHT_JSON_OUTPUT_NAME=report.json) and record it. Tests missing from
+ * `--reporter=json` (PLAYWRIGHT_JSON_OUTPUT_NAME=report.json), built as CI builds and with
+ * E2E_TRAPS_JSON set (ARCHITECTURE §8), and record it. Tests missing from
  * the record still run: they weigh their file's median.
  */
 import { execFileSync } from 'node:child_process';

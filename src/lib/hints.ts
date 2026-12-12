@@ -228,7 +228,10 @@ export function findSql(s: string): Span[] {
 		}
 		// A run that is only a lone operator or comma isn't SQL; one that ends on one gives it back.
 		while (end > start && ['op', 'comma'].includes(toks[end].kind) && toks[end].text !== '::') end--;
-		if (end >= start && (strong(start) || plainLead(start))) spans.push([toks[start].from, toks[end].to]);
+		// A lone keyword that is also an English word, with prose straight after it, is prose:
+		// "a LEFT JOIN whose ON holds the conditions". At a clause's end it stays code ("in the same SELECT").
+		const loneWord = end === start && isKeyword(start) && STOP.has(toks[start].text.toLowerCase()) && isPlain(start + 1);
+		if (end >= start && !loneWord && (strong(start) || plainLead(start))) spans.push([toks[start].from, toks[end].to]);
 		i = Math.max(i, end + 1);
 	}
 	return spans;

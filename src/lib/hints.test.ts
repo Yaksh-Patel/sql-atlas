@@ -69,7 +69,15 @@ describe('hintParts', () => {
 				"One pattern: '^\\[(\\w+)\\]$'. Then RANK() OVER w.",
 				"One pattern: ['^\\[(\\w+)\\]$']. Then [RANK() OVER w]."
 			],
-			['keep salary > that average, before 2025-01-01.', 'keep salary > that average, before 2025-01-01.']
+			['keep salary > that average, before 2025-01-01.', 'keep salary > that average, before 2025-01-01.'],
+			// A lone keyword that is also an English word stays prose when prose follows it (0055),
+			// but stays code at a clause's end.
+			[
+				'COUNT(p.post_id) after a LEFT JOIN whose ON holds the post conditions gives 0.',
+				'[COUNT(p.post_id)] after a [LEFT JOIN] whose ON holds the post conditions gives 0.'
+			],
+			['then AVG(x) in the same SELECT, and keep it.', 'then [AVG(x)] in the same [SELECT], and keep it.'],
+			['the join keeps ON m.id = e.id here', 'the join keeps [ON m.id = e.id] here']
 		];
 		for (const [hint, want] of cases) expect(show(hint)).toBe(want);
 	});

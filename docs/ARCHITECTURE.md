@@ -333,8 +333,11 @@ interface ProgressStore {
   runs `tools/e2e-shard.ts pick N/8`, which weighs every test by its time in
   `e2e/durations.json`, deals them out heaviest first to the least-loaded runner, writes that
   runner's `--test-list` and checks Playwright picks exactly those tests. A test missing from
-  the record weighs its file's median. After adding many tests, re-record from a full local run:
-  `PLAYWRIGHT_JSON_OUTPUT_NAME=report.json npx playwright test --reporter=json`, then
+  the record weighs its file's median. After adding many tests, re-record from a full local run built
+  the way CI builds (`npm run build:problems -- --traps-json t.json`, then `BASE_PATH=/sql-atlas npm
+  run build:site`): `E2E_PREBUILT=1 E2E_TRAPS_JSON=t.json PLAYWRIGHT_JSON_OUTPUT_NAME=report.json
+  npx playwright test --reporter=json` (without `E2E_TRAPS_JSON` the first trap tests rebuild every
+  problem and record ~40 s too long), then
   `npx tsx tools/e2e-shard.ts record report.json` (`plan 8` prints the split).
   Locally `npm run build` runs `build:problems` then `build:site`.
 - `build:site` = `build:seo` then `vite build`. `build:seo` (`tools/build-seo.ts`) reads
