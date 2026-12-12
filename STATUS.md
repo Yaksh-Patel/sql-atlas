@@ -15,23 +15,9 @@ The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot
 
 **Done 2026-12-11, in parallel: chunks 16, 17, 20 and 21a** (Done entries below).
 
-**Chunk 19: hunt done, fixes wait on Yaksh (2026-12-12).** Script `npm run hunt:traps`
-(`tools/hunt-traps.ts`, CONTENT §4) and the brief (`docs/brainstorming/chunk19/brief.md`). Eight
-Fable 5.2 hunters (A–H, ~13 problems each, two at a time; G and H hit the 5-hour spend limit and
-were resumed) tried 1,749 wrong answers: 426 passed, **111 real holes** (1 High). Merged list:
-**`docs/brainstorming/chunk19/findings.md`**; detail and verified test rows in `hunt-A.md` …
-`hunt-H.md`. **Next:** Yaksh approves groups 1–4 there; then Opus writers apply them (new test
-files + the candidate as a trap, as in chunk 18; the candidate SQL is in the block reports, and the
-gitignored `_hunt/` folder still has every candidate on this Mac). Then full checks, push, and
-chunk 21b once he picks from `ui-critique.md`.
-
-**Chunk 18 done 2026-12-11** (Done entry below). *(Original brief for 19, kept for reference:)* **Chunk 19, trap hunting** (PLAN →
-Chunk 19): Opus writes the `tools/` script, **Fable 5.2** writes the candidate wrong answers
-(spawn with the Agent tool's `model: "fable"`, general-purpose agent, and ask it to state its
-model ID first). Seed it with group 5 of `docs/brainstorming/chunk18/findings.md` (the Lows
-Yaksh skipped: far-fetched wrong answers that already pass, ready-made in `review-a.md` /
-`review-b.md`), and tell it what chunk 18 already closed so it doesn't repeat them. Then 21b once
-Yaksh picks items from `docs/brainstorming/ui-critique.md`.
+**Chunk 19 done 2026-12-12** (Done entry below). **Next: 21b**, once Yaksh picks items from
+`docs/brainstorming/ui-critique.md`. Also open: the statement-length trims (below), now that 19 has
+landed.
 
 **Scratch copies for probing a problem**: a repo-root folder at the same depth as `problems/`
 (`_wNN-x/` with `problems/_domains` and `_taxonomy.yaml` copied in; generated tests import
@@ -41,17 +27,6 @@ probe in `alt/` that fails is a confirmed rejection. Never commit these folders.
 **First real CI run of the new workflow: green and deployed** (run 48777727259, 8 min end to
 end vs 22–37 before). Jobs: build 99 s, unit 69 s, e2e shards 83–362 s (shards 7–8 are tiny,
 4–6 the slowest: rebalancing could save ~2 min if ever worth it), deploy 9 s.
-
-**Small `src/` fixes queued for 21b** (found this session, not yet fixed):
-- Submissions list prints raw runtimes (`13.200000286102295 ms`): round `s.ms` at
-  `src/routes/problems/[slug]/+page.svelte` ~line 1114.
-- Hints render as plain text, so backticks show literally (`{h}` in the same file, hints tab).
-  Render inline code (and the last hint's SQL) properly.
-- Grader: with 2+ float columns in an unordered result, near-equal floats can pair wrongly
-  (`compare.ts`; no current problem hits it). Pinned by an `it.fails` in `compare.test.ts`:
-  flip it to `it` when fixed.
-- Engine chip stuck at "Loading PostgreSQL N%" if one of the three engine files fails
-  (`downloadAssets` in `client.svelte.ts`). Pinned by a `test.fail()` in `e2e/engine.spec.ts`.
 
 **Left over from chunk 17's logs:** statement length. Every block's medians are still over
 target (Easy ~170–215, Medium ~240–265, Hard ~240–350) because no tested rule was dropped. 0107
@@ -65,8 +40,8 @@ chunk 19's wrong answers, and chunk 21's design critique. Run one or two Fable a
 until Yaksh raises it.
 
 **Pushes are batched** (Yaksh, 2026-12-10: every push runs a 25–40 min Actions run): commit each
-chunk locally, push every 2–3 chunks, and check the run once it's done. **Pushed 2026-12-11** with chunks 17, 20 and 21a (CI green, live),
-and again with chunk 18 (review + fixes): check that run's result at the next turn.
+chunk locally, push every 2–3 chunks, and check the run once it's done. Chunk 18's push was green and live. **Pushed 2026-12-12** with
+chunk 19 and the bug/CI work: check that run's result (and the new runner balance) at the next turn.
 
 ## Waiting on Yaksh (at his pace; details in `docs/archive/STATUS-v1.md`)
 
@@ -118,6 +93,35 @@ and again with chunk 18 (review + fixes): check that run's result at the next tu
     editing only its own domain files, and never touch git.
   - Seven Opus writers at once hit the 5-hour spend limit (10h). If a limit hits mid-chunk,
     leave STATUS ready to continue and resume the same agents after the reset.
+
+## Done on 2026-12-12
+
+- **Chunk 19, trap hunting** (8 Fable 5.2 hunters, then 2 Opus writers; one Opus agent on bugs
+  and CI in parallel):
+  - New `npm run hunt:traps` (`tools/hunt-traps.ts`; CONTENT §4): runs candidate wrong answers
+    from the gitignored `_hunt/<NNNN-slug>/` against the hidden tests, as loaded and with rows
+    reversed. It can't stop a runaway query (one hung a hunter's run).
+  - 1,749 candidates, 426 passed, 111 real holes (1 High: 0027 dropped a depot with nothing on
+    time). Yaksh approved `docs/brainstorming/chunk19/findings.md` as recommended. Applied: 60 new
+    tests, 88 traps, 0012 alt (float division), 0105 alt made order-safe (`NULLIF`: the planner
+    can divide before the join filters). Logs `applied-a.md`, `applied-b.md`. 871 existing tests
+    keep their expected output (compared against the previous commit).
+  - Data rules from his decisions are in the domain files: no future `left_on`, no space inside an
+    applicant email, unique onboarding step names, every e-commerce order has a line; ids don't
+    follow time in marketing, social, product-analytics and streaming; touches can share a
+    moment; non-physio visits can carry a `referral_id` (healthcare: only 0086 uses referrals).
+    CONTENT §3 has a new "Ids vs time" row.
+  - Not applied (his "no" or skip): `23:59:59` and half-second ends, missing final `ORDER BY`,
+    future leaving dates, dates outside a domain's years, unrealistic rows.
+- **The four queued bugs:** runtimes rounded (`formatMs`), hints render inline code and the last
+  hint's SQL coloured (`src/lib/hints.ts`, no `{@html}`), grader float pairing (`multisetDiff`
+  rewritten, brute-force checked), engine chip no longer sticks when one engine file fails. All
+  four expected-failure tests now pass normally. Known nit: 0055's last hint marks `ON` as code
+  inside "whose ON holds".
+- **E2E runners balanced by recorded time** (`tools/e2e-shard.ts`, `e2e/durations.json`,
+  ARCHITECTURE §8): local slowest runner 108 s → 78 s; the CI effect shows on the next run.
+  Re-record durations with `npx tsx tools/e2e-shard.ts record <report.json>` when tests change a lot.
+- Checks: check clean, unit 607, build:problems 107/0/0, full build, Chrome e2e 448 passed (5.3 min).
 
 ## Done on 2026-12-11
 

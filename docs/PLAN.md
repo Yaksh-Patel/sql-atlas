@@ -650,7 +650,7 @@ one or two agents at a time (seven Opus writers at once already hit the 5-hour s
   a new hidden test or trap).
 - **Done when:** the list is reviewed and the approved fixes are live.
 
-### Chunk 19: Trap hunting · Opus 5.5 for the script, **Fable 5.2** for the wrong answers · Hunt done 2026-12-12; fixes wait on Yaksh (`docs/brainstorming/chunk19/findings.md`)
+### Chunk 19: Trap hunting · Opus 5.5 for the script, **Fable 5.2** for the wrong answers · ✅ DONE 2026-12-12 (findings and logs in `docs/brainstorming/chunk19/`)
 - A script (`tools/`) runs a set of candidate wrong queries per problem against the hidden tests
   and reports any that pass. Fable writes 10–20 plausible mistakes per problem.
 - A wrong query that passes means a missing test: add the test (and the trap file) so it fails.
