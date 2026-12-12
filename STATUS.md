@@ -45,25 +45,12 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
 
 ## Waiting on Yaksh (at his pace; details in `docs/archive/STATUS-v1.md`)
 
-- **0013 blank emails (from 18):** the reference treats an empty or all-spaces email as a real
-  email, so blank records at a clinic would merge into one patient. The statement now says emails
-  are never blank, so it never shows. Ask whether to define "blank counts as no email" instead
-  (reference, alts and hints would change).
-
-- **Chunk 21a landed:** pick which UI items to build in 21b from `docs/brainstorming/ui-critique.md`
-  (top: results pane too small after Submit, verdict header too tall, 158 px of chrome above the
-  workspace, flat panes in dark, Accepted under-celebrated; 10 S-effort quick wins).
-- **Content reviews** while he solves problems. For each batch, the judgment calls are under its
-  heading in the archive: *Batch 10h*, *10g*, *10f*, *10e*, *10d*, and *Batch 10a/10b/10c* for
-  the launch set (chunk 12c). Apply his lists whenever he brings them.
-- **Questions from built chunks** (each is in that chunk's Done entry in the archive):
-  - 12j: what counts as an active day, and the shades;
-  - 12i: where the star sits, and whether notes belong in transfer links;
-  - 12h: a skim of the error-helper wording;
-  - 12g: his final look at home and the plan tiles;
-  - 12f: a try of the editor settings;
-  - 12b: a look at the custom-test UX;
-  - the study plans on the live site.
+- **21b, the rest of the UI critique:** he asked for the quick wins first (2026-12-12; being built).
+  The larger ranked items in `docs/brainstorming/ui-critique.md` wait for his next pick.
+- **Content reviews** while he solves problems (judgment calls per batch are in the archive:
+  *Batch 10h*, *10g*, *10f*, *10e*, *10d*, *Batch 10a/10b/10c*). Apply his lists when he brings them.
+- **Built features (12b–12j, study plans, shipped fixes):** he looks at them on the live site in his
+  own time and reports bugs (2026-12-12). Treat them as accepted; don't list or raise them.
 
 ## Lessons that still apply (carried over from the archive)
 
