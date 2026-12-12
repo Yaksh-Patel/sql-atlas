@@ -76,6 +76,8 @@ const pairs: [string, string, number][] = [
 	['--accent', '--bg', 4.5],
 	['--accent', '--bg-alt', 4.5], // a hovered list row's title (chunk 21b)
 	['--on-accent', '--accent', 4.5],
+	// An Accepted submission's test pills turn solid green (chunk 21c).
+	['--on-pass', '--pass', 4.5],
 	// Difficulty and verdict text, on the page, on cards and on their own pill backgrounds.
 	...['easy', 'medium', 'hard', 'pass', 'fail', 'warn'].flatMap(
 		(k): [string, string, number][] => [

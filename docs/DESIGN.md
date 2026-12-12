@@ -57,6 +57,8 @@ the test can read them.
 | `--card-depth` | hairline shadow `0 1px 2px` at 5% | `inset 0 1px 0` white at 5% | Every card at rest (chunk 21b): in dark a 1 px inner top highlight, since `--surface` barely separates from `--bg` |
 | `--lift`, `--lift-shadow` | `-2px`, a soft drop shadow | the same, plus the inner highlight | A hovered tile or card (see *Motion*) |
 | `--hero-glow` | accent at 8% | accent at 8% | A radial glow behind the one hero surface per screen (home's Continue tile) |
+| `--pane-border`, `--pane-depth` | `#d5dde3`; a hairline plus a soft drop shadow | `#263139`; the inner top highlight plus a deep shadow | The workspace's three pane cards (chunk 21c) |
+| `--pass-glow`, `--on-pass` | pass at 16%; `#ffffff` | pass at 20%; `#05110f` | Accepted (chunk 21c): the glow behind the ring, and text on a solid `--pass` test pill (contrast-tested) |
 | `--dur-feedback`, `--dur-entry`, `--ease-spring` | 160 ms, 240 ms, `cubic-bezier(.34,1.56,.64,1)` | | Motion tiers (see *Motion*) |
 
 The syntax colours follow ML Atlas's Prism theme (keywords **purple**, not accent), slightly
@@ -79,12 +81,38 @@ inner-join Venn mark in the personal site's dark tile. Final mark in chunk 11.
 
 - Theme is resolved by an inline script in `<head>` before first paint (no flash), defaulting to
   the OS setting, toggle in the header, stored in `sql-atlas:v1:prefs`.
-- List page: content max width ~1180 px (the personal site's `--wide`).
+- List page: content max width ~1180 px (the personal site's `--wide`). Since chunk 21c: h1
+  (32 px) and the solved strip on one line; one 36 px toolbar line (search · difficulty chips ·
+  Category · Domain · Status · Sort · Random), the filter group wrapping below search at 1024; the
+  active-filter row only while filtered; the shown count in the table header's left cell; rows
+  44 px. The table starts ~200 px from the top at ≥ 1280.
 - Workspace: full width, full height below the header; panes never scroll the page, each pane
   scrolls itself. Minimum pane widths: left 320 px, right 420 px; editor and results at least
   120 px tall. Sizes are fractions saved in `prefs.panes` (with focus mode) and clamped to those
   minimums on use. Splitters (`Splitter.svelte`): drag, arrow keys (Shift = bigger steps),
   Home/End, Enter or double-click to reset. The site header goes full width on the workspace.
+- Workspace depth (chunk 21c): the three panes (problem, editor, results) are cards on `--bg`:
+  `--radius`, 1 px `--pane-border`, `--pane-depth`, 8 px from the window's edges and 8 px
+  apart. The gutters are the splitters: nothing shows at rest but the gap, a grip fades in on
+  hover, and a drag or keyboard focus draws a 2 px accent line down the gutter with an accent
+  grip (the focus ring). The hit area is the gutter plus 3 px over each card's edge (14 px).
+  Run / Submit are the results card's footer (`--surface-2`, a `--border-soft` rule above).
+  The problem and results cards clip to their corners; the editor card doesn't (the settings
+  menu may hang below a short editor), so its toolbar and CodeMirror round their own.
+- Results growth (chunk 21c): when a failed Submit or the custom test's editor arrives and the
+  results card is under 55% of the right column, the splitter eases to 45 / 55 (260 ms); a Run
+  or Accepted grows it only when the panel overflows, and only as far as it needs. Never below
+  the editor's text plus two lines (`SqlEditor.neededHeight()`), never after the user moved
+  that splitter in this browser session (`sessionStorage`), and never saved to `prefs.panes`
+  (the next problem starts from the user's own split). "Maximise results" (a chevron at the
+  right of the results tab bar, `aria-pressed`) shrinks the editor to its 120 px minimum.
+- Verdict header (chunk 21c, `Verdict.svelte`): one row with the title (Space Grotesk 20 px)
+  and the test strip at its right; the strip stays in place from "Running test 3 of 7…" to the
+  verdict. A failure then has the test and the reason on one line, and "What it checks" on one
+  muted line (a "more" button when it's cut) with **Run on this test** / **Copy to custom test**
+  as small ghost buttons at its right; their help sentence is each button's `title` and hidden
+  text for screen readers. The diff starts about 120 px below the results tab bar; its "Show
+  only differing rows" sits in the "Your output" header bar, the reason's hint under the diff.
   Desktop only: below 1024 px or on touch-only devices, the "built for desktop" notice replaces
   the workspace by CSS media query (no flash). PRODUCT.md → Supported devices.
 - Result tables: mono font, sticky header, numbers right-aligned, NULL shown as a faint `NULL`
@@ -125,6 +153,7 @@ transitions through `ms()` in `src/lib/motion.ts`.
   rings (a 600 ms draw, 60 ms apart; drawing is slower than entering). Nothing the user is
   waiting on takes more than about 400 ms in total.
 - *Celebration*: up to 1.2 s, once, never blocking a click (Accepted).
+- Pane moves the app makes (results growing, Maximise) ease over 260 ms.
 - Arrivals that should feel physical (a ✓ disc popping in) use `--ease-spring`.
 - Pane drags and typing never animate.
 
@@ -133,7 +162,16 @@ transitions through `ms()` in `src/lib/motion.ts`.
 - Progress rings and counts count up; rings and bars always draw.
 - Run/Submit: button turns into a progress state; test results tick in one by one. A fresh Run
   result's first 12 rows fade up 16 ms apart (`ResultTable`'s `enter`).
-- Accepted: a short, tasteful burst (confetti-lite or a ring fill), then "Next problem".
+- **Accepted** (chunk 21c), inside a `--pass-soft` card with a `--pass-glow` behind the ring:
+  a 72 px ring draws round (500 ms) and its tick follows (300 ms, spring), with one soft
+  ripple; "Accepted" (28 px) springs in (0.9 → 1, 320 ms, `--ease-spring`); "7 / 7 tests
+  passed · 19 ms" counts up (400 ms, `src/lib/countup.ts`; hidden from screen readers, which
+  get the plain line); the test pills flip edge-on to solid `--pass` 40 ms apart; the problem
+  bar's status chip springs to ✓ Solved with a ripple. A problem's **first** solve also throws
+  36 confetti pieces (`Confetti.svelte`, `aria-hidden`, `pointer-events: none`) from the ring
+  up over the editor and down across the right column, fluttering, all done by 1.2 s.
+  Re-submits get everything but the confetti and the chip pop. Next problem and the buttons are
+  clickable from the first frame. Under reduced motion all of it is still.
 - **Hover lift** (chunk 21b): tiles and cards that are links (home's tiles and topic cards, the
   plan tiles) rise by `--lift` (2 px) with `--lift-shadow` and an `--accent-line` border, and
   their → nudges 3 px right; a press settles them back. Table rows don't lift: they get a tint

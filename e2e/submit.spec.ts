@@ -240,6 +240,75 @@ test('Submit shows Accepted with a link to the next problem', async ({ page }) =
 	await expect(page.locator('[data-verdict]')).toHaveCount(0);
 });
 
+test('a failure has a compact header: the diff starts right under it, the help is a tooltip', async ({ page }) => {
+	// Chunk 21c: title and strip on one line, then the test and the reason, then what it checks
+	// and two small buttons; the diff no further than ~120 px below the results tab bar.
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const meta = pilots[0];
+	const trap = readFileSync(`problems/${folderOf(meta.id)}/traps/count-customers.sql`, 'utf8');
+	await open(page, meta.slug);
+	const v = await submit(page, trap);
+	await expect(v).toHaveAttribute('data-verdict', 'wrong');
+	const tabsBottom = (await page.getByRole('tablist', { name: 'Results' }).boundingBox())!;
+	const diffTop = (await v.locator('[data-sides]').boundingBox())!;
+	expect(diffTop.y - (tabsBottom.y + tabsBottom.height)).toBeLessThanOrEqual(125);
+	// The strip sits in the title's row, at its right.
+	const title = (await v.getByRole('heading', { name: /Wrong answer/ }).boundingBox())!;
+	const strip = (await v.getByRole('list', { name: /^Tests:/ }).boundingBox())!;
+	expect(Math.abs(strip.y + strip.height / 2 - (title.y + title.height / 2))).toBeLessThan(6);
+	expect(strip.x).toBeGreaterThan(title.x + title.width);
+	// The help sentence: a tooltip on each button, and still text for screen readers.
+	const run = v.getByRole('button', { name: 'Run on this test' });
+	await expect(run).toHaveAttribute('title', /change your query/);
+	await expect(v.locator('[data-try] .visually-hidden')).toContainText('Run on this test to change your query');
+	// What it checks: one line, with "more" showing the rest when it's cut.
+	const checks = v.locator('.checks');
+	await expect(checks).toContainText(compiled(meta.slug).tests.find((t) => t.id === '05-repeat-customers')!.checks);
+	const more = v.getByRole('button', { name: 'more' });
+	if (await more.count()) {
+		const h = (await checks.boundingBox())!.height;
+		await more.click();
+		await expect(v.getByRole('button', { name: 'less' })).toHaveAttribute('aria-expanded', 'true');
+		expect((await checks.boundingBox())!.height).toBeGreaterThan(h);
+	}
+});
+
+test('Accepted: a first solve gets confetti and the status pop; a re-submit only the ring', async ({ page }) => {
+	const meta = pilots[0];
+	await open(page, meta.slug);
+	const v = await submit(page, compiled(meta.slug).solution);
+	await expect(v).toHaveAttribute('data-verdict', 'accepted');
+	await expect(v.locator('[data-accepted-ring]')).toHaveAttribute('aria-hidden', 'true');
+	// Every pill flips to solid green; the counts land on the real numbers.
+	await expect(v.getByRole('list', { name: /^Tests:/ })).toHaveClass(/celebrate/);
+	const total = compiled(meta.slug).tests.length;
+	await expect(v.locator('.sub')).toContainText(`${total} / ${total} tests passed`);
+	const confetti = page.locator('[data-confetti]');
+	await expect(confetti).toHaveAttribute('aria-hidden', 'true');
+	await expect.poll(() => confetti.locator('.c').count()).toBeGreaterThan(20);
+	await expect(page.locator('[data-status="solved"]')).toHaveClass(/pop/);
+	// It never blocks a click, and is gone after the moment.
+	await expect(confetti).toHaveCSS('pointer-events', 'none');
+	await expect(confetti).toHaveCount(0, { timeout: 4_000 });
+
+	const again = await submit(page, compiled(meta.slug).solution);
+	await expect(again).toHaveAttribute('data-verdict', 'accepted');
+	await expect(again.locator('[data-accepted-ring]')).toBeVisible();
+	await expect(page.locator('[data-confetti]')).toHaveCount(0);
+});
+
+test('Accepted under reduced motion: no confetti, nothing moving', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	const meta = pilots[1];
+	await open(page, meta.slug);
+	const v = await submit(page, compiled(meta.slug).solution);
+	await expect(v).toHaveAttribute('data-verdict', 'accepted');
+	await expect(page.locator('[data-confetti] .c')).toHaveCount(0);
+	// The counts are written straight away, not counted up.
+	const total = compiled(meta.slug).tests.length;
+	await expect(v.locator('.sub')).toContainText(`${total} / ${total} tests passed`, { timeout: 100 });
+});
+
 test('a runaway query on Submit is run again with more time, Stop ends it as a time limit', async ({ page }) => {
 	const meta = pilots[0];
 	await open(page, meta.slug);

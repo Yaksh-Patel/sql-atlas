@@ -224,6 +224,14 @@ for (const theme of THEMES) {
 			await scan(page, 'workspace (wrong answer)');
 			await page.getByLabel('Show only differing rows').check();
 			await scan(page, 'workspace (wrong answer, differing rows only)');
+			// Chunk 21c: the results maximised, and what the test checks shown in full.
+			const max = page.getByRole('button', { name: 'Maximise results' });
+			await max.click();
+			await expect(max).toHaveAttribute('aria-pressed', 'true');
+			const more = page.getByRole('button', { name: 'more' });
+			if (await more.count()) await more.click();
+			await scan(page, 'workspace (wrong answer, results maximised)');
+			await max.click();
 
 			await submit(page, p.solution, 'accepted');
 			await scan(page, 'workspace (accepted)');

@@ -8,8 +8,8 @@
 	import MarkIcon from '#lib/components/MarkIcon.svelte';
 	import RunOutput from '#lib/components/RunOutput.svelte';
 	import SqlEditor from '#lib/components/SqlEditor.svelte';
-	import TestStrip from '#lib/components/TestStrip.svelte';
 	import Verdict from '#lib/components/Verdict.svelte';
+	import Confetti from '#lib/components/Confetti.svelte';
 	import { MAX_NOTE, progress } from '#lib/progress/index.js';
 	import type { SampleTable } from '#lib/problems/types.js';
 	import {
@@ -73,14 +73,19 @@
 	const MIN_RIGHT = 420;
 	const MIN_EDITOR = 120;
 	const MIN_RESULTS = 120;
-	const BAR = 8; // splitter thickness
+	// The panes are cards on the page background (chunk 21c), PAD from its edges, with BAR-wide
+	// gutters between them that are the splitters.
+	const BAR = 8; // splitter (gutter) thickness
+	const PAD = 8; // the gutter round the outside
 	const DEFAULT_LEFT = 0.42;
 	const DEFAULT_EDITOR = 0.56;
 
 	let leftFrac = $state(DEFAULT_LEFT);
 	let editorFrac = $state(DEFAULT_EDITOR);
 	let focus = $state(false);
-	let panesW = $state(0);
+	let panesOuter = $state(0);
+	/** The panes' width inside their padding. */
+	const panesW = $derived(Math.max(0, panesOuter - 2 * PAD));
 	let rightH = $state(0);
 
 	const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(Math.max(lo, hi), v));
@@ -88,6 +93,64 @@
 	const leftPx = $derived(clamp(leftFrac * panesW, MIN_LEFT, leftMax));
 	const editorMax = $derived(rightH - MIN_RESULTS - BAR);
 	const editorPx = $derived(clamp(editorFrac * rightH, MIN_EDITOR, editorMax));
+
+	// ---- The results card grows when a result arrives (chunk 21c) ----
+	// A verdict, a Run result that doesn't fit, or the custom test's editor: when the results card
+	// is under 55% of the right column, the splitter eases to 45/55, never leaving the editor
+	// less than its text plus two lines. Never after the user moved that splitter in this browser
+	// session; the user's own size (prefs.panes) is untouched, so the next problem starts there.
+	const PLACED_KEY = 'sql-atlas:v1:editor-placed';
+	const GROW_TO = 0.55;
+	/** The editor card's chrome: its toolbar and border, px. */
+	const EDITOR_CHROME = 44;
+	/** The user moved the editor/results splitter this session. */
+	let placed = false;
+	/** The editor's share of the column while the results are grown, or null. */
+	let growFrac: number | null = $state(null);
+	/** "Maximise results": the editor shrinks to its minimum. */
+	let maxed = $state(false);
+	/** True for one eased move of the splitter (drags and arrow keys never animate). */
+	let easing = $state(false);
+	let easeTimer: ReturnType<typeof setTimeout> | undefined;
+	let resultsEl: HTMLElement | undefined = $state();
+	const editorShown = $derived(
+		maxed
+			? MIN_EDITOR
+			: growFrac !== null
+				? Math.min(editorPx, clamp(growFrac * rightH, MIN_EDITOR, editorMax))
+				: editorPx
+	);
+	function ease() {
+		easing = true;
+		clearTimeout(easeTimer);
+		easeTimer = setTimeout(() => (easing = false), 320);
+	}
+	/**
+	 * Grows the results card towards 55% of the column, after the DOM has updated. `always` (a
+	 * failed Submit, the custom test) goes to 55%; otherwise (a Run, Accepted) it grows only when
+	 * the panel overflows, and only as far as it needs (a small result fits as it is).
+	 */
+	async function growResults(always = false) {
+		await tick();
+		if (placed || maxed || !rightH || !editor) return;
+		const column = rightH - BAR;
+		const current = editorShown;
+		if (column - current >= GROW_TO * column - 1) return;
+		let target = Math.max((1 - GROW_TO) * column, editor.neededHeight() + EDITOR_CHROME, MIN_EDITOR);
+		if (!always) {
+			const out = resultsEl?.querySelector<HTMLElement>('.out');
+			const over = out ? out.scrollHeight - out.clientHeight : 0;
+			if (over < 8) return;
+			target = Math.max(target, current - over - 16);
+		}
+		if (target >= current - 4) return;
+		ease();
+		growFrac = target / rightH;
+	}
+	function toggleMaximise() {
+		ease();
+		maxed = !maxed;
+	}
 
 	let saveTimer: ReturnType<typeof setTimeout> | undefined;
 	function save() {
@@ -103,6 +166,15 @@
 	}
 	function resizeEditor(px: number) {
 		if (rightH) editorFrac = clamp(px, MIN_EDITOR, editorMax) / rightH;
+		// The user placed it: from now on (this session) results never move it.
+		placed = true;
+		growFrac = null;
+		maxed = false;
+		try {
+			sessionStorage.setItem(PLACED_KEY, '1');
+		} catch {
+			// Storage off: remembered for this page only.
+		}
 		save();
 	}
 	function toggleFocus() {
@@ -117,6 +189,11 @@
 		leftFrac = frac(saved?.left, DEFAULT_LEFT);
 		editorFrac = frac(saved?.editor, DEFAULT_EDITOR);
 		focus = saved?.focus === true;
+		try {
+			placed = sessionStorage.getItem(PLACED_KEY) === '1';
+		} catch {
+			placed = false;
+		}
 		fontSize = editorFontSize(readPrefs());
 		wrap = readPrefs().editorWrap === true;
 		settings = editorSettings(readPrefs());
@@ -143,6 +220,8 @@
 			flushNote();
 			clearTimeout(customConfirmTimer);
 			clearTimeout(saveTimer);
+			clearTimeout(easeTimer);
+			clearTimeout(confettiTimer);
 			clearTimeout(resetTimer);
 			clearTimeout(loadedTimer);
 			clearTimeout(editorNoteTimer);
@@ -174,6 +253,11 @@
 		return data.next ? { href: problemHref(data.next.slug), title: `${num(data.next.id)} · ${data.next.title}`, label: 'Next' } : null;
 	});
 	let progVersion = $state(0);
+	/** The status chip just turned to Solved on this page: it pops (chunk 21c). */
+	let statusPop = $state(false);
+	/** The submission that solved the problem for the first time: confetti while set. */
+	let confetti = $state(0);
+	let confettiTimer: ReturnType<typeof setTimeout> | undefined;
 	const status = $derived.by(() => {
 		void progVersion;
 		return mounted ? progress.get(m.slug)?.status : undefined;
@@ -484,6 +568,10 @@
 			resultsTab = 'output';
 			confirmReset = false;
 			announcement = '';
+			growFrac = null;
+			maxed = false;
+			statusPop = false;
+			confetti = 0;
 		}
 	});
 
@@ -537,6 +625,7 @@
 						})
 					: null;
 			if (r.kind === 'error') editor.markError(r.line);
+			void growResults();
 			announce(announceRun(r, match, !!sel, runWhere(on)));
 			if (r.kind === 'ok' || r.kind === 'error') progress.recordRun(slug, sql);
 		} finally {
@@ -589,6 +678,7 @@
 					? compare(u.result, r.reference.result, compareOpts)
 					: null;
 			if (u.kind === 'error') editor.markError(u.line);
+			void growResults();
 			announce(announceCustom(u, r.reference, match, !!sel));
 			if (u.kind === 'ok' || u.kind === 'error') progress.recordRun(slug, sql);
 		} finally {
@@ -705,6 +795,7 @@
 		const slug = m.slug;
 		const sql = editor.getDoc();
 		const tests = p.tests;
+		const wasSolved = progress.get(slug)?.status === 'solved';
 		submitting = true;
 		submissions++;
 		resultsTab = 'tests';
@@ -730,12 +821,20 @@
 			announce(announceVerdict(v));
 			if (v.kind === 'error') editor.markError(v.line);
 			if (v.kind === 'accepted') {
+				// A first solve gets the confetti and the status chip's pop (chunk 21c).
+				if (!wasSolved) {
+					statusPop = true;
+					confetti = submissions;
+					clearTimeout(confettiTimer);
+					confettiTimer = setTimeout(() => (confetti = 0), 1800);
+				}
 				progress.recordSubmit(slug, sql, v.kind, { passed: v.total, total: v.total, ms: v.ms });
 			} else if (v.kind === 'slow') {
 				progress.recordSubmit(slug, sql, v.kind, { passed: v.total, total: v.total });
 			} else if (v.kind === 'wrong' || v.kind === 'error' || v.kind === 'timeout') {
 				progress.recordSubmit(slug, sql, v.kind, { passed: v.test, total: v.total });
 			}
+			void growResults(v.kind === 'wrong' || v.kind === 'error');
 			if (v.kind === 'wrong' || v.kind === 'error') inputs = await loadInputs(slug, v.test);
 		} finally {
 			submitting = false;
@@ -757,6 +856,11 @@
 	function selectResults(id: ResultsTab) {
 		resultsTab = id;
 	}
+	// The custom test's editor needs room (critique #18): opening it grows the results card.
+	const customOpen = $derived.by(() => resultsTab === 'custom' && customInput !== null);
+	$effect(() => {
+		if (customOpen) untrack(() => void growResults(true));
+	});
 	function resultsKey(e: KeyboardEvent) {
 		const i = RESULT_TABS.findIndex((t) => t.id === resultsTab);
 		const n = RESULT_TABS.length;
@@ -887,10 +991,17 @@
 		>
 		<span class="pill pill--{m.difficulty}">{m.difficulty}</span>
 		{#if status}
-			<span class="status status--{status}" data-status={status} in:fade={{ duration: ms(160) }}
-				><span aria-hidden="true">{status === 'solved' ? '✓' : '◐'}</span>
-				{status === 'solved' ? 'Solved' : 'Attempted'}</span
-			>
+			{#key status}
+				<!-- A first solve on this page swaps ◐ for ✓ with a pop (chunk 21c). -->
+				<span
+					class="status status--{status}"
+					class:pop={statusPop && status === 'solved'}
+					data-status={status}
+					in:fade={{ duration: ms(statusPop ? 0 : 160) }}
+					><span class="glyph" aria-hidden="true">{status === 'solved' ? '✓' : '◐'}</span>
+					{status === 'solved' ? 'Solved' : 'Attempted'}</span
+				>
+			{/key}
 		{/if}
 		<nav class="pn" aria-label={inPlan ? `Steps in ${inPlan.title}` : 'Neighbouring problems'}>
 			{#if inPlan}
@@ -922,7 +1033,7 @@
 	<div
 		class="panes"
 		class:focus
-		bind:clientWidth={panesW}
+		bind:clientWidth={panesOuter}
 		style:--left="{leftFrac * 100}%"
 		style:grid-template-columns={focus
 			? '1fr'
@@ -1241,9 +1352,10 @@
 
 		<section
 			class="right"
+			class:easing
 			aria-label="Editor and results"
 			bind:clientHeight={rightH}
-			style:grid-template-rows={rightH ? `${editorPx}px ${BAR}px minmax(0, 1fr)` : undefined}
+			style:grid-template-rows={rightH ? `${editorShown}px ${BAR}px minmax(0, 1fr)` : undefined}
 		>
 			<div class="editor" id="pane-editor">
 				<div class="toolbar">
@@ -1363,7 +1475,7 @@
 
 			<Splitter
 				axis="y"
-				value={editorPx}
+				value={editorShown}
 				min={MIN_EDITOR}
 				max={editorMax}
 				onresize={resizeEditor}
@@ -1372,7 +1484,7 @@
 				controls="pane-editor"
 			/>
 
-			<div class="results">
+			<div class="results" bind:this={resultsEl}>
 				<div class="toolbar">
 					<div
 						class="rtabs"
@@ -1408,7 +1520,26 @@
 								>{runStat(outcome.result.rows.length, outcome.ms, MAX_RESULT_ROWS)}</span
 							>
 						{/key}
+					{:else if customOpen}
+						<!-- Which data Run uses, where the eye is (critique #18). -->
+						<span class="rstat cstat" data-custom-target={runOn === 'custom' ? 'custom' : 'other'}
+							>{#if runOn === 'custom'}<span class="live" aria-hidden="true"></span>Run uses this test{:else}Run uses
+								{runWhere(runOn)}{/if}</span
+						>
 					{/if}
+					<button
+						type="button"
+						class="icon max"
+						aria-pressed={maxed}
+						aria-label="Maximise results"
+						title={maxed ? 'Give the editor its room back' : 'Maximise results: shrink the editor'}
+						onclick={toggleMaximise}
+						data-maximise
+					>
+						<svg viewBox="0 0 16 16" aria-hidden="true"
+							>{#if maxed}<path d="m4 6 4 4 4-4" />{:else}<path d="m4 10 4-4 4 4" />{/if}</svg
+						>
+					</button>
 				</div>
 				{#if resultsTab === 'output'}
 					<div
@@ -1491,12 +1622,7 @@
 							</div>
 						{:else}
 							<div class="chead">
-								<p class="cnote" data-custom-target={runOn === 'custom' ? 'custom' : 'other'}>
-									{#if runOn === 'custom'}
-										<b>Run uses this test.</b>
-									{:else}
-										Run uses {runWhere(runOn)}.
-									{/if}
+								<p class="cnote">
 									Only <code>INSERT … VALUES</code> into this problem's tables; nothing hidden is checked.
 								</p>
 								<div class="ctools">
@@ -1572,34 +1698,36 @@
 					>
 						{#if testStates.length}
 							<div class="tests" data-submission={submissions}>
-								<TestStrip states={testStates} />
-								{#if submitting && waiting}
-									<p class="empty">{waiting}</p>
-								{:else if submitting && checking >= 0}
-									<div class="checking" data-checking>
-										<p>
-											Test {checking + 1} went past the {DEADLINE_MS / 1000} s limit. Running it again
-											with up to {SLOW_CHECK_MS / 1000} s, to see whether your answer is right but slow…
-										</p>
-										<button type="button" class="btn btn--sm" data-stop onclick={() => engine.stop()}
-											>Stop</button
-										>
-									</div>
-								{:else if verdict}
-									<Verdict
-										{verdict}
-										tests={p.tests}
-										{inputs}
-										{tableTypes}
-										nextHref={inPlan ? (nextLink?.href ?? null) : data.next ? problemHref(data.next.slug) : null}
-										nextLabel={inPlan ? (inPlan.next ? 'Next in plan →' : `Back to ${inPlan.title} →`) : undefined}
-										listHref={`${resolve('/problems')}/`}
-										onruntest={runOnTest}
-										oncopytest={copyToCustom}
-										customExists={customInput !== null}
-										help={verdictHelp}
-									/>
-								{/if}
+								<Verdict
+									{verdict}
+									states={testStates}
+									tests={p.tests}
+									{inputs}
+									{tableTypes}
+									nextHref={inPlan ? (nextLink?.href ?? null) : data.next ? problemHref(data.next.slug) : null}
+									nextLabel={inPlan ? (inPlan.next ? 'Next in plan →' : `Back to ${inPlan.title} →`) : undefined}
+									listHref={`${resolve('/problems')}/`}
+									onruntest={runOnTest}
+									oncopytest={copyToCustom}
+									customExists={customInput !== null}
+									help={verdictHelp}
+								>
+									{#snippet pending()}
+										{#if submitting && waiting}
+											<p class="empty">{waiting}</p>
+										{:else if submitting && checking >= 0}
+											<div class="checking" data-checking>
+												<p>
+													Test {checking + 1} went past the {DEADLINE_MS / 1000} s limit. Running it again
+													with up to {SLOW_CHECK_MS / 1000} s, to see whether your answer is right but slow…
+												</p>
+												<button type="button" class="btn btn--sm" data-stop onclick={() => engine.stop()}
+													>Stop</button
+												>
+											</div>
+										{/if}
+									{/snippet}
+								</Verdict>
 							</div>
 						{:else}
 							<p class="empty">
@@ -1641,6 +1769,9 @@
 					</button>
 				</div>
 			</div>
+			{#if confetti}
+				{#key confetti}<Confetti />{/key}
+			{/if}
 		</section>
 	</div>
 </div>
@@ -1766,6 +1897,50 @@
 	.status--solved {
 		color: var(--pass);
 	}
+	/* A first solve (chunk 21c): the chip springs in, its tick turns once, a ripple goes out. */
+	.status.pop {
+		position: relative;
+		/* Its own stacking layer, so the ripple (z-index -1) sits behind the text, not the bar. */
+		isolation: isolate;
+		display: inline-block;
+		animation: chip-pop 0.46s 0.3s var(--ease-spring) both;
+	}
+	.status.pop .glyph {
+		display: inline-block;
+		animation: tick-turn 0.46s 0.3s var(--ease-spring) both;
+	}
+	.status.pop::after {
+		content: '';
+		position: absolute;
+		inset: -3px -7px;
+		border-radius: 999px;
+		background: var(--pass-soft);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--pass) 50%, transparent);
+		opacity: 0;
+		z-index: -1;
+		animation: chip-ripple 0.8s 0.36s var(--ease) both;
+	}
+	@keyframes chip-pop {
+		from {
+			opacity: 0;
+			transform: scale(0.5);
+		}
+	}
+	@keyframes tick-turn {
+		from {
+			transform: rotate(-120deg) scale(0.4);
+		}
+	}
+	@keyframes chip-ripple {
+		0% {
+			opacity: 0.9;
+			transform: scale(0.8);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(1.25);
+		}
+	}
 	.status--attempted {
 		color: var(--warn);
 	}
@@ -1812,14 +1987,37 @@
 		color: var(--text-muted);
 	}
 
-	/* ---- Panes ---- */
+	/* ---- Panes: three cards on the page background (chunk 21c) ---- */
 	.panes {
 		flex: 1;
 		min-height: 0;
 		display: grid;
 		/* Before the width is measured (first paint), CSS does the clamping. */
 		grid-template-columns: clamp(320px, var(--left), calc(100% - 428px)) 8px minmax(0, 1fr);
+		padding: 8px;
 		background: var(--bg);
+	}
+	.left,
+	.editor,
+	.results {
+		border: 1px solid var(--pane-border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		box-shadow: var(--pane-depth);
+	}
+	/* The left and results cards clip their contents to the corners (nothing in them pops out:
+	   the confetti is meant to stay inside). The editor card doesn't, so the settings menu can
+	   hang below a short editor; its parts round their own corners instead. */
+	.left,
+	.results {
+		overflow: hidden;
+	}
+	.editor .toolbar {
+		border-radius: var(--radius) var(--radius) 0 0;
+	}
+	.editor :global(.sql-editor) {
+		border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+		overflow: hidden;
 	}
 	.panes.focus {
 		grid-template-columns: 1fr;
@@ -1832,7 +2030,6 @@
 	.left {
 		display: flex;
 		flex-direction: column;
-		background: var(--surface);
 		/* The tab strip shortens a label when the pane is narrow (below). */
 		container: left-pane / inline-size;
 	}
@@ -2482,12 +2679,19 @@
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: 56% 8px minmax(0, 1fr);
 	}
+	/* The results growing or maximising eases the splitter (260 ms); drags never animate. */
+	.right.easing {
+		transition: grid-template-rows 260ms var(--ease);
+	}
 	.editor,
 	.results {
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		background: var(--surface);
+	}
+	/* The confetti covers the whole column (it flies up over the editor and falls). */
+	.right {
+		position: relative;
 	}
 	.toolbar {
 		display: flex;
@@ -2581,7 +2785,6 @@
 	.tests {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 14px;
 	}
 	.rtab.on {
 		color: var(--text);
@@ -2613,17 +2816,38 @@
 	}
 	.rstat {
 		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		font-family: var(--font-mono);
 		font-size: 0.74rem;
 		font-variant-numeric: tabular-nums;
 		color: var(--text-muted);
 		white-space: nowrap;
 	}
+	.cstat {
+		font-family: var(--font-body);
+		font-size: 0.8rem;
+	}
+	.cstat .live {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+	/* Maximise results: after the stat, or at the right when there is none. */
+	.max {
+		flex: none;
+		margin-left: auto;
+	}
+	.rstat + .max {
+		margin-left: 0;
+	}
 	.out {
 		flex: 1;
 		min-height: 0;
 		overflow: auto;
-		padding: 16px;
+		padding: 12px 16px 16px;
 	}
 	.empty {
 		color: var(--text-faint);
@@ -2711,18 +2935,21 @@
 		flex: none;
 	}
 	.cnote {
-		flex: 1 1 260px;
-		font-size: 0.82rem;
+		flex: 1 1 220px;
+		font-size: 0.8rem;
 		color: var(--text-muted);
 	}
-	.cnote b {
-		font-weight: 600;
-		color: var(--accent);
-	}
+	/* One compact row of buttons (critique #18). */
 	.ctools {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
+		flex-wrap: nowrap;
+		gap: 6px;
+	}
+	.ctools :global(.btn.btn--sm) {
+		height: 28px;
+		padding: 0 10px;
+		font-size: 0.8rem;
+		white-space: nowrap;
 	}
 	.ctools .confirm {
 		border-color: var(--fail);
@@ -2771,14 +2998,16 @@
 		white-space: pre-wrap;
 		color: var(--text);
 	}
+	/* Run / Submit: the results card's footer (chunk 21c). */
 	.actions {
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
 		gap: 8px;
 		height: 52px;
-		padding: 0 12px;
-		border-top: 1px solid var(--border);
+		padding: 0 10px;
+		border-top: 1px solid var(--border-soft);
+		background: var(--surface-2);
 		flex: none;
 	}
 	/* Run / Submit carry their shortcut inside the button. */

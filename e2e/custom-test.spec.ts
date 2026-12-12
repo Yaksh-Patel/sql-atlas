@@ -233,3 +233,22 @@ test('Copy to custom test replaces an existing one only on a second click, even 
 	const saved = await page.evaluate((k) => localStorage.getItem(k), `sql-atlas:v1:custom:${slug}`);
 	expect(JSON.parse(saved!)[0].input.length).toBeGreaterThan(100_000);
 });
+
+test('opening the custom test grows the results card, and the tab bar says what Run uses', async ({ page }) => {
+	// Chunk 21c (critique #18): the rows editor gets room instead of ~170 px.
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await open(page);
+	const share = () =>
+		page.evaluate(() => {
+			const h = (s: string) => document.querySelector(s)!.getBoundingClientRect().height;
+			return h('.results') / (h('.right') - 8);
+		});
+	expect(await share()).toBeLessThan(0.5);
+	await createCustom(page);
+	await expect.poll(share).toBeGreaterThan(0.54);
+	const target = page.getByRole('tablist', { name: 'Results' }).locator('..').locator('[data-custom-target]');
+	await expect(target).toHaveText('Run uses this test');
+	// The three buttons share one row.
+	const tops = await page.locator('.ctools .btn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+	expect(new Set(tops).size).toBe(1);
+});

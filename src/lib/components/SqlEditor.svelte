@@ -121,6 +121,13 @@
 		view?.focus();
 	}
 	/**
+	 * The height the text needs with two spare lines (wrapped lines and the padding included),
+	 * px: the workspace never shrinks the editor below it when it grows the results (chunk 21c).
+	 */
+	export function neededHeight(): number {
+		return view ? view.contentHeight + 2 * view.defaultLineHeight : 0;
+	}
+	/**
 	 * The main selection's text and the line it starts on, or null when nothing (or only
 	 * whitespace) is selected.
 	 */

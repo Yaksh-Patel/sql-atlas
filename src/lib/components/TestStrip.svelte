@@ -1,9 +1,10 @@
 <script lang="ts">
 	// One pill per test, ticking in as a submission runs. Hidden tests stay nameless until one
-	// fails (the verdict names it).
+	// fails (the verdict names it). On Accepted (`celebrate`, chunk 21c) the pills flip to solid
+	// green one after another, 40 ms apart.
 	import type { TestState } from '#lib/verdict.js';
 
-	let { states }: { states: TestState[] } = $props();
+	let { states, celebrate = false }: { states: TestState[]; celebrate?: boolean } = $props();
 
 	const ICON: Record<TestState, string> = {
 		pending: '',
@@ -27,12 +28,13 @@
 	const slow = $derived(states.filter((s) => s === 'slow').length);
 </script>
 
-<div class="strip" role="list" aria-label="Tests: {passed} of {states.length} passed{slow ? `, ${slow} right but too slow` : ''}">
+<div class="strip" class:celebrate role="list" aria-label="Tests: {passed} of {states.length} passed{slow ? `, ${slow} right but too slow` : ''}">
 	{#each states as s, i (i)}
 		<span
 			class="t t--{s}"
 			role="listitem"
 			data-state={s}
+			style:--i={i}
 			title="Test {i + 1}{i === 0 ? ' (example)' : ''}: {SAY[s]}"
 		>
 			<span class="visually-hidden">Test {i + 1}{i === 0 ? ', the example' : ''}: {SAY[s]}</span>
@@ -125,6 +127,41 @@
 		.spin {
 			animation-duration: 2s;
 		}
+	}
+	/* Accepted: each pill turns edge-on, comes back solid green, 40 ms after the one before. */
+	.celebrate {
+		perspective: 300px;
+	}
+	.celebrate .t--passed {
+		background: var(--pass);
+		color: var(--on-pass);
+		animation: flip 0.34s calc(80ms + var(--i) * 40ms) var(--ease) backwards;
+	}
+	@keyframes flip {
+		0% {
+			transform: rotateX(0);
+			background: var(--pass-soft);
+			color: var(--pass);
+		}
+		49.9% {
+			background: var(--pass-soft);
+			color: var(--pass);
+		}
+		50% {
+			transform: rotateX(90deg);
+			background: var(--pass);
+			color: var(--on-pass);
+		}
+		75% {
+			transform: rotateX(-14deg) scale(1.08);
+		}
+		100% {
+			transform: none;
+		}
+	}
+	.celebrate .count {
+		color: var(--pass);
+		font-weight: 600;
 	}
 	.count {
 		margin-left: 4px;

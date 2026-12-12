@@ -102,6 +102,9 @@
 
 
 <style>
+	/* The workspace's panes are cards (chunk 21c) and a splitter is the gutter between two of
+	   them: nothing shows at rest but the gap, a grip fades in on hover, and dragging or keyboard
+	   focus draws an accent line down the gutter with an accent grip. */
 	.split {
 		position: relative;
 		display: grid;
@@ -110,55 +113,75 @@
 		touch-action: none;
 		z-index: 5;
 	}
+	/* The hit area: the 8 px gutter plus 3 px over each card's edge. */
+	.split::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.split--x::after {
+		left: -3px;
+		right: -3px;
+	}
+	.split--y::after {
+		top: -3px;
+		bottom: -3px;
+	}
 	.split--x {
 		cursor: col-resize;
 	}
 	.split--y {
 		cursor: row-resize;
 	}
-	/* The visible line; the element itself is a wider hit area. */
+	/* The line down the middle of the gutter: transparent at rest, accent when in use. */
 	.split::before {
 		content: '';
 		position: absolute;
-		background: var(--border);
-		transition: background 0.15s var(--ease);
+		border-radius: 2px;
+		background: transparent;
+		transition: background-color var(--dur-feedback) var(--ease);
 	}
 	.split--x::before {
-		top: 0;
-		bottom: 0;
-		left: 50%;
-		width: 1px;
+		top: 10px;
+		bottom: 10px;
+		left: calc(50% - 1px);
+		width: 2px;
 	}
 	.split--y::before {
-		left: 0;
-		right: 0;
-		top: 50%;
-		height: 1px;
+		left: 10px;
+		right: 10px;
+		top: calc(50% - 1px);
+		height: 2px;
 	}
 	.grip {
 		position: relative;
+		z-index: 1;
 		border-radius: 999px;
-		background: var(--border);
+		background: var(--text-faint);
+		opacity: 0;
 		transition:
-			background 0.15s var(--ease),
-			transform 0.15s var(--ease);
+			opacity var(--dur-feedback) var(--ease),
+			background-color var(--dur-feedback) var(--ease),
+			transform var(--dur-feedback) var(--ease);
 	}
 	.split--x .grip {
 		width: 4px;
-		height: 32px;
+		height: 36px;
 	}
 	.split--y .grip {
-		width: 32px;
+		width: 36px;
 		height: 4px;
 	}
-	.split:hover::before,
+	.split:hover .grip {
+		opacity: 0.7;
+	}
 	.split.dragging::before,
 	.split:focus-visible::before {
 		background: var(--accent);
 	}
-	.split:hover .grip,
 	.split.dragging .grip,
 	.split:focus-visible .grip {
+		opacity: 1;
 		background: var(--accent);
 	}
 	.split--x.dragging .grip {
@@ -167,18 +190,10 @@
 	.split--y.dragging .grip {
 		transform: scaleX(1.4);
 	}
-	/* The focus ring is the divider itself: the line turns accent and doubles in width, and the
-	   grip turns accent (a box outline around the thin hit area read as a stray rectangle). */
+	/* The focus ring is the accent line and grip above (a box outline round the gutter read as a
+	   stray rectangle). */
 	.split:focus-visible {
 		outline: none;
-	}
-	.split--x:focus-visible::before {
-		width: 2px;
-		margin-left: -0.5px;
-	}
-	.split--y:focus-visible::before {
-		height: 2px;
-		margin-top: -0.5px;
 	}
 	/* While dragging, keep the resize cursor and stop text selection everywhere. */
 	:global(body.resizing-x),

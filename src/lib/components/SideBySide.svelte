@@ -31,15 +31,19 @@
 </script>
 
 <div class="cmp">
-	{#if hasMarks}
-		<label class="only">
-			<input type="checkbox" bind:checked={onlyDiff} />
-			Show only differing rows
-		</label>
-	{/if}
 	<div class="sbs" data-sides>
 		<div class="side side--user" class:match={!failure}>
-			<h4><span class="icon" aria-hidden="true">{failure ? '✗' : '✓'}</span> Your output</h4>
+			<!-- The filter sits in this side's header bar (chunk 21c), so the tables start right under
+			     a verdict's header. -->
+			<div class="shead">
+				<h4><span class="icon" aria-hidden="true">{failure ? '✗' : '✓'}</span> Your output</h4>
+				{#if hasMarks}
+					<label class="only">
+						<input type="checkbox" bind:checked={onlyDiff} />
+						Show only differing rows
+					</label>
+				{/if}
+			</div>
 			<ResultTable
 				data={user}
 				maxHeight="320px"
@@ -51,10 +55,12 @@
 			/>
 		</div>
 		<div class="side side--expected">
-			<h4>
-				<span class="icon" aria-hidden="true">✓</span>
-				{custom ? 'Reference solution' : 'Expected'}
-			</h4>
+			<div class="shead">
+				<h4>
+					<span class="icon" aria-hidden="true">✓</span>
+					{custom ? 'Reference solution' : 'Expected'}
+				</h4>
+			</div>
 			<ResultTable
 				data={expected}
 				maxHeight="320px"
@@ -81,12 +87,14 @@
 
 <style>
 	.only {
-		justify-self: start;
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		font-size: 0.82rem;
-		color: var(--text-muted);
+		margin-left: auto;
+		font-size: 0.76rem;
+		line-height: 1.2;
+		color: var(--text);
+		white-space: nowrap;
 		cursor: pointer;
 	}
 	.only input {
@@ -125,13 +133,20 @@
 		border: 0;
 		border-radius: 0;
 	}
+	.shead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
+		min-height: 31px;
+		padding: 4px 12px;
+		border-bottom: 1px solid var(--c);
+		background: var(--c-soft);
+	}
 	h4 {
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		padding: 6px 12px;
-		border-bottom: 1px solid var(--c);
-		background: var(--c-soft);
 		color: var(--c);
 		font-family: var(--font-mono);
 		font-size: 0.72rem;

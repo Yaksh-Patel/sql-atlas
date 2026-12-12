@@ -189,3 +189,81 @@ test('a category tag opens the filtered list', async ({ page }) => {
 	await expect(page).toHaveURL(new RegExp(`/problems/\\?cat=${meta.categories[0]}$`));
 	await expect(page.getByRole('button', { name: `Remove filter ${label}` })).toBeVisible();
 });
+
+// ---- The results card grows when a result arrives (chunk 21c) ----
+
+async function ready(page: Page, slug: string) {
+	await open(page, slug);
+	await expect(page.locator('[data-engine]')).toHaveAttribute('data-engine', 'ready', { timeout: 60_000 });
+}
+/** The results card's share of the right column (the editor, the gutter and the results). */
+const resultsShare = (page: Page) =>
+	page.evaluate(() => {
+		const h = (s: string) => document.querySelector(s)!.getBoundingClientRect().height;
+		return h('.results') / (h('.right') - 8);
+	});
+const editorHeight = (page: Page) =>
+	page.locator('#pane-editor').evaluate((el) => Math.round(el.getBoundingClientRect().height));
+async function submitWrong(page: Page, sql = 'SELECT 1') {
+	const panel = page.locator('[data-submission]');
+	const before = (await panel.count()) ? Number(await panel.getAttribute('data-submission')) : 0;
+	await page.locator('#pane-editor .cm-content').focus();
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.insertText(sql);
+	await page.keyboard.press('ControlOrMeta+Shift+Enter');
+	await expect(page.locator(`[data-submission="${before + 1}"] [data-verdict="wrong"]`)).toBeVisible({
+		timeout: 20_000
+	});
+}
+
+test('a failed Submit grows the results card to 55%, and "Maximise results" takes the rest', async ({ page }) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await ready(page, byId[0].slug);
+	expect(await resultsShare(page)).toBeLessThan(0.5);
+	await submitWrong(page);
+	await expect.poll(() => resultsShare(page)).toBeGreaterThan(0.54);
+	// The user's own split isn't saved over: it isn't theirs.
+	expect(JSON.parse((await page.evaluate(() => localStorage.getItem('sql-atlas:v1:prefs'))) ?? '{}').panes).toBeUndefined();
+
+	const max = page.getByRole('button', { name: 'Maximise results' });
+	await expect(max).toHaveAttribute('aria-pressed', 'false');
+	await max.click();
+	await expect(max).toHaveAttribute('aria-pressed', 'true');
+	await expect.poll(() => editorHeight(page)).toBe(120);
+	await max.click();
+	await expect(max).toHaveAttribute('aria-pressed', 'false');
+	await expect.poll(() => resultsShare(page)).toBeGreaterThan(0.54);
+	await expect.poll(() => resultsShare(page)).toBeLessThan(0.56);
+});
+
+test('the results never squeeze the editor below its text plus two lines', async ({ page }) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await ready(page, byId[0].slug);
+	const before = await editorHeight(page);
+	// Fourteen lines need more than 45% of the column at this size, so nothing moves.
+	await submitWrong(page, `SELECT 1${'\n-- line'.repeat(13)}`);
+	await page.waitForTimeout(400);
+	expect(await editorHeight(page)).toBe(before);
+});
+
+test('once the user moves the editor splitter, results never move it again this session', async ({ page }) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await ready(page, byId[0].slug);
+	await page.getByRole('separator', { name: 'Resize editor and results' }).focus();
+	await page.keyboard.press('ArrowDown');
+	const placed = await editorHeight(page);
+	await submitWrong(page);
+	await page.waitForTimeout(400);
+	expect(await editorHeight(page)).toBe(placed);
+	// Still so after a reload (the same tab's session).
+	await page.waitForTimeout(300); // the size is saved after a short pause
+	await page.reload();
+	await expect(page.locator('[data-engine]')).toHaveAttribute('data-engine', 'ready', { timeout: 60_000 });
+	const reloaded = await editorHeight(page);
+	await submitWrong(page);
+	await page.waitForTimeout(400);
+	expect(await editorHeight(page)).toBe(reloaded);
+});
