@@ -42,7 +42,11 @@ test('the plans page lists every plan, linked from the nav and the home tile', a
 	await expect(cards).toHaveCount(index.plans.length);
 	for (const [i, p] of index.plans.entries()) {
 		await expect(cards.nth(i)).toContainText(p.title);
+		await expect(cards.nth(i)).toContainText(p.blurb.slice(0, 40));
 		await expect(cards.nth(i).locator('[data-plan-solved]')).toHaveText(`0 / ${planSteps(p, index.problems).length}`);
+		// Chunk 21b: no Total row; the footer goes straight to step 1.
+		await expect(cards.nth(i)).not.toContainText('Total');
+		await expect(cards.nth(i).locator('[data-plan-continue]')).toHaveText(/^Start: step 1/);
 	}
 	await cards.first().click();
 	await expect(page).toHaveURL(new RegExp(`/plans/${plan.slug}/$`));
@@ -78,6 +82,11 @@ test('a plan page shows its steps in order, its progress and where to continue',
 	// The same progress shows on the plans page's tile and the home page's Study plans tile.
 	await page.goto('plans/');
 	await expect(page.locator(`.grid [data-plan="${plan.slug}"] [data-plan-solved]`)).toHaveText(`2 / ${steps.length}`);
+	// The tile's footer continues at step 3, straight into the problem (chunk 21b).
+	const cont = page.locator(`.grid [data-plan="${plan.slug}"] [data-plan-continue]`);
+	await expect(cont).toHaveAttribute('data-plan-continue', '3');
+	await expect(cont).toHaveText(/^Continue: step 3/);
+	await expect(cont).toHaveAttribute('href', new RegExp(`/problems/${steps[2].slug}/\\?plan=${plan.slug}$`));
 	await page.goto('');
 	await expect(page.locator(`[data-home-plans] [data-plan-row="${plan.slug}"]`)).toHaveAttribute(
 		'data-solved',
@@ -88,6 +97,12 @@ test('a plan page shows its steps in order, its progress and where to continue',
 	await seed(page, Object.fromEntries(steps.map((s) => [s.slug, 'solved' as const])));
 	await page.goto(`plans/${plan.slug}/`);
 	await expect(page.locator('[data-plan-done]')).toContainText(`all ${steps.length} problems`);
+	await page.goto('plans/');
+	await expect(page.locator(`.grid [data-plan="${plan.slug}"] [data-plan-complete]`)).toBeVisible();
+	await expect(page.locator(`.grid [data-plan="${plan.slug}"] [data-plan-continue]`)).toHaveCount(0);
+	// Home's Study plans tile: a filled ✓ disc in place of the plan's ring.
+	await page.goto('');
+	await expect(page.locator(`[data-home-plans] [data-plan-row="${plan.slug}"] .mini-done`)).toBeVisible();
 });
 
 test('a problem opened from a plan shows its step and moves within the plan', async ({ page }) => {

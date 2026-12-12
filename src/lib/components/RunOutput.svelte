@@ -7,7 +7,6 @@
 	import { MAX_RESULT_ROWS, type ResultSet } from '#lib/engine/session.js';
 	import type { CompareResult } from '#lib/grader/compare.js';
 	import type { ErrorHelp as Help } from '#lib/errors/explain.js';
-	import { formatMs } from '#lib/verdict.js';
 	import ErrorHelp from './ErrorHelp.svelte';
 	import ResultTable from './ResultTable.svelte';
 	import SideBySide from './SideBySide.svelte';
@@ -38,12 +37,12 @@
 
 	const where = $derived(custom ? 'the custom test' : test ? `test ${test.n}` : 'the example');
 	const ref = $derived(custom?.reference ?? null);
-	function meta(rows: number, ms: number): string {
-		// The table's footer already counts the rows.
-		const time = `Ran in ${formatMs(ms)} ms on ${where}'s data`;
+	function meta(rows: number): string {
+		// The results tab bar shows the row count and the time (chunk 21b).
+		const on = `Ran on ${where}'s data`;
 		return rows > MAX_RESULT_ROWS
-			? `More than ${MAX_RESULT_ROWS.toLocaleString('en')} rows (answers never need that many) · ${time}`
-			: time;
+			? `More than ${MAX_RESULT_ROWS.toLocaleString('en')} rows (answers never need that many) · ${on}`
+			: on;
 	}
 </script>
 
@@ -95,9 +94,11 @@
 				test={test.n}
 			/>
 		{:else}
-			<ResultTable data={outcome.result} label="Your output" />
+			{#key outcome}
+				<ResultTable data={outcome.result} label="Your output" foot="auto" enter />
+			{/key}
 		{/if}
-		<p class="meta">{meta(outcome.result.rows.length, outcome.ms)}</p>
+		<p class="meta">{meta(outcome.result.rows.length)}</p>
 	</div>
 {:else if outcome.kind === 'error'}
 	<div class="box box--fail" data-run="error">

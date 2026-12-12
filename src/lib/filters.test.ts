@@ -3,6 +3,7 @@ import {
 	EMPTY_FILTERS,
 	applyFilters,
 	bookmarkedCount,
+	emptyQuery,
 	facetCounts,
 	isFiltered,
 	labelMap,
@@ -377,5 +378,42 @@ describe('Bookmarked (chunk 12i)', () => {
 			state({ status: ['solved'], bookmarked: true })
 		);
 		expect(isFiltered(state({ bookmarked: true }))).toBe(true);
+	});
+});
+
+describe('emptyQuery', () => {
+	it('writes the filters as the query that found nothing', () => {
+		expect(emptyQuery({ ...EMPTY_FILTERS, q: 'zzz' })).toBe(
+			"SELECT id, title FROM problems\nWHERE title ILIKE '%zzz%';"
+		);
+		expect(
+			emptyQuery({
+				...EMPTY_FILTERS,
+				difficulty: ['easy', 'hard'],
+				cats: ['joins'],
+				domains: ['retail'],
+				status: ['solved'],
+				bookmarked: true,
+				q: "o'brien"
+			})
+		).toBe(
+			[
+				'SELECT id, title FROM problems',
+				"WHERE difficulty IN ('easy', 'hard')",
+				"  AND 'joins' = ANY(categories)",
+				"  AND domain = 'retail'",
+				"  AND status = 'solved'",
+				'  AND bookmarked',
+				"  AND title ILIKE '%o''brien%';"
+			].join('\n')
+		);
+	});
+	it('matches any category with &&, all of them with @>', () => {
+		const cats = ['joins', 'ctes'];
+		expect(emptyQuery({ ...EMPTY_FILTERS, cats })).toContain("categories && ARRAY['joins', 'ctes']");
+		expect(emptyQuery({ ...EMPTY_FILTERS, cats, catMode: 'all' })).toContain("categories @> ARRAY['joins', 'ctes']");
+	});
+	it('has no WHERE with no filters', () => {
+		expect(emptyQuery(EMPTY_FILTERS)).toBe('SELECT id, title FROM problems;');
 	});
 });

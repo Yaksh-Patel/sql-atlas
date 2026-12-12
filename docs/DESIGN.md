@@ -54,6 +54,10 @@ the test can read them.
 | `--heat-0` … `--heat-4` | `--bg-alt`, then accent 28 / 52 / 76 / 100% over `--surface` | `#1f292f`, then the same mixes | Activity calendar (chunk 12j): empty day, then 4 shades by submissions. No contrast bar: the numbers are in the tooltip and the summary. Dark needs its own empty grey (`--bg-alt` is darker than a dark card) |
 | `--indent-guide` / `--indent-guide-active` | `#d6dde2` / `#a3b0b8` | `#253037` / `#4b5b64` | Indentation guides, the cursor's block darker. Decorative: tested to show, and to stay below `--text-faint` |
 | `--on-accent`, `--header-bg`, `--shadow`, `--header-h` | | | Text on accent buttons, translucent header, card shadow, 62 px header |
+| `--card-depth` | hairline shadow `0 1px 2px` at 5% | `inset 0 1px 0` white at 5% | Every card at rest (chunk 21b): in dark a 1 px inner top highlight, since `--surface` barely separates from `--bg` |
+| `--lift`, `--lift-shadow` | `-2px`, a soft drop shadow | the same, plus the inner highlight | A hovered tile or card (see *Motion*) |
+| `--hero-glow` | accent at 8% | accent at 8% | A radial glow behind the one hero surface per screen (home's Continue tile) |
+| `--dur-feedback`, `--dur-entry`, `--ease-spring` | 160 ms, 240 ms, `cubic-bezier(.34,1.56,.64,1)` | | Motion tiers (see *Motion*) |
 
 The syntax colours follow ML Atlas's Prism theme (keywords **purple**, not accent), slightly
 darkened in light mode to pass 4.5:1 on `--code-bg`. Colour is never the only signal: the diff
@@ -85,7 +89,12 @@ inner-join Venn mark in the personal site's dark tile. Final mark in chunk 11.
   the workspace by CSS media query (no flash). PRODUCT.md → Supported devices.
 - Result tables: mono font, sticky header, numbers right-aligned, NULL shown as a faint `NULL`
   chip (never an empty cell), horizontal scroll with edge fades (ML Atlas `.xs-l/.xs-r` idea).
-  `ResultTable.svelte`: first 200 rows with a row-count footer; the scroller is focusable.
+  `ResultTable.svelte`: first 200 rows with a row-count footer; the scroller is focusable. The
+  Run output drops the footer (unless rows were cut) and shows "4 rows · 12 ms" at the right of
+  the results tab bar instead (chunk 21b).
+- Problem list rows (chunk 21b): at most two categories (the filtered ones first) and a "+n"
+  chip whose tooltip lists them all on hover or focus (screen readers get the rest as text);
+  solved titles in `--text-muted`.
 - Statements and explanations: `.prose` (`src/lib/styles/prose.css`).
 - Progress bars by difficulty: one shared `DifficultyBar.svelte` (chunk 12g), used by the
   problems page summary, the plan tiles and home's Study plans tile. Segments left to right are
@@ -105,12 +114,49 @@ inner-join Venn mark in the personal site's dark tile. Final mark in chunk 11.
 ## Motion
 
 Lively, not busy (Yaksh prefers an expressive UI over a plain one). All of it is off under
-`prefers-reduced-motion`.
+`prefers-reduced-motion`: CSS motion through the block at the end of `base.css`, Svelte
+transitions through `ms()` in `src/lib/motion.ts`.
+
+**Tiers** (tokens in `tokens.css`, easing `--ease` unless named):
+- *Feedback*, `--dur-feedback` (160 ms): hover colours, the hover lift, the problem-list row's
+  accent bar, tooltips, the tab underline (180 ms). Never longer than 180 ms.
+- *Entry*, `--dur-entry` (240 ms) with staggers of 16–60 ms: a revealed hint or solution,
+  empty-state queries, result rows (shorter: 160 ms each, 16 ms apart), the home tile's mini
+  rings (a 600 ms draw, 60 ms apart; drawing is slower than entering). Nothing the user is
+  waiting on takes more than about 400 ms in total.
+- *Celebration*: up to 1.2 s, once, never blocking a click (Accepted).
+- Arrivals that should feel physical (a ✓ disc popping in) use `--ease-spring`.
+- Pane drags and typing never animate.
+
+**Rules in use:**
 - List rows stagger in on first load; filter changes animate rows out and in (Svelte `flip`).
-- Progress rings and counts count up.
-- Run/Submit: button turns into a progress state; test results tick in one by one.
+- Progress rings and counts count up; rings and bars always draw.
+- Run/Submit: button turns into a progress state; test results tick in one by one. A fresh Run
+  result's first 12 rows fade up 16 ms apart (`ResultTable`'s `enter`).
 - Accepted: a short, tasteful burst (confetti-lite or a ring fill), then "Next problem".
-- Divider drag and tab switches: no animation lag; motion never slows the work.
+- **Hover lift** (chunk 21b): tiles and cards that are links (home's tiles and topic cards, the
+  plan tiles) rise by `--lift` (2 px) with `--lift-shadow` and an `--accent-line` border, and
+  their → nudges 3 px right; a press settles them back. Table rows don't lift: they get a tint
+  and a 2 px accent bar at the left (the problem list).
+- **Tab strips** (chunk 21b, `src/lib/tabstrip.ts`): one underline slides to the selected tab
+  (180 ms) and the new panel fades in (120 ms). Before hydration each tab draws its own
+  underline. A strip that overflows fades at the edge that has more; the workspace's left strip
+  uses 16 px between labels and swaps "Submissions" for "History" when its pane is under 480 px
+  (a container query, so the accessible name follows the visible label).
+- **Reveals** (chunk 21b): hidden content (unrevealed hints, the Solution gate) shows as a
+  blurred stand-in of its shape (`src/lib/ghost.ts`: line lengths, keyword spots), never its
+  text; the real text is only put in the page when revealed, and sharpens out of a blur
+  (240 ms).
+
+## Empty states
+
+One voice, started by the 404 (chunk 21b, `ZeroRows.svelte`): the query that found nothing,
+syntax-coloured on `--code-bg`, then a muted `(0 rows)` that arrives a beat later. The heading
+and text beside it say what happened in plain words, so the query is `aria-hidden`. In use: the
+404 (`… FROM pages WHERE path = '…'`), the problem list with no matches (the active filters as
+a `WHERE` clause, `emptyQuery` in `filters.ts`) and a problem's empty Submissions tab. A ring
+with nothing in it yet is drawn as a dashed track with a line saying how to start it (home's
+progress tile on a first visit: "Solve one to start the ring").
 
 ## Brand
 

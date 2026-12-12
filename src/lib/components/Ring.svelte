@@ -3,7 +3,8 @@
 
 	// A progress ring: `value` of `total`, drawn in `color` (a CSS colour, e.g. var(--easy)).
 	// `children` replaces the centre's "value/total" (the home page puts a percentage there);
-	// `caption: false` keeps the label for screen readers only.
+	// `caption: false` keeps the label for screen readers only. `dashed` draws the empty track as
+	// dashes (home's first visit, chunk 21b): a ring waiting to be started.
 	let {
 		value,
 		total,
@@ -11,6 +12,7 @@
 		size = 92,
 		label,
 		caption = true,
+		dashed = false,
 		children
 	}: {
 		value: number;
@@ -19,6 +21,7 @@
 		size?: number;
 		label: string;
 		caption?: boolean;
+		dashed?: boolean;
 		children?: Snippet;
 	} = $props();
 
@@ -27,7 +30,7 @@
 	const frac = $derived(total ? Math.min(1, value / total) : 0);
 </script>
 
-<figure class="ring" style:--size="{size}px" style:--c={color}>
+<figure class="ring" class:dashed style:--size="{size}px" style:--c={color}>
 	<div class="dial">
 		<svg viewBox="0 0 100 100" role="img" aria-label="{label}: {value} of {total} solved">
 			<circle class="track" cx="50" cy="50" r={R} />
@@ -68,6 +71,19 @@
 	.track {
 		stroke: var(--bg-alt);
 	}
+	/* Nothing solved yet: dashes march into place once, in a stronger grey than the track. */
+	.dashed .track {
+		stroke: color-mix(in srgb, var(--text-faint) 45%, transparent);
+		stroke-width: 4;
+		stroke-dasharray: 6.1 4.37;
+		animation: dash-in 0.9s var(--ease) both;
+	}
+	@keyframes dash-in {
+		from {
+			opacity: 0;
+			stroke-dashoffset: 31;
+		}
+	}
 	.arc {
 		stroke: var(--c);
 		stroke-linecap: round;
@@ -101,6 +117,9 @@
 	@media (prefers-reduced-motion: reduce) {
 		.arc {
 			transition: none;
+		}
+		.dashed .track {
+			animation: none;
 		}
 	}
 </style>

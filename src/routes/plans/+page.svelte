@@ -1,9 +1,9 @@
 <script lang="ts">
-	// Every study plan as a tile (chunk 12e; decluttered in 12g: no kicker or lede, the pitch lives
-	// in the meta description). Progress is read after mount, like every page.
+	// Every study plan as a tile (chunk 12e; decluttered in 12g: no kicker or lede; 21b put each
+	// plan's blurb and its next step on the tile). Progress is read after mount, like every page.
 	import { onMount } from 'svelte';
 	import { progress, type ProblemProgress } from '#lib/progress/index.js';
-	import { planSteps, planTally } from '#lib/plans.js';
+	import { nextStep, planSteps, planTally } from '#lib/plans.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import PlanCard from '#lib/components/PlanCard.svelte';
 	import type { PageProps } from './$types';
@@ -19,7 +19,12 @@
 		return progress.subscribe(() => (prog = progress.all()));
 	});
 
-	const cards = $derived(index.plans.map((plan) => ({ plan, tally: planTally(planSteps(plan, index.problems), prog) })));
+	const cards = $derived(
+		index.plans.map((plan) => {
+			const steps = planSteps(plan, index.problems);
+			return { plan, tally: planTally(steps, prog), next: nextStep(steps, prog) };
+		})
+	);
 </script>
 
 <PageMeta
@@ -32,7 +37,7 @@
 
 	<ul class="grid">
 		{#each cards as c (c.plan.slug)}
-			<li><PlanCard plan={c.plan} tally={c.tally} {mounted} /></li>
+			<li><PlanCard plan={c.plan} tally={c.tally} next={c.next} {mounted} /></li>
 		{/each}
 	</ul>
 </article>

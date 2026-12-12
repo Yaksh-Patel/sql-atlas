@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import PageMeta from '#lib/components/PageMeta.svelte';
+	import ZeroRows from '#lib/components/ZeroRows.svelte';
 	import { page } from '$app/state';
 
 	const notFound = $derived(page.status === 404);
@@ -14,10 +15,9 @@
 />
 
 <section class="wrap wrap--read err">
-	<pre class="query" aria-hidden="true"><span class="k">SELECT</span> * <span class="k"
-			>FROM</span
-		> pages <span class="k">WHERE</span> path = <span class="s">'{page.url.pathname}'</span>;</pre>
-	<p class="rows" aria-hidden="true">(0 rows)</p>
+	<div class="zero">
+		<ZeroRows sql={`SELECT * FROM pages WHERE path = '${page.url.pathname.replace(/'/g, "''")}';`} />
+	</div>
 	<span class="kicker">{page.status}</span>
 	<h1>{notFound ? 'No such page' : 'Something went wrong'}</h1>
 	<p class="lede">
@@ -36,27 +36,8 @@
 		padding-top: 88px;
 		padding-bottom: 96px;
 	}
-	.query {
-		padding: 14px 18px;
-		border-radius: var(--radius);
-		background: var(--code-bg);
-		border: 1px solid var(--border-soft);
-		font-size: 0.84rem;
-		white-space: pre-wrap;
-		word-break: break-all;
-	}
-	.k {
-		color: var(--syn-keyword);
-		font-weight: 500;
-	}
-	.s {
-		color: var(--syn-string);
-	}
-	.rows {
-		margin: 8px 0 36px 4px;
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		color: var(--text-muted);
+	.zero {
+		margin-bottom: 36px;
 	}
 	h1 {
 		margin: 10px 0 14px;

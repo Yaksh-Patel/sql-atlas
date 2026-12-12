@@ -89,6 +89,10 @@ test('hints open one at a time and reset on another problem', async ({ page }) =
 	await page.getByRole('tab', { name: 'Hints' }).click();
 	const shown = page.locator('.hint.shown');
 	await expect(shown).toHaveCount(0);
+	// Unrevealed hints are blurred stand-ins (chunk 21b): their text isn't in the page yet.
+	await expect(page.locator('[data-hint="1"] .ghost span').first()).toBeVisible();
+	await expect(page.locator('.hints')).not.toContainText(withHints.hints[0].slice(0, 24));
+	await expect(page.locator('[data-hint="3"]')).toContainText('Hint 3');
 	await page.getByRole('button', { name: 'Show hint 1' }).click();
 	await expect(shown).toHaveCount(1);
 	// Backticks become inline code (chunk 21b): the text reads the same without them.
@@ -115,6 +119,9 @@ test('the solution is gated until solved, then opens directly', async ({ page })
 	await page.getByRole('tab', { name: 'Solution' }).click();
 	await expect(page.locator('[data-gate]')).toBeVisible();
 	await expect(page.locator('.sqlblock')).toHaveCount(0);
+	// The gate shows the solution's blurred shape, not its text (chunk 21b).
+	await expect(page.locator('[data-gate] .ghost-code .gl').first()).toBeVisible();
+	await expect(page.locator('[data-gate]')).not.toContainText('SELECT');
 
 	await page.getByRole('button', { name: 'Show solution' }).click();
 	await expect(page.locator('.sqlblock').first()).toContainText('SELECT');
@@ -141,6 +148,9 @@ test('submissions are listed newest first and load back into the editor', async 
 	await open(page, byId[0].slug);
 	await page.getByRole('tab', { name: 'Submissions' }).click();
 	await expect(page.locator('[data-sub]')).toHaveCount(0);
+	// The empty list in the 404's voice (chunk 21b).
+	await expect(page.locator('#panel-submissions [data-zero-rows]')).toContainText(`WHERE problem = ${p.meta.id};`);
+	await expect(page.locator('#panel-submissions [data-zero-rows]')).toContainText('(0 rows)');
 
 	await submit(page, 'SELECT 1 AS wrong_one', 'wrong');
 	await submit(page, p.solution, 'accepted');
@@ -169,6 +179,9 @@ test('home: start, continue, the overall ring and topics follow progress', async
 	await expect(page.locator('[data-next="start"]')).toContainText(target.title);
 	await expect(page.locator('[data-home-solved] .big')).toHaveText('0');
 	await expect(page.locator('[data-home-pct]')).toHaveText('0%');
+	// Nothing solved: a dashed ring and a line saying how to start it (chunk 21b).
+	await expect(page.locator('[data-home-first]')).toHaveText('Solve one to start the ring');
+	await expect(page.locator('.stats .ring.dashed')).toBeVisible();
 
 	await open(page, target.slug);
 	await submit(page, 'SELECT 1', 'wrong');
@@ -206,6 +219,8 @@ test('home: the ring shows the solved share rounded down, never 100% with a prob
 	await expect(page.locator('[data-home-solved]')).toContainText(`/ ${byId.length} solved`);
 	await expect(page.locator('[data-home-pct]')).toHaveText(`${share}%`);
 	expect(share).toBeLessThan(100);
+	await expect(page.locator('[data-home-first]')).toHaveCount(0);
+	await expect(page.locator('.stats .ring.dashed')).toHaveCount(0);
 	await expect(page.locator('[data-next="start"]')).toContainText(byId[byId.length - 1].title);
 	await expect(page.getByRole('img', { name: `All problems: ${done.length} of ${byId.length} solved` })).toBeVisible();
 });

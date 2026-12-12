@@ -52,7 +52,11 @@ test('a correct query matches the example; a wrong one does not', async ({ page 
 	const table = page.getByRole('region', { name: 'Your output' });
 	await expect(table.locator('thead th')).toHaveText(problem.tests[0].expected.columns.map((c) => c.name));
 	await expect(table.locator('tbody tr')).toHaveCount(problem.tests[0].expected.rows.length);
-	await expect(output(page).locator('.meta')).toContainText(/Ran in [\d.,]+ ms on the example/);
+	await expect(output(page).locator('.meta')).toContainText("Ran on the example's data");
+	// The row count and the time sit in the results tab bar (chunk 21b), not under the table.
+	const n = problem.tests[0].expected.rows.length;
+	await expect(page.locator('[data-run-stat]')).toHaveText(new RegExp(`^${n} rows? · [\\d.,]+ ms$`));
+	await expect(output(page).locator('.rt .foot')).toHaveCount(0);
 
 	// A trap (a known wrong answer) runs fine but doesn't match.
 	await type(page, trap);

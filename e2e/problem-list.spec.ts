@@ -92,12 +92,54 @@ test('search, empty state and Clear all', async ({ page }) => {
 	await page.getByRole('searchbox', { name: 'Search problems' }).fill('zzz-no-such-problem');
 	await expect(page.getByText('No problems match.')).toBeVisible();
 	await expect(rows(page)).toHaveCount(0);
+	// The query that found nothing, in the 404's voice (chunk 21b).
+	await expect(page.locator('.empty [data-zero-rows]')).toContainText("WHERE title ILIKE '%zzz-no-such-problem%';");
+	await expect(page.locator('.empty [data-zero-rows]')).toContainText('(0 rows)');
 	await expect(page.getByRole('button', { name: 'Random' })).toBeDisabled();
 
 	await page.getByRole('button', { name: 'Clear filters' }).click();
 	await expect(rows(page)).toHaveCount(index.problems.length);
 	await expect(page.getByRole('searchbox', { name: 'Search problems' })).toHaveValue('');
 	await expect(page).toHaveURL(/\/problems\/$/);
+});
+
+test('rows show two categories and "+n", solved titles step back', async ({ page }) => {
+	// Chunk 21b. A problem with three or more categories: two names, then "+n" whose tooltip and
+	// hidden text carry the rest.
+	const many = index.problems.find((p) => p.categories.length >= 3)!;
+	const solvedOne = index.problems.find((p) => p.slug !== many.slug)!;
+	await page.goto('problems/');
+	await page.evaluate((slug) => {
+		const now = new Date().toISOString();
+		const progress = { [slug]: { status: 'solved', firstSolvedAt: now, lastAttemptAt: now, runs: 1, submits: 1 } };
+		localStorage.setItem('sql-atlas:v1:progress', JSON.stringify({ version: 1, progress }));
+	}, solvedOne.slug);
+	await open(page, `?q=${encodeURIComponent(many.title)}`);
+	const row = rows(page).filter({ hasText: many.title });
+	await expect(row.locator('.c-cats .cat')).toHaveText(many.categories.slice(0, 2).map(label));
+	const more = row.locator('.more');
+	await expect(more.locator('[aria-hidden="true"]').first()).toHaveText(`+${many.categories.length - 2}`);
+	await expect(more.locator('.visually-hidden')).toHaveText(`, ${many.categories.slice(2).map(label).join(', ')}`);
+	const tip = more.locator('.tip');
+	await expect(tip).toHaveCSS('opacity', '0');
+	await row.hover();
+	await expect(tip).toHaveCSS('opacity', '1');
+	await expect(tip).toHaveText(many.categories.map(label).join(' · '));
+
+	// Filtering by a category moves it into the two shown.
+	const third = many.categories[2];
+	await open(page, `?cat=${third}&q=${encodeURIComponent(many.title)}`);
+	await expect(rows(page).filter({ hasText: many.title }).locator('.c-cats .cat').first()).toHaveText(label(third));
+
+	// A solved title is muted.
+	await page.mouse.move(0, 0); // not hovering a row (hover turns the title accent)
+	await open(page, `?q=${encodeURIComponent(solvedOne.title)}`);
+	const solvedRow = rows(page).filter({ hasText: solvedOne.title }).first();
+	await expect(solvedRow).toHaveClass(/is-solved/);
+	// The same colour as the row's muted domain text.
+	await page.waitForTimeout(300); // past the colour transition
+	const colour = (sel: string) => solvedRow.locator(sel).first().evaluate((el) => getComputedStyle(el).color);
+	expect(await colour('.c-title a')).toBe(await colour('.c-dom'));
 });
 
 test('sort and Match all', async ({ page }) => {

@@ -47,6 +47,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
 		background: var(--surface);
+		box-shadow: var(--card-depth);
 		overflow: hidden;
 		font-family: var(--font-mono);
 		font-size: 0.8rem;

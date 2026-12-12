@@ -153,6 +153,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
+		box-shadow: var(--card-depth);
 	}
 	.head {
 		display: flex;

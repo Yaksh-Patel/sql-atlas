@@ -408,6 +408,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
+		box-shadow: var(--card-depth);
 	}
 	.tool .btn {
 		justify-self: start;
@@ -473,6 +474,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
+		box-shadow: var(--card-depth);
 	}
 	.rings {
 		display: flex;
@@ -571,6 +573,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
+		box-shadow: var(--card-depth);
 	}
 	.activity li {
 		display: grid;
@@ -621,6 +624,7 @@
 		border-left: 3px solid var(--fail);
 		border-radius: var(--radius);
 		background: var(--surface);
+		box-shadow: var(--card-depth);
 	}
 	.danger p {
 		margin: 0;

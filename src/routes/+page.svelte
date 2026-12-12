@@ -37,6 +37,8 @@
 	const problemHref = (slug: string) => `${resolve('/problems/[slug]', { slug })}/`;
 	const listHref = (query = '') => `${resolve('/problems')}/${query ? `?${query}` : ''}`;
 	const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+	/** The Study plans tile's mini rings: circumference at r = 6. */
+	const MINI_C = 2 * Math.PI * 6;
 </script>
 
 <PageMeta
@@ -88,13 +90,25 @@
 			<span class="go" aria-hidden="true">→</span>
 		</span>
 		<div class="overall">
-			<Ring value={solved} total={total.total} label="All problems" size={84} caption={false}>
+			<Ring
+				value={solved}
+				total={total.total}
+				label="All problems"
+				size={84}
+				caption={false}
+				dashed={mounted && solved === 0}
+			>
 				<span class="ring-pct" data-home-pct>{overallPct}%</span>
 			</Ring>
 			<div class="solved" data-home-solved>
 				<span class="count"><span class="big">{solved}</span> <span class="of">/ {total.total} solved</span></span>
 				{#if started && total.attempted}
 					<span class="att" in:fade={{ duration: ms(160) }}>{total.attempted} attempted</span>
+				{/if}
+				{#if mounted && solved === 0}
+					<span class="att first" data-home-first in:fade={{ duration: ms(200), delay: ms(150) }}
+						>Solve one to start the ring</span
+					>
 				{/if}
 			</div>
 		</div>
@@ -118,8 +132,27 @@
 		</span>
 		<span class="meta plan-count">{plans.length} {plans.length === 1 ? 'plan' : 'plans'}</span>
 		<span class="plan-rows">
-			{#each plans as c (c.plan.slug)}
+			{#each plans as c, i (c.plan.slug)}
+				{@const done = mounted && c.tally.total > 0 && c.tally.solved === c.tally.total}
 				<span class="plan-row" data-plan-row={c.plan.slug} data-solved="{mounted ? c.tally.solved : 0}/{c.tally.total}">
+					<!-- A 16 px ring per plan (chunk 21b): how far along, at a glance. The numbers carry the meaning. -->
+					<svg class="mini" class:done viewBox="0 0 16 16" aria-hidden="true" style:--i={i}>
+						<circle class="mini-track" cx="8" cy="8" r="6" />
+						<circle
+							class="mini-arc"
+							cx="8"
+							cy="8"
+							r="6"
+							stroke-dasharray={MINI_C}
+							stroke-dashoffset={MINI_C * (1 - (mounted && c.tally.total ? c.tally.solved / c.tally.total : 0))}
+						/>
+						{#if done}
+							<g class="mini-done">
+								<circle cx="8" cy="8" r="7.25" />
+								<path d="M5 8.2 7.1 10.2 11 6" />
+							</g>
+						{/if}
+					</svg>
 					<span class="plan-name">{c.plan.title}</span>
 					<span class="n">{mounted ? c.tally.solved : 0}/{c.tally.total}</span>
 				</span>
@@ -172,16 +205,22 @@
 		border-radius: var(--radius);
 		background: var(--surface);
 		color: var(--text);
+		box-shadow: var(--card-depth);
 		transition:
-			border-color 0.18s var(--ease),
-			transform 0.18s var(--ease),
-			box-shadow 0.18s var(--ease);
+			border-color var(--dur-feedback) var(--ease),
+			transform var(--dur-feedback) var(--ease),
+			box-shadow var(--dur-feedback) var(--ease);
 	}
+	/* Tiles and topic cards lift on hover (DESIGN.md → Motion); a press settles them back. */
 	a.card:hover {
 		border-color: var(--accent-line);
 		color: var(--text);
-		transform: translateY(-2px);
-		box-shadow: 0 12px 30px -20px var(--shadow);
+		transform: translateY(var(--lift));
+		box-shadow: var(--lift-shadow);
+	}
+	a.card:active {
+		transform: translateY(0);
+		transition-duration: 60ms;
 	}
 	.tile {
 		display: flex;
@@ -196,17 +235,32 @@
 	}
 	.go {
 		color: var(--text-faint);
-		transition: transform 0.18s var(--ease);
+		transition:
+			color var(--dur-feedback) var(--ease),
+			transform var(--dur-feedback) var(--ease);
 	}
 	a.tile:hover .go {
 		color: var(--accent);
 		transform: translateX(3px);
 	}
 
-	/* Continue / Start */
+	/* Continue / Start: the page's hero tile, with a faint accent glow behind it. */
+	.tiles {
+		isolation: isolate;
+	}
 	.next {
+		position: relative;
 		border-color: var(--accent-line);
 		background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%);
+	}
+	.next::before {
+		content: '';
+		position: absolute;
+		inset: -48px -56px;
+		z-index: -1;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, var(--hero-glow), transparent);
+		pointer-events: none;
 	}
 	.num {
 		font-family: var(--font-mono);
@@ -277,6 +331,10 @@
 	}
 	.att {
 		font-size: 0.84rem;
+	}
+	.att.first {
+		line-height: 1.35;
+		text-wrap: balance;
 	}
 	.levels-bars {
 		display: grid;
@@ -354,16 +412,62 @@
 	}
 	.plan-row {
 		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: 12px;
+		align-items: center;
+		gap: 10px;
 		font-size: 0.86rem;
 		color: var(--text);
 	}
 	.plan-name {
+		flex: 1;
+		min-width: 0;
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
+	}
+	/* Mini rings: one accent stroke on a --border track, drawn in one after another; a finished
+	   plan pops a filled ✓ disc. */
+	.mini {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		overflow: visible;
+	}
+	.mini circle {
+		fill: none;
+		stroke-width: 2.5;
+	}
+	.mini-track {
+		stroke: var(--border);
+	}
+	.mini-arc {
+		stroke: var(--accent);
+		stroke-linecap: round;
+		transform: rotate(-90deg);
+		transform-origin: 8px 8px;
+		transition: stroke-dashoffset 0.6s var(--ease);
+		transition-delay: calc(var(--i) * 60ms);
+	}
+	.mini-done {
+		transform-origin: 8px 8px;
+		animation: mini-pop 320ms var(--ease-spring) backwards;
+		animation-delay: calc(var(--i) * 60ms + 450ms);
+	}
+	.mini .mini-done circle {
+		fill: var(--accent);
+		stroke: none;
+	}
+	.mini-done path {
+		fill: none;
+		stroke: var(--on-accent);
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	@keyframes mini-pop {
+		from {
+			opacity: 0;
+			transform: scale(0.4);
+		}
 	}
 
 	/* ---- Practise by topic: compact chips ---- */

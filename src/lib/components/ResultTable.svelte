@@ -21,7 +21,9 @@
 		marks,
 		markCell,
 		numbered = false,
-		onlyMarked = false
+		onlyMarked = false,
+		foot = 'always',
+		enter = false
 	}: {
 		data: ResultSet;
 		/** Rows rendered; the footer says when there are more. */
@@ -40,6 +42,11 @@
 		numbered?: boolean;
 		/** Show only marked rows. */
 		onlyMarked?: boolean;
+		/** `auto`: the row-count footer only when rows are cut (the Run output shows its count in the
+		 * results tab bar instead; chunk 21b). */
+		foot?: 'always' | 'auto';
+		/** Fade the first rows in, one after another (a fresh Run result). Key the table to replay. */
+		enter?: boolean;
 	} = $props();
 
 	const gutter = $derived(numbered || !!marks);
@@ -50,6 +57,9 @@
 	);
 	const shown = $derived(filtered.length > maxRows ? filtered.slice(0, maxRows) : filtered);
 	const numeric = $derived(data.columns.map((c) => isNumericType(c.type)));
+	const showFoot = $derived(foot === 'always' || filtered.length > shown.length);
+	/** Rows that fade in on `enter`; the rest are there already (and usually below the fold). */
+	const ENTER_ROWS = 12;
 
 	let scroller: HTMLDivElement | undefined = $state();
 	let fadeL = $state(false);
@@ -72,7 +82,7 @@
 	});
 </script>
 
-<div class="rt" class:fade-l={fadeL} class:fade-r={fadeR}>
+<div class="rt" class:fade-l={fadeL} class:fade-r={fadeR} class:enter class:footless={!showFoot}>
 	<!-- Focusable so keyboard users can scroll a wide or long result. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
@@ -94,9 +104,12 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each shown as { row, i: r } (r)}
+				{#each shown as { row, i: r }, k (r)}
 					{@const mark = marks?.get(r)}
-					<tr class={mark ? `m m--${mark}` : undefined}>
+					<tr
+						class={[mark && `m m--${mark}`, enter && k < ENTER_ROWS && 'rin']}
+						style:--i={enter && k < ENTER_ROWS ? k : undefined}
+					>
 						{#if gutter}
 							<td class="g"
 								>{#if mark}<span class="sym" aria-hidden="true">{SYMBOL[mark]}</span><span
@@ -125,12 +138,12 @@
 			</tbody>
 		</table>
 	</div>
-	<div class="foot">
+	{#if showFoot}<div class="foot">
 		{data.rows.length}
 		{data.rows.length === 1 ? 'row' : 'rows'}{#if onlyMarked && marks}
 			· {filtered.length} differing{/if}{#if filtered.length > shown.length}
 			· showing the first {shown.length}{/if}
-	</div>
+	</div>{/if}
 </div>
 
 <style>
@@ -161,6 +174,10 @@
 	.rt::after {
 		right: 0;
 		background: linear-gradient(to left, var(--surface), transparent);
+	}
+	.rt.footless::before,
+	.rt.footless::after {
+		bottom: 0;
 	}
 	.rt.fade-l::before,
 	.rt.fade-r::after {
@@ -252,6 +269,17 @@
 	td.hit {
 		box-shadow: inset 0 -2px 0 var(--warn);
 		font-weight: 600;
+	}
+	/* A fresh Run result: the first rows fade up one after another (16 ms apart, 160 ms each). */
+	.enter tbody tr.rin {
+		animation: row-in 160ms var(--ease) backwards;
+		animation-delay: calc(var(--i) * 16ms);
+	}
+	@keyframes row-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
 	}
 	.none {
 		color: var(--text-faint);

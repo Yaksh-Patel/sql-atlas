@@ -64,6 +64,8 @@ const pairs: [string, string, number][] = [
 	['--text', '--surface', 7],
 	['--text-muted', '--surface', 4.5],
 	['--text-muted', '--bg', 4.5],
+	// Muted text on a hovered list row: solved titles on the problem list (chunk 21b).
+	['--text-muted', '--bg-alt', 4.5],
 	// Faint text is still text (legends, empty states, idle tabs): AA for small text, on every
 	// background it sits on. The personal site's lighter value failed this (chunk 11).
 	['--text-faint', '--surface', 4.5],
@@ -72,6 +74,7 @@ const pairs: [string, string, number][] = [
 	['--text-faint', '--code-bg', 4.5],
 	['--accent', '--surface', 4.5],
 	['--accent', '--bg', 4.5],
+	['--accent', '--bg-alt', 4.5], // a hovered list row's title (chunk 21b)
 	['--on-accent', '--accent', 4.5],
 	// Difficulty and verdict text, on the page, on cards and on their own pill backgrounds.
 	...['easy', 'medium', 'hard', 'pass', 'fail', 'warn'].flatMap(

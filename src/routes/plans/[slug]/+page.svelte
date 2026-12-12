@@ -162,6 +162,7 @@
 		border: 1px solid var(--accent-line);
 		border-radius: var(--radius);
 		background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%);
+		box-shadow: var(--card-depth);
 	}
 	.summary :global(.ring) {
 		margin: 0;
@@ -228,6 +229,7 @@
 		border-radius: var(--radius);
 		background: var(--surface);
 		overflow: hidden;
+		box-shadow: var(--card-depth);
 	}
 	.steps li {
 		display: grid;

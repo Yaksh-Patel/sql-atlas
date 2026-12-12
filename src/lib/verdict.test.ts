@@ -9,6 +9,7 @@ import {
 	diffMarks,
 	formatMs,
 	reasonHint,
+	runStat,
 	submitAll,
 	type CompareFailure,
 	type TestState
@@ -276,5 +277,15 @@ describe('formatMs', () => {
 		expect(formatMs(0)).toBe('0.0');
 		expect(formatMs(9.96)).toBe('10');
 		expect(formatMs(1234.5)).toBe('1,235');
+	});
+});
+
+describe('runStat', () => {
+	it('gives the row count and the rounded runtime', () => {
+		expect(runStat(4, 12.4000001, 10_000)).toBe('4 rows · 12 ms');
+		expect(runStat(1, 3.21, 10_000)).toBe('1 row · 3.2 ms');
+		expect(runStat(0, 0.5, 10_000)).toBe('0 rows · 0.5 ms');
+		expect(runStat(2500, 41, 10_000)).toBe('2,500 rows · 41 ms');
+		expect(runStat(10_001, 900, 10_000)).toBe('10,000+ rows · 900 ms');
 	});
 });

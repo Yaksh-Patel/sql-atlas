@@ -152,6 +152,35 @@ test('tabs work from the keyboard', async ({ page }) => {
 	await expect(page.locator('#pane-left').getByRole('tabpanel')).toHaveAttribute('id', 'panel-tables');
 });
 
+test('the tab strip: one sliding underline, a short label and an edge fade when narrow', async ({ page }) => {
+	// Chunk 21b. At 1440 every label is full and the strip fits.
+	await page.setViewportSize({ width: 1440, height: 860 });
+	await open(page, byId[0].slug);
+	const strip = page.getByRole('tablist', { name: 'Problem details' });
+	await expect(strip).toHaveAttribute('data-ink', 'slide');
+	await expect(page.getByRole('tab', { name: 'Submissions' })).toBeVisible();
+	await expect(strip).not.toHaveAttribute('data-fade-r');
+	// The underline sits under the selected tab, and follows it.
+	const ink = () =>
+		strip.evaluate((el) => {
+			const on = el.querySelector<HTMLElement>('[aria-selected="true"]')!;
+			return [el.style.getPropertyValue('--ink-x'), `${on.offsetLeft}px`];
+		});
+	await page.getByRole('tab', { name: 'Solution' }).click();
+	await expect.poll(async () => new Set(await ink()).size).toBe(1);
+
+	// A narrow pane: "Submissions" reads "History" (its accessible name too), and the strip
+	// fades at its right edge while there is more to scroll to.
+	await page.setViewportSize({ width: 1024, height: 760 });
+	await expect(page.getByRole('tab', { name: 'History' })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Submissions' })).toHaveCount(0);
+	const overflows = await strip.evaluate((el) => el.scrollWidth > el.clientWidth);
+	if (overflows) await expect(strip).toHaveAttribute('data-fade-r', '');
+	await page.getByRole('tab', { name: 'Notes' }).click();
+	await expect(page.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
+	await expect(strip).not.toHaveAttribute('data-fade-r');
+});
+
 test('a category tag opens the filtered list', async ({ page }) => {
 	const meta = byId[0];
 	const label = index.categories.find((c) => c.slug === meta.categories[0])!.label;

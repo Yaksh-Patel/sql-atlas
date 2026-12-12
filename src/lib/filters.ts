@@ -338,3 +338,31 @@ export function solvedSummary(
 	}
 	return { solved, total: problems.length, byDifficulty };
 }
+
+/**
+ * The empty list's joke (chunk 21b, in the 404's voice): the filters as the query that found
+ * nothing, e.g. `SELECT id, title FROM problems WHERE title ILIKE '%zzz%';` and then "(0 rows)".
+ * Slugs as the URL has them; one condition per line after the first.
+ */
+export function emptyQuery(state: FilterState): string {
+	const lit = (v: string) => `'${v.replace(/'/g, "''")}'`;
+	const oneOf = (col: string, vs: readonly string[]) =>
+		vs.length === 1 ? `${col} = ${lit(vs[0])}` : `${col} IN (${vs.map(lit).join(', ')})`;
+	const where: string[] = [];
+	if (state.difficulty.length) where.push(oneOf('difficulty', state.difficulty));
+	if (state.cats.length) {
+		const arr = `ARRAY[${state.cats.map(lit).join(', ')}]`;
+		where.push(
+			state.cats.length === 1
+				? `${lit(state.cats[0])} = ANY(categories)`
+				: `categories ${state.catMode === 'all' ? '@>' : '&&'} ${arr}`
+		);
+	}
+	if (state.domains.length) where.push(oneOf('domain', state.domains));
+	if (state.status.length) where.push(oneOf('status', state.status));
+	if (state.bookmarked) where.push('bookmarked');
+	const q = state.q.trim();
+	if (q) where.push(`title ILIKE ${lit(`%${q}%`)}`);
+	const head = 'SELECT id, title FROM problems';
+	return where.length ? `${head}\nWHERE ${where.join('\n  AND ')};` : `${head};`;
+}

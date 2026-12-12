@@ -199,6 +199,13 @@ export function reasonHint(reason: Reason): string | null {
 export const formatMs = (ms: number) =>
 	Math.round(ms * 10) < 100 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en');
 
+/**
+ * A Run's size and time for the results tab bar (chunk 21b): "4 rows · 12 ms". `max` is the
+ * most rows the engine reads; one more means the query returned more than that.
+ */
+export const runStat = (rows: number, ms: number, max: number) =>
+	`${rows > max ? `${max.toLocaleString('en')}+ rows` : plural(rows, 'row')} · ${formatMs(ms)} ms`;
+
 /** Milliseconds as seconds with one decimal: 8200 → "8.2". */
 export const seconds = (ms: number) => (ms / 1000).toFixed(1);
 

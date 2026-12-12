@@ -16,6 +16,7 @@
 		STATUSES,
 		applyFilters,
 		bookmarkedCount,
+		emptyQuery,
 		facetCounts,
 		isFiltered,
 		labelMap,
@@ -35,6 +36,7 @@
 	import { progress } from '#lib/progress/index.js';
 	import { readPrefs, writePrefs } from '#lib/prefs.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
+	import ZeroRows from '#lib/components/ZeroRows.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -213,6 +215,11 @@
 		(e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-mode="${next}"]`)?.focus();
 	}
 	const statusIcon: Record<Status, string> = { solved: '✓', attempted: '◐', todo: '' };
+	/** A problem's categories with the filtered ones first, so the two shown include them. */
+	const catsFirst = (cats: readonly string[], hits: readonly string[]) => [
+		...cats.filter((c) => hits.includes(c)),
+		...cats.filter((c) => !hits.includes(c))
+	];
 </script>
 
 <PageMeta
@@ -396,8 +403,10 @@
 			<div class="body" role="rowgroup">
 				{#each visible as p, i (p.slug)}
 					{@const st = statusOf(p.slug, prog)}
+					{@const cs = catsFirst(p.categories, filters.cats)}
 					<div
 						class="row"
+						class:is-solved={st === 'solved'}
 						class:stagger={!changed}
 						style="--i: {Math.min(i, 24)}"
 						role="row"
@@ -419,13 +428,21 @@
 								>{/if}
 						</span>
 						<span role="cell"><span class="pill pill--{p.difficulty}">{diffLabel.get(p.difficulty)}</span></span>
-						<span role="cell" class="c-cats" title={p.categories.map((c) => labels.get(c) ?? c).join(' · ')}>
-							{#each p.categories as c, j (c)}
-								<span class:hit={filters.cats.includes(c)}>{labels.get(c) ?? c}</span>{#if j < p.categories.length - 1}<span
-										class="sep"
-										aria-hidden="true">·</span
-									>{/if}
+						<span role="cell" class="c-cats">
+							{#each cs.slice(0, 2) as c, j (c)}
+								<span class="cat" class:hit={filters.cats.includes(c)}>{labels.get(c) ?? c}</span
+								>{#if j < Math.min(cs.length, 2) - 1}<span class="sep" aria-hidden="true">·</span>{/if}
 							{/each}
+							{#if cs.length > 2}
+								<!-- The rest: read out as text, shown as a tooltip on hover and when the row has focus. -->
+								<span class="more"
+									><span aria-hidden="true">+{cs.length - 2}</span><span class="visually-hidden"
+										>, {cs.slice(2).map((c) => labels.get(c) ?? c).join(', ')}</span
+									><span class="tip" aria-hidden="true"
+										>{cs.map((c) => labels.get(c) ?? c).join(' · ')}</span
+									></span
+								>
+							{/if}
 						</span>
 						<span role="cell" class="c-dom">{domainLabel.get(p.domain) ?? p.domain}</span>
 					</div>
@@ -435,6 +452,7 @@
 		<!-- Outside role=table: a table may only hold rows. -->
 		{#if visible.length === 0}
 			<div class="empty" in:fade={{ duration: ms(200), delay: ms(120) }}>
+				<div class="zero"><ZeroRows sql={emptyQuery(filters)} /></div>
 				<p class="t">No problems match.</p>
 				<p>Try fewer filters, or switch categories to <em>Match any</em>.</p>
 				<button type="button" class="btn btn--primary" onclick={clearAll}>Clear filters</button>
@@ -474,6 +492,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
+		box-shadow: var(--card-depth);
 	}
 	.solved {
 		display: flex;
@@ -774,6 +793,7 @@
 		border-radius: var(--radius);
 		background: var(--surface);
 		overflow: hidden;
+		box-shadow: var(--card-depth);
 	}
 	.row {
 		display: grid;
@@ -798,8 +818,28 @@
 	.body .row:first-child {
 		border-top: 0;
 	}
+	.body .row {
+		transition: background-color var(--dur-feedback) var(--ease);
+	}
 	.body .row:hover {
 		background: var(--bg-alt);
+	}
+	/* Hover (or keyboard focus): a 2 px accent bar grows at the left and the title turns accent. */
+	.body .row::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 8px;
+		bottom: 8px;
+		width: 2px;
+		border-radius: 0 2px 2px 0;
+		background: var(--accent);
+		transform: scaleY(0);
+		transition: transform var(--dur-feedback) var(--ease);
+	}
+	.body .row:hover::before,
+	.body .row:focus-within::before {
+		transform: scaleY(1);
 	}
 	.row > span {
 		min-width: 0;
@@ -823,8 +863,14 @@
 	.c-title a {
 		color: var(--text);
 		font-weight: 500;
+		transition: color var(--dur-feedback) var(--ease);
 	}
-	.c-title a:hover {
+	/* Solved titles step back, so the eye lands on what is left to do. */
+	.row.is-solved .c-title a {
+		color: var(--text-muted);
+	}
+	.body .row:hover .c-title a,
+	.c-title a:focus-visible {
 		color: var(--accent);
 	}
 	/* Bookmark and note marks after the title (chunk 12i). */
@@ -854,18 +900,72 @@
 	}
 	.c-cats,
 	.c-dom {
+		font-size: 0.82rem;
+		color: var(--text-muted);
+	}
+	.c-dom {
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
-		font-size: 0.82rem;
-		color: var(--text-muted);
+	}
+	/* At most two categories, then "+n"; each name truncates on its own. */
+	.c-cats {
+		display: flex;
+		align-items: center;
+		white-space: nowrap;
+	}
+	.c-cats .cat {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.c-cats .hit {
 		color: var(--accent);
 	}
 	.sep {
+		flex: none;
 		margin: 0 6px;
 		color: var(--text-faint);
+	}
+	.more {
+		position: relative;
+		flex: none;
+		margin-left: 8px;
+		padding: 0 6px;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		line-height: 18px;
+		color: var(--text-muted);
+	}
+	/* Every category, above the "+n", while the row is hovered or has focus. */
+	.tip {
+		position: absolute;
+		right: -6px;
+		bottom: calc(100% + 8px);
+		z-index: 3;
+		padding: 5px 10px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+		box-shadow: 0 10px 24px -12px var(--shadow);
+		font-family: var(--font-body);
+		font-size: 0.78rem;
+		line-height: 1.5;
+		color: var(--text);
+		opacity: 0;
+		transform: translateY(4px);
+		transition:
+			opacity var(--dur-feedback) var(--ease),
+			transform var(--dur-feedback) var(--ease);
+		pointer-events: none;
+	}
+	.body .row:hover .tip,
+	.body .row:focus-within .tip {
+		opacity: 1;
+		transform: none;
 	}
 	.stagger {
 		animation: rise 0.45s var(--ease) both;
@@ -882,6 +982,10 @@
 		padding: 56px 24px 60px;
 		text-align: center;
 		color: var(--text-muted);
+	}
+	.empty .zero {
+		max-width: 520px;
+		margin: 0 auto 26px;
 	}
 	.empty .t {
 		margin-bottom: 4px;

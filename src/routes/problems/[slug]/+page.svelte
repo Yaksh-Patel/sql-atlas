@@ -17,11 +17,13 @@
 		announceRun,
 		announceVerdict,
 		formatMs,
+		runStat,
 		submitAll,
 		type SubmitVerdict,
 		type TestState
 	} from '#lib/verdict.js';
 	import { DEADLINE_MS, SLOW_CHECK_MS, engine, type RunOutcome } from '#lib/engine/client.svelte.js';
+	import { MAX_RESULT_ROWS } from '#lib/engine/session.js';
 	import type { CheckFn } from '#lib/editor/check.js';
 	import { explainError, type ErrorHelp } from '#lib/errors/explain.js';
 	import { CUSTOM_TEST_NAME, exampleInput, testInput } from '#lib/custom-test.js';
@@ -29,10 +31,13 @@
 	import ResultTable from '#lib/components/ResultTable.svelte';
 	import SchemaCard from '#lib/components/SchemaCard.svelte';
 	import SqlBlock from '#lib/components/SqlBlock.svelte';
+	import ZeroRows from '#lib/components/ZeroRows.svelte';
 	import ShortcutsSheet from '#lib/components/ShortcutsSheet.svelte';
 	import EditorSettingsMenu from '#lib/components/EditorSettings.svelte';
 	import { timeAgo } from '#lib/stats.js';
 	import { hintParts } from '#lib/hints.js';
+	import { codeShape, ghostLines } from '#lib/ghost.js';
+	import { tabstrip } from '#lib/tabstrip.js';
 	import type { Verdict as VerdictKind } from '#lib/progress/index.js';
 	import Splitter from '#lib/components/Splitter.svelte';
 	import { ms } from '#lib/motion.js';
@@ -258,20 +263,23 @@
 	}
 
 	// ---- Left pane tabs ----
-	const TABS = [
+	type TabId = 'description' | 'tables' | 'hints' | 'solution' | 'submissions' | 'notes';
+	const TABS: readonly { id: TabId; label: string; short?: string }[] = [
 		{ id: 'description', label: 'Description' },
 		{ id: 'tables', label: 'Tables' },
 		{ id: 'hints', label: 'Hints' },
 		{ id: 'solution', label: 'Solution' },
-		{ id: 'submissions', label: 'Submissions' },
+		// "History" in a narrow pane (a CSS container query), so all six tabs fit at 1024 px.
+		{ id: 'submissions', label: 'Submissions', short: 'History' },
 		{ id: 'notes', label: 'Notes' }
-	] as const;
-	type TabId = (typeof TABS)[number]['id'];
+	];
 	let tab: TabId = $state('description');
 	let leftBody: HTMLElement | undefined = $state();
 
 	function selectTab(id: TabId) {
 		tab = id;
+		freshHint = -1;
+		freshSolution = false;
 		leftBody?.scrollTo({ top: 0 });
 		document.getElementById(`tab-${id}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	}
@@ -282,6 +290,11 @@
 	/** The visitor chose to see the solution before solving. */
 	let peeked = $state(false);
 	const solutionOpen = $derived(peeked || status === 'solved');
+	/** What was just revealed, so only that un-blurs (not everything, each time its tab opens). */
+	let freshHint = $state(-1);
+	let freshSolution = $state(false);
+	/** The Solution gate's blurred stand-in: the reference solution's shape, none of its text. */
+	const solutionShape = $derived(codeShape(p.solution));
 	const subs = $derived.by(() => {
 		void progVersion;
 		return mounted ? progress.submissions(m.slug) : [];
@@ -289,11 +302,13 @@
 	// The pressed button is replaced by what it reveals, so focus moves there (not to <body>),
 	// and a screen reader reads it.
 	async function revealHint() {
+		freshHint = hintsShown;
 		hintsShown++;
 		await tick();
 		leftBody?.querySelectorAll<HTMLElement>('[data-hint-text]')[hintsShown - 1]?.focus();
 	}
 	async function showSolution() {
+		freshSolution = true;
 		peeked = true;
 		await tick();
 		leftBody?.querySelector<HTMLElement>('[data-sol-head]')?.focus();
@@ -350,6 +365,8 @@
 			tab = 'description';
 			hintsShown = 0;
 			peeked = false;
+			freshHint = -1;
+			freshSolution = false;
 			loadedNote = '';
 			leftBody?.scrollTo({ top: 0 });
 		}
@@ -915,7 +932,14 @@
 	>
 		{#if !focus}
 			<section class="left" id="pane-left" aria-label="Problem" in:fade={{ duration: ms(160) }}>
-				<div class="tabs" role="tablist" aria-label="Problem details" tabindex="-1" onkeydown={tabKey}>
+				<div
+					class="tabs"
+					role="tablist"
+					aria-label="Problem details"
+					tabindex="-1"
+					onkeydown={tabKey}
+					use:tabstrip={tab}
+				>
 					{#each TABS as t (t.id)}
 						<button
 							type="button"
@@ -926,7 +950,8 @@
 							tabindex={tab === t.id ? 0 : -1}
 							class:on={tab === t.id}
 							onclick={() => selectTab(t.id)}
-							>{t.label}{#if t.id === 'submissions' && subs.length}<span class="count"
+							>{#if t.short}<span class="long">{t.label}</span><span class="short">{t.short}</span
+								>{:else}{t.label}{/if}{#if t.id === 'submissions' && subs.length}<span class="count"
 									>{subs.length}</span
 								>{:else if t.id === 'notes' && noteText.trim()}<span class="dot" data-note-dot
 									><span class="visually-hidden">(has a note)</span></span
@@ -1022,17 +1047,36 @@
 								</p>
 								<ol class="hints">
 									{#each m.hints as h, i (i)}
-										<li class="hint" class:shown={i < hintsShown} data-hint={i + 1}>
+										<li
+											class="hint"
+											class:shown={i < hintsShown}
+											class:locked={i > hintsShown}
+											data-hint={i + 1}
+										>
 											<span class="hint-n" aria-hidden="true">{i + 1}</span>
 											{#if i < hintsShown}
 												<!-- One line on purpose: whitespace between the tags would show in the text. -->
-												<p in:fade={{ duration: ms(200) }} tabindex="-1" data-hint-text>{#each hintParts(h, i === m.hints.length - 1) as part, k (k)}{#if !part.code}{part.text}{:else if part.sql}<code class="hint-sql">{#each part.sql as seg, j (j)}{#if seg.cls}<span class={seg.cls}>{seg.text}</span>{:else}{seg.text}{/if}{/each}</code>{:else}<code>{part.text}</code>{/if}{/each}</p>
-											{:else if i === hintsShown}
-												<button type="button" class="btn btn--sm" onclick={revealHint}
-													>Show hint {i + 1}</button
-												>
+												<p class:unveil={i === freshHint} tabindex="-1" data-hint-text>{#each hintParts(h, i === m.hints.length - 1) as part, k (k)}{#if !part.code}{part.text}{:else if part.sql}<code class="hint-sql">{#each part.sql as seg, j (j)}{#if seg.cls}<span class={seg.cls}>{seg.text}</span>{:else}{seg.text}{/if}{/each}</code>{:else}<code>{part.text}</code>{/if}{/each}</p>
 											{:else}
-												<span class="hint-locked">Hint {i + 1}</span>
+												<!-- Blurred lines the hint's length stand in for it; its text isn't in the page yet. -->
+												<div class="veil">
+													<span class="ghost" aria-hidden="true">
+														{#each ghostLines(h) as w, k (k)}<span style:width="{w}%"></span>{/each}
+													</span>
+													{#if i === hintsShown}
+														<button type="button" class="btn btn--sm" onclick={revealHint}
+															>Show hint {i + 1}</button
+														>
+													{:else}
+														<span class="hint-locked">
+															<svg viewBox="0 0 16 16" aria-hidden="true"
+																><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path
+																	d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"
+																/></svg
+															>Hint {i + 1}
+														</span>
+													{/if}
+												</div>
 											{/if}
 										</li>
 									{/each}
@@ -1052,19 +1096,31 @@
 						<div role="tabpanel" id="panel-solution" aria-labelledby="tab-solution" class="panel" tabindex="0">
 							{#if !solutionOpen}
 								<div class="gate" data-gate>
-									<h2>Try it yourself first?</h2>
-									<p>
-										You'll learn more from a wrong submission than from reading the answer.
-										{#if m.hints.length}The
-											<button type="button" class="linkish" onclick={() => selectTab('hints')}
-												>hints</button
+									<!-- The solution's shape, blurred: line lengths and keyword spots, none of its text. -->
+									<div class="ghost-code" aria-hidden="true">
+										{#each solutionShape as line, k (k)}
+											<span class="gl" style:padding-left="{line.indent}ch"
+												>{#each line.words as w, j (j)}<span class:kw={w.kw} style:width="{w.ch}ch"
+													></span>{/each}</span
 											>
-											give it away a step at a time.{/if}
-										Once you solve the problem, this tab opens by itself.
-									</p>
-									<button type="button" class="btn btn--sm" onclick={showSolution}>Show solution</button>
+										{/each}
+									</div>
+									<div class="gate-card">
+										<h2>Try it yourself first?</h2>
+										<p>
+											You'll learn more from a wrong submission than from reading the answer.
+											{#if m.hints.length}The
+												<button type="button" class="linkish" onclick={() => selectTab('hints')}
+													>hints</button
+												>
+												give it away a step at a time.{/if}
+											Once you solve the problem, this tab opens by itself.
+										</p>
+										<button type="button" class="btn btn--sm" onclick={showSolution}>Show solution</button>
+									</div>
 								</div>
 							{:else}
+								<div class="sol" class:unveil={freshSolution}>
 								<div class="sol-head">
 									<h2 tabindex="-1" data-sol-head>Reference solution</h2>
 									<button
@@ -1089,11 +1145,13 @@
 										</div>
 									{/each}
 								{/if}
+								</div>
 							{/if}
 						</div>
 					{:else if tab === 'submissions'}
 						<div role="tabpanel" id="panel-submissions" aria-labelledby="tab-submissions" class="panel" tabindex="0">
 							{#if subs.length === 0}
+								<div class="zero"><ZeroRows sql={`SELECT * FROM submissions\nWHERE problem = ${m.id};`} /></div>
 								<p class="lead">
 									Your submissions to this problem show up here, newest first: the last 20, kept in
 									this browser. Submit with <kbd>{submitKeys}</kbd>.
@@ -1316,7 +1374,14 @@
 
 			<div class="results">
 				<div class="toolbar">
-					<div class="rtabs" role="tablist" aria-label="Results" tabindex="-1" onkeydown={resultsKey}>
+					<div
+						class="rtabs"
+						role="tablist"
+						aria-label="Results"
+						tabindex="-1"
+						onkeydown={resultsKey}
+						use:tabstrip={resultsTab}
+					>
 						{#each RESULT_TABS as t (t.id)}
 							<button
 								type="button"
@@ -1336,6 +1401,14 @@
 							>
 						{/each}
 					</div>
+					<!-- The last Run's size and time (chunk 21b), where the eye already is. -->
+					{#if resultsTab === 'output' && outcome?.kind === 'ok' && !running}
+						{#key outcome}
+							<span class="rstat" data-run-stat in:fade={{ duration: ms(200) }}
+								>{runStat(outcome.result.rows.length, outcome.ms, MAX_RESULT_ROWS)}</span
+							>
+						{/key}
+					{/if}
 				</div>
 				{#if resultsTab === 'output'}
 					<div
@@ -1760,35 +1833,55 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--surface);
+		/* The tab strip shortens a label when the pane is narrow (below). */
+		container: left-pane / inline-size;
 	}
 	.tabs {
+		position: relative;
 		display: flex;
-		gap: 2px;
 		height: 42px;
-		padding: 0 10px;
+		padding: 0 8px;
 		border-bottom: 1px solid var(--border);
 		flex: none;
-		/* Five tabs outgrow a narrow pane: scroll sideways (the selected tab scrolls into view). */
+		/* Six tabs can outgrow a narrow pane: scroll sideways (the selected tab scrolls into
+		   view), with a fade at whichever edge has more (tabstrip.ts sets data-fade-*). */
 		overflow-x: auto;
 		overflow-y: hidden;
 		scrollbar-width: none;
+		--fade-l: 0px;
+		--fade-r: 0px;
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 var(--fade-l),
+			#000 calc(100% - var(--fade-r)),
+			transparent
+		);
+	}
+	.tabs:global([data-fade-l]) {
+		--fade-l: 28px;
+	}
+	.tabs:global([data-fade-r]) {
+		--fade-r: 36px;
 	}
 	.tabs::-webkit-scrollbar {
 		display: none;
 	}
+	/* 16 px between labels (8 px padding a side). */
 	.tabs button {
 		position: relative;
 		display: inline-flex;
 		align-items: center;
 		flex: none;
 		white-space: nowrap;
-		padding: 0 11px;
+		padding: 0 8px;
 		border: 0;
 		background: none;
 		color: var(--text-muted);
 		font-size: 0.86rem;
 		font-weight: 500;
 		cursor: pointer;
+		transition: color var(--dur-feedback) var(--ease);
 	}
 	.tabs button:hover {
 		color: var(--text);
@@ -1796,20 +1889,48 @@
 	.tabs button.on {
 		color: var(--text);
 	}
-	.tabs button::after {
+	.tabs .short {
+		display: none;
+	}
+	@container left-pane (max-width: 480px) {
+		.tabs .long {
+			display: none;
+		}
+		.tabs .short {
+			display: inline;
+		}
+	}
+	/* The underline: per tab until hydrated, then one bar that slides to the selected tab. */
+	.tabs button::after,
+	.tabs:global([data-ink])::after {
 		content: '';
 		position: absolute;
-		left: 10px;
-		right: 10px;
-		bottom: -1px;
+		bottom: 0;
 		height: 2px;
 		border-radius: 2px;
 		background: var(--accent);
+	}
+	.tabs button::after {
+		left: 6px;
+		right: 6px;
 		transform: scaleX(0);
 		transition: transform 0.2s var(--ease);
 	}
 	.tabs button.on::after {
 		transform: scaleX(1);
+	}
+	.tabs:global([data-ink]) button::after {
+		display: none;
+	}
+	.tabs:global([data-ink])::after {
+		left: 6px;
+		width: calc(var(--ink-w) - 12px);
+		transform: translateX(var(--ink-x));
+	}
+	.tabs:global([data-ink='slide'])::after {
+		transition:
+			transform 180ms var(--ease),
+			width 180ms var(--ease);
 	}
 	.tabs button:focus-visible {
 		outline-offset: -4px;
@@ -1822,6 +1943,16 @@
 	}
 	.panel {
 		padding: 20px 24px 40px;
+	}
+	/* A tab switch fades the new panel in (120 ms), on both tab strips. */
+	.panel,
+	.out {
+		animation: panel-in 120ms var(--ease) both;
+	}
+	@keyframes panel-in {
+		from {
+			opacity: 0;
+		}
 	}
 	/* Tab stop after the tab strip (ARIA tabs pattern): from here the arrow keys scroll the pane. */
 	.panel:focus-visible {
@@ -1987,6 +2118,9 @@
 		font-size: 0.66rem;
 		color: var(--text-muted);
 	}
+	.zero {
+		margin-bottom: 18px;
+	}
 	.linkish {
 		padding: 0;
 		border: 0;
@@ -2018,9 +2152,12 @@
 		align-items: center;
 		gap: 12px;
 		min-height: 52px;
-		padding: 10px 14px;
+		padding: 12px 14px;
 		border: 1px dashed var(--border);
 		border-radius: var(--radius);
+		transition:
+			background-color var(--dur-entry) var(--ease),
+			border-color var(--dur-entry) var(--ease);
 	}
 	.hint.shown {
 		align-items: start;
@@ -2039,10 +2176,19 @@
 		font-size: 0.75rem;
 		font-weight: 600;
 		color: var(--text-muted);
+		transition:
+			background-color var(--dur-entry) var(--ease),
+			color var(--dur-entry) var(--ease);
 	}
 	.hint.shown .hint-n {
 		background: var(--accent);
 		color: var(--on-accent);
+	}
+	.hint:not(.shown, .locked) {
+		border-color: var(--accent-line);
+	}
+	.hint.locked .hint-n {
+		opacity: 0.7;
 	}
 	.hint p {
 		margin: 2px 0 0;
@@ -2055,26 +2201,143 @@
 		-webkit-box-decoration-break: clone;
 		box-decoration-break: clone;
 	}
-	.hint .btn {
-		justify-self: start;
+	/* An unrevealed hint: blurred lines where its text will be, the button (or a lock) on top. */
+	.veil {
+		display: grid;
+		align-items: center;
+		justify-items: center;
+	}
+	.veil > * {
+		grid-area: 1 / 1;
+	}
+	/* Blurred layers stack above plain content, so what sits on them is lifted explicitly. */
+	.veil > :not(.ghost),
+	.gate-card {
+		position: relative;
+		z-index: 1;
+	}
+	.ghost,
+	.ghost-code {
+		pointer-events: none;
+		user-select: none;
+	}
+	.ghost {
+		display: grid;
+		gap: 15px;
+		justify-self: stretch;
+		padding: 7px 0;
+		filter: blur(3.5px);
+		opacity: 0.5;
+	}
+	.ghost span {
+		display: block;
+		height: 8px;
+		border-radius: 4px;
+		background: var(--text-faint);
+	}
+	.hint.locked .ghost {
+		filter: blur(4px);
+		opacity: 0.28;
+	}
+	.veil .btn {
+		box-shadow: 0 6px 18px -8px var(--shadow);
 	}
 	.hint-locked {
-		font-size: 0.86rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 2px 10px;
+		border-radius: 999px;
+		background: var(--surface);
+		font-size: 0.82rem;
 		color: var(--text-faint);
+	}
+	.hint-locked svg {
+		width: 12px;
+		height: 12px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.4;
+	}
+	/* Just revealed: the text sharpens out of the blur (240 ms). */
+	.unveil {
+		animation: unveil var(--dur-entry) var(--ease) backwards;
+	}
+	@keyframes unveil {
+		from {
+			opacity: 0;
+			filter: blur(6px);
+		}
+		50% {
+			opacity: 1;
+		}
+		to {
+			filter: blur(0);
+		}
 	}
 	.after {
 		margin-top: 16px;
 		font-size: 0.86rem;
 		color: var(--text-muted);
 	}
+	/* The Solution gate: the answer's shape, blurred, under a card that asks you to try first. */
 	.gate {
+		position: relative;
+		display: grid;
+		/* The ghost lines never widen the gate; they are cut at its edge. */
+		grid-template-columns: minmax(0, 1fr);
+		min-height: 280px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--code-bg);
+		overflow: hidden;
+	}
+	.gate > * {
+		grid-area: 1 / 1;
+	}
+	.ghost-code {
+		display: grid;
+		align-content: start;
+		gap: 12px;
+		padding: 20px 22px;
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		filter: blur(4px);
+		opacity: 0.6;
+	}
+	.gl {
+		display: flex;
+		gap: 1ch;
+		height: 9px;
+		min-width: 0;
+		overflow: hidden;
+	}
+	.gl span {
+		flex: none;
+	}
+	.gl span {
+		height: 100%;
+		border-radius: 3px;
+		background: var(--text-faint);
+	}
+	.gl span.kw {
+		background: var(--syn-keyword);
+	}
+	.gate-card {
 		display: grid;
 		justify-items: start;
 		gap: 12px;
-		padding: 22px 22px 20px;
+		align-self: center;
+		justify-self: center;
+		max-width: min(440px, calc(100% - 40px));
+		margin: 24px 0;
+		padding: 20px 22px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: var(--surface-2);
+		background: var(--surface);
+		box-shadow:
+			var(--card-depth),
+			0 18px 40px -22px var(--shadow);
 	}
 	.panel .gate h2 {
 		margin: 0;
@@ -2289,6 +2552,7 @@
 		color: var(--accent);
 	}
 	.rtabs {
+		position: relative;
 		display: flex;
 		gap: 14px;
 		height: 100%;
@@ -2306,6 +2570,7 @@
 		font-weight: 500;
 		color: var(--text-faint);
 		cursor: pointer;
+		transition: color var(--dur-feedback) var(--ease);
 	}
 	.rtab:hover {
 		color: var(--text);
@@ -2321,14 +2586,38 @@
 	.rtab.on {
 		color: var(--text);
 	}
-	.rtab.on::after {
+	/* The underline: per tab until hydrated, then one bar that slides (tabstrip.ts). */
+	.rtab.on::after,
+	.rtabs:global([data-ink])::after {
 		content: '';
 		position: absolute;
 		left: 0;
-		right: 0;
 		bottom: -1px;
 		height: 2px;
 		background: var(--accent);
+	}
+	.rtab.on::after {
+		right: 0;
+	}
+	.rtabs:global([data-ink]) .rtab::after {
+		display: none;
+	}
+	.rtabs:global([data-ink])::after {
+		width: var(--ink-w);
+		transform: translateX(var(--ink-x));
+	}
+	.rtabs:global([data-ink='slide'])::after {
+		transition:
+			transform 180ms var(--ease),
+			width 180ms var(--ease);
+	}
+	.rstat {
+		margin-left: auto;
+		font-family: var(--font-mono);
+		font-size: 0.74rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--text-muted);
+		white-space: nowrap;
 	}
 	.out {
 		flex: 1;
