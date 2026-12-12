@@ -31,7 +31,9 @@ export default function generate(): string {
 	};
 	for (let e = 1; e <= 300; e++) {
 		const hired = date(randInt(rand, 2015, 2025), randInt(rand, 1, 12), randInt(rand, 1, 28));
-		const left = rand() < 0.12 ? `'${date(2025, randInt(rand, 1, 11), randInt(rand, 1, 28))}'` : 'NULL';
+		let left = rand() < 0.12 ? `'${date(2025, randInt(rand, 1, 11), randInt(rand, 1, 28))}'` : 'NULL';
+		// Nobody leaves before they were hired: clamp to the hire date (no extra rand() call).
+		if (left !== 'NULL' && left < `'${hired}'`) left = `'${hired}'`;
 		employees.push(`(${e}, '${pick(rand, FIRST)} ${pick(rand, LAST)}', '${hired}', ${left})`);
 		const keen = rand();
 		for (const [code, , mandatory] of COURSES) {

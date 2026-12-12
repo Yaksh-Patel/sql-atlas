@@ -5,5 +5,5 @@ INSERT INTO campaigns VALUES
     (2, 'Aster plug plants', 'search',  '2025-05-12',  3000.00),
     (3, 'Lawn feed guide',   'video',   '2025-06-16',  1000.00),
     (4, 'Patio pots sale',   'display', '2025-09-01',  1000.00),
-    (5, 'New year launch',   'display', '2026-01-01', 60000.00),
-    (6, 'Spring TV spot',    'video',   '2026-03-09', 90000.00);
+    (5, 'New year launch',   'display', '2026-01-01', 15000.00),
+    (6, 'Spring TV spot',    'video',   '2026-03-09', 20000.00);

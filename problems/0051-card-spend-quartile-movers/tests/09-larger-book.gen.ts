@@ -46,7 +46,7 @@ export default function generate(): string {
 		add(cards[0], 'credit', randInt(rand, 100, 3000).toFixed(2), at(H1, END), 'Card repayment');
 		add(current, 'debit', randInt(rand, 50, 2500).toFixed(2), at(H1, END), 'Rent');
 		if (rand() < 0.3) add(cards[0], 'debit', amount(), at(Date.UTC(2024, 6, 1), H1), 'Online purchase');
-		if (rand() < 0.3) add(cards[0], 'debit', amount(), at(END, Date.UTC(2026, 2, 1)), 'Online purchase');
+		if (rand() < 0.3) add(cards[0], 'debit', amount(), at(Date.UTC(2024, 0, 1), Date.UTC(2024, 2, 1)), 'Online purchase');
 		if (rand() < 0.2) add(cards[0], 'debit', amount(), new Date(H2 - 1000), 'Late-night purchase');
 		if (rand() < 0.2) add(cards[0], 'debit', amount(), new Date(END - 1000), 'New Year purchase');
 	}

@@ -30,7 +30,8 @@ these tables and conventions; a problem declares only the tables and columns it 
 - `employees.department_id` is NULL for a new hire still waiting to be placed.
 - `employees.left_on` is NULL while the person still works here; leavers keep their row. It is
   set only once someone has actually left, so it is never a future date (no notice periods).
-- `departments.name`: `Engineering`, `Design`, `Finance`, `People`, `Sales`, `Operations`.
+- `departments.name`: `Engineering`, `Design`, `Finance`, `People`, `Sales`, `Operations`,
+  `Legal`.
   `departments.office`: `Leeds`, `Bristol`, `Glasgow`, `Remote`. A name can repeat across
   offices (Engineering in Leeds and Engineering in Bristol are two departments), so join and
   group on `department_id`, never on `name`.
@@ -76,8 +77,8 @@ these tables and conventions; a problem declares only the tables and columns it 
   `employee_id` NULL and their name in `contractor_name`; a staff row has `contractor_name`
   NULL (exactly one of the two is set). Contractors are not in `employees`. A course can be
   completed more than once by the same person; any completion counts.
-- `absences.ends_on` can fall in early 2026 (leave booked across the new year), the one
-  exception to dates ending in 2025.
+- Absences can run into 2026, or lie wholly in it: leave is booked ahead, so `starts_on` and
+  `ends_on` can fall as late as the summer of 2026. This is the one exception to dates ending in 2025.
 
 ### Added for performance reviews (2026-12-10)
 

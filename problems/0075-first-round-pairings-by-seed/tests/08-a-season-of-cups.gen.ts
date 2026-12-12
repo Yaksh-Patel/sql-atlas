@@ -8,7 +8,7 @@ export const checks =
 const CUPS = 40;
 const FIRST_CUP = 1001;
 const PLAYERS = 3000; // player ids 3001 to 6000
-const START = Date.UTC(2025, 3, 5, 12); // 5 April 2025, a Saturday
+const START = Date.UTC(2025, 1, 22, 12); // 22 February 2025, a Saturday (the last cup still ends in 2025)
 
 export default function generate(): string {
 	const rand = seededRandom(20251210);

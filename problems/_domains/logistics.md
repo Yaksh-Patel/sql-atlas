@@ -19,8 +19,10 @@ tables and columns it needs.
 ## Conventions
 
 - Ids are positive integers: depots 1 to 8, drivers from 100, runs from 1, shipments from 50000.
-- Depots: 1 Northgate, 2 Harbourside, 3 Fenwick Road, 4 Millbrook, 5 Castle Quay, 6 Ashby
-  Cross, 7 Wrenfield, 8 Old Mill Lane.
+- Depot names are examples, not a fixed list: 1 Northgate, 2 Harbourside, 3 Fenwick Road,
+  4 Millbrook, 5 Castle Quay, 6 Ashby Cross, 7 Wrenfield, 8 Old Mill Lane are typical, but a
+  problem can name its depots differently, and two depots can share a name (a renamed depot, a
+  second site in one town). Identify a depot by `depot_id`, never by `name`.
 - `shipments.service` (lower snake case): `standard`, `express`, `next_day`.
 - A driver can do several runs on one day and runs from more than one depot over time.
 - `promised_date` and `run_date` are calendar dates (`date`). Event times (`picked_up_at`,
@@ -68,7 +70,9 @@ tables and columns it needs.
 ## Added 2026-12-10 (shipment status; central stores)
 
 - `shipments.status` (`text`, only in problems that need it): the latest tracking status, lower
-  snake case: `in_transit`, `held_at_depot`, `out_for_delivery`, `delivered`. It is **NULL** until
+  snake case. The core values are `in_transit`, `held_at_depot`, `out_for_delivery` and
+  `delivered`, but tracking adds statuses from time to time (`customs_hold`,
+  `awaiting_collection`, …), so the list is open-ended. It is **NULL** until
   the first tracking scan for the shipment has been uploaded (scanners upload in batches, so a
   shipment picked up in the evening often has no status until the next morning). Only `delivered`
   closes a shipment.

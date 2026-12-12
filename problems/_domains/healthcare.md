@@ -20,20 +20,26 @@ declares only the tables and columns it needs.
 
 - Ids are positive integers: clinics from 1, providers from 100, patients from 1000,
   appointments from 5000.
-- `appointments.status` is one of `scheduled` (still in the future), `completed`, `no_show`,
-  `cancelled` (lower case, snake case).
+- `appointments.status` is one of `scheduled`, `completed`, `no_show`, `cancelled` (lower case,
+  snake case). `scheduled` means not yet marked: usually the slot is still in the future, but a
+  past slot stays `scheduled` until the desk updates it, so a `scheduled` appointment can be
+  dated before a `completed` one in the same data.
 - `providers.specialty`: `general_practice`, `physiotherapy`, `dental`, `nutrition`,
   `paediatrics`.
 - `patients.email` is typed in by front-desk staff, so it can have mixed case and stray leading
-  or trailing spaces; it is NULL when the patient gave none. Addresses use the reserved
-  `example.com`, `example.org` and `example.net` domains.
+  or trailing spaces. When the patient gave none it is NULL, or the form saved it empty or only
+  spaces; a blank email means no email, the same as NULL, never an address two records share.
+  Addresses use the reserved `example.com`, `example.org` and `example.net` domains.
 - No money columns. Timestamps are `timestamp` (no time zone), read as clinic local time,
-  between 2023 and 2025; appointments start on the quarter hour.
+  between 2023 and 2025.
 - `appointments.duration_min` is the booked length of the slot in minutes: a positive multiple
   of 15, usually 15 to 60, up to 240 for long sessions. A slot covers the half-open interval
   [`scheduled_at`, `scheduled_at + duration_min minutes`), so a 09:00 slot of 30 minutes ends
-  as the 09:30 slot begins. Clinics open 07:00 to 21:00, so no slot runs past midnight. A
-  problem includes the column only when it needs slot lengths.
+  as the 09:30 slot begins. A problem includes the column only when it needs slot lengths.
+- Clinics open 07:00 to 21:00, and most appointments start on the quarter hour within those
+  hours. Not all: a clinician can fit a patient in at any minute, and the out-of-hours service
+  books slots at any time of night, so a late slot can run past midnight into the next day. An
+  appointment booked without a time is stored at 00:00 on its day.
 - Names are invented and varied; no real people, clinics or health providers.
 
 ## Supply room stock takes (added 2026-12-06)
@@ -82,8 +88,8 @@ intensive rehabilitation.
   `admitted_at`. A stay covers the half-open interval [`admitted_at`, `discharged_at`).
 - A move to another ward ends one stay and starts a new one at the same moment, so a patient's
   stays never overlap.
-- Nurses hand over at 07:00, 15:00 and 23:00. Stays run round the clock (unlike appointments,
-  they cross midnight) and are recorded to the minute.
+- Nurses hand over at 07:00, 15:00 and 23:00. Stays run round the clock (unlike most
+  appointments, they routinely cross midnight) and are recorded to the minute.
 - A reporting window is given as a one-row `report_period (first_day date, last_day date)`,
   both days included.
 

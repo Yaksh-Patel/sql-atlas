@@ -4,17 +4,19 @@ Clean the email into a matching key, count distinct keys per clinic, and add bac
 that have no key at all:
 
 ```sql
-COUNT(DISTINCT lower(trim(email))) + COUNT(*) FILTER (WHERE email IS NULL) AS patients
+COUNT(DISTINCT NULLIF(lower(trim(email)), ''))
+  + COUNT(*) FILTER (WHERE NULLIF(trim(email), '') IS NULL) AS patients
 ```
 
 `trim` removes the spaces at either end and `lower` removes the case differences; you need both,
 in either order. Grouping by `clinic_id` keeps the matching within a clinic, so a person at two
 clinics is counted at each.
 
-The second term is there because `COUNT(DISTINCT …)` ignores NULLs. The statement counts every
-record with no email as its own patient, so they are added one each. Another way is to give
-each of them a unique key before counting, for example
-`COALESCE(lower(trim(email)), 'no email #' || patient_id)`.
+An empty or all-spaces email trims to `''`, and `NULLIF(…, '')` turns that into NULL, so a
+blank email becomes no email, exactly like a NULL one. The second term is there because
+`COUNT(DISTINCT …)` ignores NULLs. The statement counts every record with no email as its own
+patient, so they are added one each. Another way is to give each of them a unique key before
+counting, for example `COALESCE(NULLIF(lower(trim(email)), ''), 'no email #' || patient_id)`.
 
 ## Common mistakes
 
@@ -28,6 +30,9 @@ each of them a unique key before counting, for example
   0 people instead of one each, and a clinic whose only record has no email shows 0.
 - **`COALESCE(email, '')` before counting.** That turns every missing email into the same
   string, so all no-email records at a clinic collapse into a single patient.
+- **Handling NULL but not blank emails.** `''` and `'   '` are real strings: after `trim` they
+  are all `''`, so `COUNT(DISTINCT …)` counts every blank record at a clinic as one patient. The
+  same happens with `NULLIF(email, '')` before `trim`: the all-spaces emails still merge.
 
 ## In an interview
 

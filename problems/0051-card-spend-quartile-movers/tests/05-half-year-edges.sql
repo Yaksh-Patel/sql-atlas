@@ -1,5 +1,5 @@
 -- name: Edges of the halves
--- checks: The last second of 30 June is in the first half and midnight on 1 July in the second; late on 31 December counts, while 2024 and 2026 purchases don't.
+-- checks: The last second of 30 June is in the first half and midnight on 1 July in the second; late on 31 December 2025 counts, while purchases late on 31 December 2024 don't.
 INSERT INTO accounts VALUES
     (5051, 51, 'credit_card'),
     (5052, 52, 'credit_card'),
@@ -18,4 +18,4 @@ INSERT INTO transactions VALUES
     (74009, 5053, 'debit',   450.00, '2025-10-02 11:05:00', 'Furniture'),
     (74010, 5054, 'debit',   550.00, '2025-11-27 16:40:00', 'Television'),
     (74011, 5053, 'debit',   800.00, '2025-12-31 22:15:00', 'New Year party'),
-    (74012, 5054, 'debit',  1500.00, '2026-01-01 00:00:00', 'January sale');
+    (74012, 5054, 'debit',  1500.00, '2024-12-31 23:59:59', 'Year-end sale');

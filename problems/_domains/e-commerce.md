@@ -21,7 +21,9 @@ and columns it needs.
   case).
 - `orders.payment_method` is one of `card`, `paypal`, `gift_card`, `bank_transfer`, or NULL when
   not recorded.
-- Money is `numeric(10,2)` in one currency; amounts range from 2.50 to 900.00. No negative
+- Money is `numeric(10,2)` in one currency. Order amounts (`orders.amount`) range from 2.50 to
+  900.00. Product and unit prices (`list_price`, `unit_price`, `price`) are at most 900.00 but can
+  go below 2.50: small add-ons such as gift tags and labels cost as little as 0.30. No negative
   amounts.
 - `products.category`: `kitchen`, `lighting`, `textiles`, `stationery`, `garden`.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.

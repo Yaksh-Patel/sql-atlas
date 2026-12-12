@@ -103,9 +103,10 @@ the tables and columns it needs.
   `delivery_rating`, `plant_condition`, `comments`; version 2 adds `packaging_rating` and
   `heard_from`; version 3 drops `plant_condition` and adds `would_recommend`. `heard_from` is only
   shown on a first order. A missing key means the question wasn't shown.
-- A skipped question is JSON `null` (version 2, and ratings in every version) or a string that is
-  empty or only spaces (text questions in versions 1 and 3). `{}` is a survey closed before any
-  question was shown.
+- A skipped question is JSON `null` in any version. A skipped text question (`plant_condition`,
+  `heard_from`, `comments`) can instead be a string that is empty or only spaces, also in any
+  version, so treat both forms as skipped. A skipped `would_recommend` is JSON `null`. `{}` is a
+  survey closed before any question was shown.
 
 ## Added 2026-12-10 (daily ad stats and touches)
 

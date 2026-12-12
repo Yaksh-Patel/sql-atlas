@@ -26,14 +26,16 @@ conventions; a problem declares only the tables and columns it needs.
   always identify a title by `title_id`.
 - One viewer can play the same title many times: rewatching, or stopping and resuming, starts a
   new play.
-- `viewers.plan`: `basic`, `standard`, `premium`. `viewers.country`: ISO 3166-1 alpha-2 codes.
+- `viewers.plan`: `basic`, `standard`, `premium`, and a `duo` tier (2 screens) in problems that
+  need a fourth plan. `viewers.country`: ISO 3166-1 alpha-2 codes.
 - `plays.device`: `tv`, `mobile`, `tablet`, `web`. `ratings.stars` is 1 to 5.
 - `plays.seconds_watched` is how long the playback ran, from 0 up to a few hours, or NULL when
   the app never reported it (it crashed or lost its connection). `plays.device` is never NULL.
 - Timestamps are `timestamp` (no time zone), read as UTC, between 2023 and 2025.
 - A viewer is an **account**, which a household may share across several screens. `plans` gives
   each plan's `screen_limit`, the most plays an account may have running at once: `basic` 1,
-  `standard` 2, `premium` 4. An account is judged by its current `viewers.plan`.
+  `standard` 2, `premium` 4, `duo` 2. Two plans can share a screen limit (`duo` and `standard`),
+  so a screen limit doesn't identify a plan. An account is judged by its current `viewers.plan`.
 - A play with a known duration runs over the half-open interval
   `[started_at, started_at + seconds_watched seconds)`: it is running at its start instant but no
   longer at its end instant, so a play that ends at the exact moment another starts does not

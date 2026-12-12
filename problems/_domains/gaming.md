@@ -66,9 +66,10 @@ these tables and conventions; a problem declares only the tables and columns it 
   with nothing earned.
 - `sessions.platform`: `pc`, `console`, `mobile` (lower case). Guest sessions, played without
   signing in, have a NULL `player_id`.
-- `match_log.line` starts with the match clock `[mm:ss]` and a space. Kill lines read
-  `<killer> eliminated <victim>[ with <weapon>][ (assist: <handle>)]`; other lines are system
-  messages, chat (`<handle>: <message>`) or lines the logger cut off. Handles in the log are
+- Every complete `match_log.line` starts with the match clock `[mm:ss]` and a space. Kill lines
+  read `<killer> eliminated <victim>[ with <weapon>][ (assist: <handle>)]`; other lines are
+  system messages, chat (`<handle>: <message>`) or lines the logger cut off. A cut-off line can
+  stop anywhere, even inside the clock (`[04:3`). Handles in the log are
   case-insensitive (written as typed in the lobby); a player eliminating themselves is a fall.
 
 ## Added tables and columns (2026-12-10)
