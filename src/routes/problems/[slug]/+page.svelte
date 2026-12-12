@@ -16,6 +16,7 @@
 		announceCustom,
 		announceRun,
 		announceVerdict,
+		formatMs,
 		submitAll,
 		type SubmitVerdict,
 		type TestState
@@ -31,6 +32,7 @@
 	import ShortcutsSheet from '#lib/components/ShortcutsSheet.svelte';
 	import EditorSettingsMenu from '#lib/components/EditorSettings.svelte';
 	import { timeAgo } from '#lib/stats.js';
+	import { hintParts } from '#lib/hints.js';
 	import type { Verdict as VerdictKind } from '#lib/progress/index.js';
 	import Splitter from '#lib/components/Splitter.svelte';
 	import { ms } from '#lib/motion.js';
@@ -1023,7 +1025,8 @@
 										<li class="hint" class:shown={i < hintsShown} data-hint={i + 1}>
 											<span class="hint-n" aria-hidden="true">{i + 1}</span>
 											{#if i < hintsShown}
-												<p in:fade={{ duration: ms(200) }} tabindex="-1" data-hint-text>{h}</p>
+												<!-- One line on purpose: whitespace between the tags would show in the text. -->
+												<p in:fade={{ duration: ms(200) }} tabindex="-1" data-hint-text>{#each hintParts(h, i === m.hints.length - 1) as part, k (k)}{#if !part.code}{part.text}{:else if part.sql}<code class="hint-sql">{#each part.sql as seg, j (j)}{#if seg.cls}<span class={seg.cls}>{seg.text}</span>{:else}{seg.text}{/if}{/each}</code>{:else}<code>{part.text}</code>{/if}{/each}</p>
 											{:else if i === hintsShown}
 												<button type="button" class="btn btn--sm" onclick={revealHint}
 													>Show hint {i + 1}</button
@@ -1111,7 +1114,7 @@
 													<span class="sub-tests"
 														>{s.verdict === 'slow' ? 'right, too slow' : `${s.passed}/${s.total} tests`}</span
 													>
-													{#if s.ms !== undefined}<span class="sub-ms">{s.ms} ms</span>{/if}
+													{#if s.ms !== undefined}<span class="sub-ms">{formatMs(s.ms)} ms</span>{/if}
 													<time datetime={s.at} title={fullTime(s.at)}>{timeAgo(s.at)}</time>
 												</summary>
 												<div class="sub-body">
@@ -2045,6 +2048,12 @@
 		margin: 2px 0 0;
 		font-size: 0.92rem;
 		line-height: 1.6;
+	}
+	/* A long run of SQL wraps inside the card instead of widening it. */
+	.hint p code {
+		overflow-wrap: anywhere;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
 	}
 	.hint .btn {
 		justify-self: start;

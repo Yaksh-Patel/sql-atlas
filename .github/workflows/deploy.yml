@@ -5,7 +5,7 @@
 # Jobs (chunk 20): `build` compiles the problems (the quality gates, 1 s gate included) and builds
 # the site once, under /sql-atlas. The unit tests and the e2e shards test that same build, in
 # parallel, and `deploy` publishes it only when all of them pass. The e2e tests took 20–32 min on
-# one runner; split over 8 runners they take a few minutes each.
+# one runner; split over 8 runners by recorded time (chunk 21b) they take a few minutes each.
 name: Build and deploy
 
 on:
@@ -121,10 +121,19 @@ jobs:
 
       - run: tar -xf site.tar
 
+      # Split by recorded time, not Playwright's --shard (chunk 21b): --shard cuts the tests by
+      # count in file order, which put the slow submit.spec.ts tests together on a few runners
+      # (83–362 s). tools/e2e-shard.ts weighs each test by e2e/durations.json and deals them out
+      # heaviest first; every runner works out the same split and checks Playwright picks it.
+      - name: Pick this runner's tests
+        run: npx tsx tools/e2e-shard.ts pick ${{ matrix.shard }}/8 e2e-shard.txt
+        env:
+          E2E_PREBUILT: '1'
+
       # Uses the runner's installed Google Chrome (playwright.config.ts: channel 'chrome'), so
       # no browser download. Serves the build job's site with `vite preview` under /sql-atlas.
       - name: End-to-end tests
-        run: npx playwright test --shard=${{ matrix.shard }}/8
+        run: npx playwright test --test-list e2e-shard.txt
         env:
           E2E_PREBUILT: '1'
           E2E_TRAPS_JSON: node_modules/.cache/sql-atlas/traps.json

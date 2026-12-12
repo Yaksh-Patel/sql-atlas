@@ -192,6 +192,13 @@ export function reasonHint(reason: Reason): string | null {
 // The results panel holds whole tables, so it is not a live region; one short polite line
 // says what happened instead (the workspace's `[data-announce]`).
 
+/**
+ * A runtime in milliseconds for display, without the unit: one decimal under 10 ms (13.2000002
+ * → "13", 4.27 → "4.3"), whole and grouped from there (1234.5 → "1,235").
+ */
+export const formatMs = (ms: number) =>
+	Math.round(ms * 10) < 100 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en');
+
 /** Milliseconds as seconds with one decimal: 8200 → "8.2". */
 export const seconds = (ms: number) => (ms / 1000).toFixed(1);
 

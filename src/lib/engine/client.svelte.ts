@@ -440,13 +440,21 @@ async function downloadAssets(progress: (loaded: number, total: number) => void)
 	const sizes = __ENGINE_BYTES__;
 	const total = sizes.wasm + sizes.data + sizes.initdb;
 	let loaded = 0;
-	const tick = (n: number) => progress((loaded = Math.min(total, loaded + n)), total);
+	// When one file fails, the others are cancelled and report no more progress: a late chunk
+	// would otherwise put the chip back to "Loading PostgreSQL N%" after it said "failed".
+	const abort = new AbortController();
+	const tick = (n: number) => {
+		if (!abort.signal.aborted) progress((loaded = Math.min(total, loaded + n)), total);
+	};
 	progress(0, total);
 	const [wasm, data, initdb] = await Promise.all([
-		fetchBytes(pgliteWasmUrl, tick),
-		fetchBytes(pgliteDataUrl, tick),
-		fetchBytes(initdbWasmUrl, tick)
-	]);
+		fetchBytes(pgliteWasmUrl, tick, abort.signal),
+		fetchBytes(pgliteDataUrl, tick, abort.signal),
+		fetchBytes(initdbWasmUrl, tick, abort.signal)
+	]).catch((e: unknown) => {
+		abort.abort();
+		throw e;
+	});
 	const [wasmModule, initdbModule] = await Promise.all([
 		WebAssembly.compile(wasm),
 		WebAssembly.compile(initdb)
@@ -454,8 +462,8 @@ async function downloadAssets(progress: (loaded: number, total: number) => void)
 	return { wasmModule, initdbModule, fsBundle: new Blob([data]) };
 }
 
-async function fetchBytes(url: string, tick: (n: number) => void): Promise<ArrayBuffer> {
-	const res = await fetch(url);
+async function fetchBytes(url: string, tick: (n: number) => void, signal: AbortSignal): Promise<ArrayBuffer> {
+	const res = await fetch(url, { signal });
 	if (!res.ok || !res.body) throw new EngineError(`Couldn't download the engine (${res.status}).`);
 	const reader = res.body.getReader();
 	const chunks: Uint8Array[] = [];

@@ -286,15 +286,48 @@ describe('edge cases (chunk 20)', () => {
 		expect(compare(got, e, ORDERED)).toMatchObject({ pass: false, reason: { kind: 'wrong-order', row: 0 } });
 	});
 
-	// KNOWN BUG (found in chunk 20, not fixed: src/ was out of scope). With two or more float
-	// columns, the multiset match sorts rows by their float values and pairs them greedily, so two
-	// rows whose first float differs only within the tolerance can sort differently on each side
-	// and fail to pair: a correct answer is rejected. No current problem can hit it (the one
-	// unordered problem with two float columns, season-standing-by-region, has a unique
-	// player_id). When compare.ts is fixed, this test fails: turn `it.fails` into `it`.
-	it.fails('matches rows with two float columns whose first values differ within the tolerance', () => {
+	// Found in chunk 20, fixed in 21b: with two or more float columns, sorting both sides and
+	// merging could pair rows wrongly when their first values differ within the tolerance.
+	it('matches rows with two float columns whose first values differ within the tolerance', () => {
 		const e = rs(['a', FLOAT8], ['b', FLOAT8])(['0.5', '0.25'], ['0.5000000000000001', '0.75']);
 		const got = rs(['a', FLOAT8], ['b', FLOAT8])(['0.5000000000000001', '0.25'], ['0.5', '0.75']);
 		expect(compare(got, e, UNORDERED).pass).toBe(true);
+	});
+
+	it('pairs rows when sorting by the first float column would pair them wrongly', () => {
+		// Within 0.1 on `a`, so only `b` decides: (0, 2)↔(0.06, 2) and (0.08, 1)↔(0.05, 1).
+		const opts = { ...UNORDERED, floatTolerance: 0.1 };
+		const e = rs(['a', FLOAT8], ['b', FLOAT8])(['0', '2'], ['0.08', '1']);
+		const got = rs(['a', FLOAT8], ['b', FLOAT8])(['0.05', '1'], ['0.06', '2']);
+		expect(compare(got, e, opts).pass).toBe(true);
+	});
+
+	it('pairs float values that chain past the tolerance (0 ≈ 0.08 ≈ 0.16, but 0 ≉ 0.16)', () => {
+		const opts = { ...UNORDERED, floatTolerance: 0.1 };
+		const e = rs(['a', FLOAT8])(['0.08'], ['0']);
+		// 0.08 first takes 0, then has to move over to 0.16 so that 0 can have 0.
+		expect(compare(rs(['a', FLOAT8])(['0'], ['0.16']), e, opts).pass).toBe(true);
+		expect(compare(rs(['a', FLOAT8])(['0.16'], ['0.2']), e, opts)).toMatchObject({
+			pass: false,
+			reason: { kind: 'rows-differ', missing: 1, extra: 1 },
+			diff: { missingRows: [1], extraRows: [1] }
+		});
+	});
+
+	it('keeps the diff minimal when float rows repeat', () => {
+		const e = rs(['a', FLOAT8], ['b', FLOAT8])(['0.1', '0.2'], ['0.1', '0.2'], ['0.3', '0.4']);
+		const got = rs(['a', FLOAT8], ['b', FLOAT8])(['0.1', '0.2'], ['0.30000000000000004', '0.4'], ['0.5', '0.4']);
+		expect(compare(got, e, UNORDERED)).toMatchObject({
+			pass: false,
+			diff: { missingRows: [1], extraRows: [2] }
+		});
+	});
+
+	it('matches 10,000 rows of two float columns quickly', () => {
+		const rows = Array.from({ length: 10_000 }, (_, i) => [String(i / 7), String((i % 13) / 3)]);
+		const shuffled = [...rows].reverse().map(([a, b]) => [String(Number(a) * (1 + 1e-12)), b]);
+		const t0 = performance.now();
+		expect(compare(rs(['a', FLOAT8], ['b', FLOAT8])(...shuffled), rs(['a', FLOAT8], ['b', FLOAT8])(...rows), UNORDERED).pass).toBe(true);
+		expect(performance.now() - t0).toBeLessThan(3000); // a pairwise match would take far longer
 	});
 });

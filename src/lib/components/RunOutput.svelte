@@ -7,6 +7,7 @@
 	import { MAX_RESULT_ROWS, type ResultSet } from '#lib/engine/session.js';
 	import type { CompareResult } from '#lib/grader/compare.js';
 	import type { ErrorHelp as Help } from '#lib/errors/explain.js';
+	import { formatMs } from '#lib/verdict.js';
 	import ErrorHelp from './ErrorHelp.svelte';
 	import ResultTable from './ResultTable.svelte';
 	import SideBySide from './SideBySide.svelte';
@@ -35,12 +36,11 @@
 		help?: Help | null;
 	} = $props();
 
-	const fmtMs = (ms: number) => (ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en'));
 	const where = $derived(custom ? 'the custom test' : test ? `test ${test.n}` : 'the example');
 	const ref = $derived(custom?.reference ?? null);
 	function meta(rows: number, ms: number): string {
 		// The table's footer already counts the rows.
-		const time = `Ran in ${fmtMs(ms)} ms on ${where}'s data`;
+		const time = `Ran in ${formatMs(ms)} ms on ${where}'s data`;
 		return rows > MAX_RESULT_ROWS
 			? `More than ${MAX_RESULT_ROWS.toLocaleString('en')} rows (answers never need that many) · ${time}`
 			: time;

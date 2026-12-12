@@ -326,8 +326,16 @@ interface ProgressStore {
 - Public repo `Yaksh-Patel/sql-atlas` → `.github/workflows/deploy.yml` on every push (jobs since
   chunk 20): `build` (`npm ci`, `build:problems` with the quality gates and `--traps-json`,
   `build:site` with `BASE_PATH=/sql-atlas`, once) → `unit` (`npm test`, `npm run check`) and
-  `e2e` (8 Playwright shards serving that same build, `E2E_PREBUILT=1`) in parallel → `deploy`
+  `e2e` (8 Playwright runners serving that same build, `E2E_PREBUILT=1`) in parallel → `deploy`
   on `main` only (`build/` via `actions/deploy-pages`), after all of them pass.
+- **E2E split (chunk 21b):** not Playwright's `--shard`, which cuts the tests by count in file
+  order and so put the slow `submit.spec.ts` tests together (runners took 83–362 s). Each runner
+  runs `tools/e2e-shard.ts pick N/8`, which weighs every test by its time in
+  `e2e/durations.json`, deals them out heaviest first to the least-loaded runner, writes that
+  runner's `--test-list` and checks Playwright picks exactly those tests. A test missing from
+  the record weighs its file's median. After adding many tests, re-record from a full local run:
+  `PLAYWRIGHT_JSON_OUTPUT_NAME=report.json npx playwright test --reporter=json`, then
+  `npx tsx tools/e2e-shard.ts record report.json` (`plan 8` prints the split).
   Locally `npm run build` runs `build:problems` then `build:site`.
 - `build:site` = `build:seo` then `vite build`. `build:seo` (`tools/build-seo.ts`) reads
   `static/data/index.json` and writes `static/og/<slug>.png` + `og/site.png` (1200×630 Open

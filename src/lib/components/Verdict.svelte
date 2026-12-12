@@ -4,7 +4,7 @@
 	// and that test's input tables. Not a live region: the workspace announces one short line
 	// ([data-announce]) instead of reading the tables out.
 	import type { SampleTable, CompiledTest } from '#lib/problems/types.js';
-	import { reasonHint, seconds, type SubmitVerdict } from '#lib/verdict.js';
+	import { formatMs, reasonHint, seconds, type SubmitVerdict } from '#lib/verdict.js';
 	import type { ErrorHelp as Help } from '#lib/errors/explain.js';
 	import ErrorHelp from './ErrorHelp.svelte';
 	import ResultTable from './ResultTable.svelte';
@@ -57,7 +57,6 @@
 		oncopytest?.(test);
 	}
 
-	const fmtMs = (ms: number) => (ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString('en'));
 	const failed = $derived('test' in verdict ? tests[verdict.test] : null);
 	const hint = $derived(verdict.kind === 'wrong' ? reasonHint(verdict.failure.reason) : null);
 
@@ -146,7 +145,7 @@
 			<div>
 				<h3>Accepted</h3>
 				<p class="sub">
-					All {verdict.total} tests passed · {fmtMs(verdict.ms)} ms in total
+					All {verdict.total} tests passed · {formatMs(verdict.ms)} ms in total
 				</p>
 				<div class="next">
 					{#if nextHref}

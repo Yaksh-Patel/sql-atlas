@@ -223,46 +223,111 @@ interface InternalDiff {
 }
 
 /**
- * Multiset difference by sort and merge, O(n log n). Rows sort by their exact key first and
- * their float values last, so tolerance only decides between rows that agree on every exactly
- * compared cell.
+ * Multiset difference: the largest pairing of expected and user rows that are equal, and the
+ * rows left over on each side.
+ *
+ * Exactly compared cells are matched by key, in O(n). Float cells need care: "equal within the
+ * tolerance" isn't transitive, so sorting both sides and merging can pair rows wrongly when two
+ * or more float columns differ within it (chunk 20's bug). So each float column's values (both
+ * sides together) are first cut into clusters: sorted, a new cluster starting wherever the next
+ * value isn't within the tolerance of the previous one. Values within the tolerance of each
+ * other always share a cluster, so only rows with the same key and the same cluster in every
+ * float column can pair. When every cluster of a group spans no more than the tolerance (the
+ * normal case: equal values, or values a few ulps apart), any row pairs with any other and the
+ * group is matched by count. Otherwise (a chain of values each within the tolerance of the
+ * next) the group gets an exact bipartite matching.
  */
 function multisetDiff(expected: Row[], got: Row[], tol: number[]): InternalDiff {
-	const a = [...expected].sort(orderRows);
-	const b = [...got].sort(orderRows);
+	const rows = [...expected, ...got];
+	const cluster: number[][] = rows.map(() => []);
+	/** Per float column, per cluster: every pair of its values is within the tolerance. */
+	const tight: boolean[][] = tol.map(() => []);
+	tol.forEach((t, k) => {
+		const order = rows.map((_, r) => r).sort((a, b) => orderFloats(rows[a].floats[k], rows[b].floats[k]));
+		let id = -1;
+		let first = 0;
+		let prev = 0;
+		for (const r of order) {
+			const v = rows[r].floats[k];
+			if (id < 0 || !floatsEqual(prev, v, t)) {
+				if (id >= 0) tight[k][id] = floatsEqual(first, prev, t);
+				id++;
+				first = v;
+			}
+			cluster[r][k] = id;
+			prev = v;
+		}
+		if (id >= 0) tight[k][id] = floatsEqual(first, prev, t);
+	});
+
+	const groups = new Map<string, { exp: Row[]; got: Row[]; tight: boolean }>();
+	rows.forEach((row, r) => {
+		const id = row.key + '\u0000' + cluster[r].join(',');
+		let g = groups.get(id);
+		if (!g) {
+			g = { exp: [], got: [], tight: cluster[r].every((c, k) => tight[k][c]) };
+			groups.set(id, g);
+		}
+		(r < expected.length ? g.exp : g.got).push(row);
+	});
+
 	const missing: Row[] = [];
 	const extra: Row[] = [];
-	let i = 0;
-	let j = 0;
-	while (i < a.length && j < b.length) {
-		const c = matchOrder(a[i], b[j], tol);
-		if (c === 0) (i++, j++);
-		else if (c < 0) missing.push(a[i++]);
-		else extra.push(b[j++]);
+	for (const g of groups.values()) {
+		if (g.tight) {
+			missing.push(...g.exp.slice(g.got.length));
+			extra.push(...g.got.slice(g.exp.length));
+		} else {
+			const pair = maxMatching(g.exp, g.got, tol);
+			g.exp.forEach((row, i) => pair[i] < 0 && missing.push(row));
+			const used = new Set(pair);
+			g.got.forEach((row, j) => !used.has(j) && extra.push(row));
+		}
 	}
-	while (i < a.length) missing.push(a[i++]);
-	while (j < b.length) extra.push(b[j++]);
-	// Report in the order the rows appeared, not sort order.
+	// Report in the order the rows appeared.
 	missing.sort((x, y) => x.index - y.index);
 	extra.sort((x, y) => x.index - y.index);
 	return { missing, extra };
 }
 
-function orderRows(a: Row, b: Row): number {
-	if (a.key !== b.key) return a.key < b.key ? -1 : 1;
-	for (let k = 0; k < a.floats.length; k++) {
-		const c = orderFloats(a.floats[k], b.floats[k]);
-		if (c !== 0) return c;
+/**
+ * Maximum bipartite matching (augmenting paths, iterative) between rows that are equal within
+ * the tolerance: for each of `a`, the index into `b` it pairs with, or -1. Only used for a group
+ * whose float values chain past the tolerance, which is small in practice.
+ */
+function maxMatching(a: Row[], b: Row[], tol: number[]): number[] {
+	const adj = a.map((x) => b.flatMap((y, j) => (rowsEqual(x, y, tol) ? [j] : [])));
+	const pairA = a.map(() => -1);
+	const pairB = b.map(() => -1);
+	for (let root = 0; root < a.length; root++) {
+		const seen = new Set<number>();
+		// Depth-first search for a free row of `b`; each frame is a row of `a` and its next edge.
+		const stack: { i: number; e: number }[] = [{ i: root, e: 0 }];
+		while (stack.length) {
+			const top = stack[stack.length - 1];
+			if (top.e >= adj[top.i].length) {
+				stack.pop();
+				continue;
+			}
+			const j = adj[top.i][top.e++];
+			if (seen.has(j)) continue;
+			seen.add(j);
+			if (pairB[j] < 0) {
+				// Flip the path: each row on the stack takes the `b` row it reached.
+				let jj = j;
+				for (let s = stack.length - 1; s >= 0; s--) {
+					const i = stack[s].i;
+					const old = pairA[i];
+					pairA[i] = jj;
+					pairB[jj] = i;
+					jj = old;
+				}
+				break;
+			}
+			stack.push({ i: pairB[j], e: 0 });
+		}
 	}
-	return 0;
-}
-
-function matchOrder(a: Row, b: Row, tol: number[]): number {
-	if (a.key !== b.key) return a.key < b.key ? -1 : 1;
-	for (let k = 0; k < a.floats.length; k++) {
-		if (!floatsEqual(a.floats[k], b.floats[k], tol[k])) return orderFloats(a.floats[k], b.floats[k]);
-	}
-	return 0;
+	return pairA;
 }
 
 function orderFloats(x: number, y: number): number {

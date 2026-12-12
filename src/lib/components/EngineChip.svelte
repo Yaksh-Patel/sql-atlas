@@ -43,7 +43,7 @@
 	role="status"
 	data-engine={status.state}
 	data-boot={source || undefined}
-	title={status.state === 'failed' ? status.message : undefined}
+	title={status.state === 'failed' ? `${status.message} Run a query to try again.` : undefined}
 >
 	<span class="dot" aria-hidden="true"></span>
 	<span aria-hidden="true">{text}</span><span class="visually-hidden">{said}</span>

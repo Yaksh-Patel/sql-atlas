@@ -91,10 +91,16 @@ test('hints open one at a time and reset on another problem', async ({ page }) =
 	await expect(shown).toHaveCount(0);
 	await page.getByRole('button', { name: 'Show hint 1' }).click();
 	await expect(shown).toHaveCount(1);
-	await expect(shown.first()).toContainText(withHints.hints[0]);
+	// Backticks become inline code (chunk 21b): the text reads the same without them.
+	await expect(shown.first()).toContainText(withHints.hints[0].replace(/`/g, ''));
+	const names = [...withHints.hints[0].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+	await expect(shown.first().locator('code')).toHaveText(names);
 	await expect(page.getByRole('button', { name: 'Show hint 3' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Show hint 2' }).click();
 	await expect(shown).toHaveCount(2);
+	// The last hint's SQL is inline code with the editor's colours.
+	for (let n = 3; n <= withHints.hints.length; n++) await page.getByRole('button', { name: `Show hint ${n}` }).click();
+	await expect(shown.last().locator('code.hint-sql .syn-k').first()).toBeVisible();
 
 	const other = byId.find((p) => p.slug !== withHints.slug)!;
 	await page.goto(`problems/${other.slug}/`);

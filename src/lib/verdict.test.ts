@@ -7,6 +7,7 @@ import {
 	announceRun,
 	announceVerdict,
 	diffMarks,
+	formatMs,
 	reasonHint,
 	submitAll,
 	type CompareFailure,
@@ -265,5 +266,15 @@ describe('screen-reader announcements', () => {
 		expect(announceVerdict({ kind: 'timeout', test: 0, total: 6, seconds: 5 })).toBe(
 			'Time limit exceeded on test 1 of 6.'
 		);
+	});
+});
+
+describe('formatMs', () => {
+	it('rounds a runtime: one decimal under 10 ms, whole and grouped from there', () => {
+		expect(formatMs(13.200000286102295)).toBe('13');
+		expect(formatMs(4.2700001)).toBe('4.3');
+		expect(formatMs(0)).toBe('0.0');
+		expect(formatMs(9.96)).toBe('10');
+		expect(formatMs(1234.5)).toBe('1,235');
 	});
 });

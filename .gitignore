@@ -19,3 +19,6 @@ static/sitemap.xml
 vite.config.ts.timestamp-*
 # Trap-hunting candidates (npm run hunt:traps; chunk 19)
 _hunt/
+
+# The e2e runner's test list in CI (tools/e2e-shard.ts pick)
+/e2e-shard.txt

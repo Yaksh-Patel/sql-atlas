@@ -100,30 +100,45 @@ test('a failed engine download says so, and the next Run downloads it again', as
 	await expect(engine(page)).toHaveAttribute('data-engine', 'ready');
 });
 
-// KNOWN BUG (found in chunk 20, not fixed: src/ was out of scope). When only one of the three
-// files fails, the other two keep streaming after the failure and each chunk sets the status back
-// to "downloading", so the chip ends stuck at "Loading PostgreSQL 41%" instead of saying it
-// failed (downloadAssets in engine/client.svelte.ts keeps calling `progress` after Promise.all
-// rejects). A Run still recovers. When it is fixed, this test fails: remove `test.fail()`.
-test('when one engine file fails to download, the chip ends on "failed"', async ({ page }) => {
-	test.fail();
-	// pglite.wasm fails first; the other two are held until just after, so they always stream
-	// in after the failure, as on a real network.
+// Found in chunk 20, fixed in 21b: when only one of the three files failed, the other two kept
+// streaming and each chunk set the status back to "downloading", so the chip stuck at "Loading
+// PostgreSQL 41%". Now the others are cancelled and report nothing more (downloadAssets in
+// engine/client.svelte.ts), and the next Run downloads all three again.
+test('when one engine file fails to download, the chip ends on "failed", and a Run recovers', async ({ page }) => {
+	// pglite.wasm fails first; the other two are held until just after, so they would stream in
+	// after the failure, as on a real network.
+	let failing = true;
 	let wasmFailed!: () => void;
 	const failedFirst = new Promise<void>((resolve) => (wasmFailed = resolve));
 	await page.route(/\/pglite[.-][^/]*\.wasm$/, async (route) => {
+		if (!failing) return route.continue();
 		await route.fulfill({ status: 503, body: 'unavailable' });
 		wasmFailed();
 	});
 	await page.route(/\/(pglite[.-][^/]*\.data|initdb[.-][^/]*\.wasm)$/, async (route) => {
+		if (!failing) return route.continue();
 		await failedFirst;
 		await new Promise((r) => setTimeout(r, 300));
-		await route.continue();
+		// The page may have cancelled the request already.
+		await route.continue().catch(() => {});
 	});
-	const others = [/\/pglite[.-][^/]*\.data$/, /\/initdb[.-][^/]*\.wasm$/].map((url) =>
-		page.waitForResponse(url).then((r) => r.finished())
-	);
+	/** Resolves once a request for `url` has ended, whether it finished or was cancelled. */
+	const ended = (url: RegExp) =>
+		new Promise<void>((resolve) => {
+			const done = (r: { url(): string }) => url.test(r.url()) && resolve();
+			page.on('requestfinished', done);
+			page.on('requestfailed', done);
+		});
+	const others = [ended(/\/pglite[.-][^/]*\.data$/), ended(/\/initdb[.-][^/]*\.wasm$/)];
 	await open(page);
 	await Promise.all(others);
 	await expect(engine(page)).toHaveAttribute('data-engine', 'failed', { timeout: 3_000 });
+	await expect(engine(page)).toContainText('PostgreSQL failed to load');
+	// Nothing comes in late to put it back to "Loading PostgreSQL N%".
+	await page.waitForTimeout(500);
+	await expect(engine(page)).toHaveAttribute('data-engine', 'failed');
+
+	failing = false;
+	await runReference(page);
+	await expect(engine(page)).toHaveAttribute('data-engine', 'ready');
 });
