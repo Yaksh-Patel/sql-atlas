@@ -40,8 +40,8 @@ chunk 19's wrong answers, and chunk 21's design critique. Run one or two Fable a
 until Yaksh raises it.
 
 **Pushes are batched** (Yaksh, 2026-12-10: every push runs a 25–40 min Actions run): commit each
-chunk locally, push every 2–3 chunks, and check the run once it's done. Chunk 18's push was green and live. **Pushed 2026-12-12** with
-chunk 19 and the bug/CI work: check that run's result (and the new runner balance) at the next turn.
+chunk locally, push every 2–3 chunks, and check the run once it's done. **Pushed 2026-12-12** with chunk 19 and the bug/CI work: run
+48934318012 green and live, 6 min end to end (was 8); e2e runners now 207–276 s (were 83–362 s).
 
 ## Waiting on Yaksh (at his pace; details in `docs/archive/STATUS-v1.md`)
 
