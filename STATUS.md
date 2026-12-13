@@ -20,9 +20,8 @@ below). **Next:** nothing is queued. Open when Yaksh wants them: the rest of
 `docs/brainstorming/ui-critique.md` (#3 merge the site header into the workspace bar, a11y risk
 medium; #6/#7 wider Progress and plan pages; #9 plan step rail; #10 home tile weights; #12–14),
 17 statements still >35% over target, and a timeout for `hunt:traps`.
-Also open: `docs/brainstorming/gemini-sandbox-critique.md` (Fable, 2026-12-13). Its top 3 are
-one card per table (merge Tables + Example input, 6 rows then "Show all"), a "Tables: … ↓
-Expected output" jump row under the tags, and scrolling the diff to the differing cell.
+`docs/brainstorming/gemini-sandbox-critique.md` (Fable, 2026-12-13): **declined** by Yaksh the
+same day ("all look okay with our site"). Don't raise its ideas again.
 
 **Scratch copies for probing a problem**: a repo-root folder at the same depth as `problems/`
 (`_wNN-x/` with `problems/_domains` and `_taxonomy.yaml` copied in; generated tests import
@@ -102,7 +101,7 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
   - Plan blurbs now say twenty-three (dates) and twenty-six (interview-warm-up).
   - Checks: build:problems 109/0/0, check clean, unit 625, site build, e2e 464 passed (5.1 min).
 - **Gemini sandbox design critique** (Fable): `docs/brainstorming/gemini-sandbox-critique.md`.
-  Waits for Yaksh's pick.
+  Yaksh declined all of it: the workspace stays as is.
 
 ## Done on 2026-12-12
 
