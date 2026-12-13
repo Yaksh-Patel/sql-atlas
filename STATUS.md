@@ -87,6 +87,10 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
 
 ## Done on 2026-12-13
 
+- **Atlas series footer** (Yaksh asked): `AtlasSeries.svelte` in the footer links ML Atlas and Case
+  Atlas, marks SQL Atlas as "You are here" and links the personal site's /resources/. The same block
+  is in Case Atlas's footer and ML Atlas's home page: change all three together. e2e: pages.spec
+  "the footer links the other two Atlases" (durations.json updated).
 - **0108 and 0109 added** (Yaksh asked, after comparing problems he had generated on Gemini:
   original takes on two of them, house style; the third duplicated 0018). Two Opus writers in
   `_w108/` and `_w109/`, each with its own `hunt:traps` run.

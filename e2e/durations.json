@@ -446,5 +446,6 @@
 	"workspace.spec.ts › renders working-days-per-absence": 0.8,
 	"workspace.spec.ts › tabs work from the keyboard": 0.5,
 	"workspace.spec.ts › the pane splitter drags with the pointer": 0.7,
-	"workspace.spec.ts › the pane splitter works from the keyboard and is remembered": 1
+	"workspace.spec.ts › the pane splitter works from the keyboard and is remembered": 1,
+	"pages.spec.ts › the footer links the other two Atlases and marks this one": 1.0
 }

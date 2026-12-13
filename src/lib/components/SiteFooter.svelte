@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AtlasSeries from './AtlasSeries.svelte';
 
 	const repo = 'https://github.com/Yaksh-Patel/sql-atlas';
 </script>
 
 <footer class="site-footer">
+	<AtlasSeries />
 	<div class="inner">
 		<span>SQL Atlas · code MIT · problems CC BY 4.0</span>
 		<span>

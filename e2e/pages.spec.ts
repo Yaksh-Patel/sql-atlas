@@ -252,3 +252,14 @@ test('progress page: rings, topics, recent submissions, and a typed reset', asyn
 	await page.goto('problems/');
 	await expect(page.locator('.summary .big')).toHaveText('0');
 });
+
+test('the footer links the other two Atlases and marks this one', async ({ page }) => {
+	await page.goto('');
+	const series = page.getByRole('navigation', { name: 'The Atlas series' });
+	await expect(series.getByRole('listitem')).toHaveCount(3);
+	await expect(series.getByRole('link', { name: /ML Atlas/ })).toHaveAttribute('href', 'https://yaksh-patel.github.io/ml-guide/');
+	await expect(series.getByRole('link', { name: /Case Atlas/ })).toHaveAttribute('href', 'https://yaksh-patel.github.io/case-atlas/');
+	await expect(series.getByRole('link', { name: /SQL Atlas/ })).toHaveCount(0);
+	await expect(series.locator('[aria-current="page"]')).toContainText('SQL Atlas');
+	await expect(series.getByRole('link', { name: 'All free resources' })).toHaveAttribute('href', 'https://yaksh-patel.github.io/resources/');
+});
