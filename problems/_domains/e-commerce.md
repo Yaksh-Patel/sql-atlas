@@ -57,3 +57,18 @@ volume discount per order line.
 
 A problem that prices orders from `price_history` declares `order_items` without `unit_price`
 (the price comes from the history at `orders.ordered_at`).
+
+## Product page events (added 2026-12-13)
+
+| Table / column | Meaning |
+|---|---|
+| `product_events` | one row per thing a shopper did on a product page: `event_id int PK` (from 1), `product_id int`, `customer_id int` (NULL for a visitor who wasn't signed in), `event_type text`, `occurred_at timestamp`. |
+
+- `event_type` is one of `view` (the page was opened), `basket_add`, `wishlist_add` or
+  `purchase` (the product was paid for), lower case.
+- A product can have any number of events, or none; the same shopper can view a product many
+  times and buy it more than once. Event ids don't follow time, and two events can share a moment.
+- The basket empties at midnight, so every `basket_add` and `purchase` comes after a `view` of
+  the same product earlier the same day (or at the same moment).
+- In problems that use `product_events`, `products.category` may be NULL: a new product not yet
+  filed under a category.

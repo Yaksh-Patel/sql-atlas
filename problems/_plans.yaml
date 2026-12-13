@@ -71,6 +71,7 @@ plans:
           - parcels-that-fit-on-the-first-van
           - monthly-revenue-year-to-date
           - seven-day-average-of-debits
+          - trailing-seven-day-spend-per-campaign
           - fifo-cost-of-each-dispatch
       - title: Window aggregates
         problems:
@@ -91,7 +92,7 @@ plans:
   - slug: dates-and-time
     title: Dates and time
     blurb: >-
-      Twenty-two problems on the part of SQL that trips everyone up: day boundaries, half-open
+      Twenty-three problems on the part of SQL that trips everyone up: day boundaries, half-open
       ranges, calendar gaps, weekly cohorts, year-on-year comparisons, prices in force at a moment
       and month-by-month schedules, from Easy to Hard.
     sections:
@@ -105,6 +106,7 @@ plans:
           - monthly-revenue-year-to-date
           - card-spend-year-on-year
           - seven-day-average-of-debits
+          - trailing-seven-day-spend-per-campaign
           - drivers-with-a-perfect-month
           - dm-reply-rate-without-bans
           - order-totals-at-the-price-in-force
@@ -122,7 +124,7 @@ plans:
   - slug: interview-warm-up
     title: Interview warm-up
     blurb: >-
-      Twenty-five problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
+      Twenty-six problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
       value, top N per group, ties, deduplication, relational division, bucketing, unpivoting,
       overlapping bookings, growth every month, JSON, A/B tests, funnels, retention, streaks and
       recursion. Mostly Medium.
@@ -148,6 +150,7 @@ plans:
           - features-that-grew-every-month
           - survey-answer-rates
           - conversion-by-experiment-variant
+          - product-funnel-by-category
           - note-sharing-funnel
           - new-and-returning-buyers-each-month
           - weekly-cohort-retention

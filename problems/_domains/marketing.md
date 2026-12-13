@@ -125,3 +125,12 @@ the tables and columns it needs.
   start from 900001 and are not in time order, and two touches of one visitor can share a moment; `visitor_id` is never NULL and matches
   `orders.visitor_id`. A touch has no link to an order: which touches led to an order is for the
   problem to define (usually a lookback window before `ordered_at`).
+
+## Added 2026-12-13
+
+- `daily_spend` has at most one row per campaign per date (primary key `campaign_id,
+  spend_date`) and no row at all for a day the campaign spent nothing, so a campaign's dates can
+  have gaps of a day or of weeks. `amount` is positive and never NULL, typically 20.00 to 600.00;
+  a capped campaign often spends exactly its cap, so equal amounts are common. The table has no
+  id, and rows are stored in no particular order (late invoices are backfilled): order by
+  `spend_date`, never by how the rows were loaded.

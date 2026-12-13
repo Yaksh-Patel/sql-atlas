@@ -6,9 +6,9 @@
 
 ## Start here (handoff written 2026-12-11)
 
-**v1 is complete and live** at https://yaksh-patel.github.io/sql-atlas/: **107 problems** (36 Easy
-/ 40 Medium / 31 Hard). **Content is paused at 107** (Yaksh, 2026-12-10): don't propose new
-problems unless he asks.
+**v1 is complete and live** at https://yaksh-patel.github.io/sql-atlas/: **109 problems** (36 Easy
+/ 42 Medium / 31 Hard). **Content is paused** (Yaksh, 2026-12-10): don't propose new problems
+unless he asks. 0108 and 0109 were added at his request on 2026-12-13.
 
 **Next: the v1.1 quality pass** (PLAN → *v1.1*, chunks 16–21; planned with Yaksh 2026-12-11).
 The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot.
@@ -20,6 +20,9 @@ below). **Next:** nothing is queued. Open when Yaksh wants them: the rest of
 `docs/brainstorming/ui-critique.md` (#3 merge the site header into the workspace bar, a11y risk
 medium; #6/#7 wider Progress and plan pages; #9 plan step rail; #10 home tile weights; #12–14),
 17 statements still >35% over target, and a timeout for `hunt:traps`.
+Also open: `docs/brainstorming/gemini-sandbox-critique.md` (Fable, 2026-12-13). Its top 3 are
+one card per table (merge Tables + Example input, 6 rows then "Show all"), a "Tables: … ↓
+Expected output" jump row under the tags, and scrolling the diff to the differing cell.
 
 **Scratch copies for probing a problem**: a repo-root folder at the same depth as `problems/`
 (`_wNN-x/` with `problems/_domains` and `_taxonomy.yaml` copied in; generated tests import
@@ -82,6 +85,24 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
     editing only its own domain files, and never touch git.
   - Seven Opus writers at once hit the 5-hour spend limit (10h). If a limit hits mid-chunk,
     leave STATUS ready to continue and resume the same agents after the reset.
+
+## Done on 2026-12-13
+
+- **0108 and 0109 added** (Yaksh asked, after comparing problems he had generated on Gemini:
+  original takes on two of them, house style; the third duplicated 0018). Two Opus writers in
+  `_w108/` and `_w109/`, each with its own `hunt:traps` run.
+  - **0108 trailing-seven-day-spend-per-campaign** (Medium, marketing): a `RANGE … INTERVAL '6
+    days'` frame over sparse days; 9 tests, 10 traps, 2 alts (self-join, calendar + `ROWS`).
+    Hunt hole: missing final `ORDER BY` (uncatchable; the window sort already gives the order).
+    New `daily_spend` lines in `marketing.md`. Plans: window-functions (Running totals), dates.
+  - **0109 product-funnel-by-category** (Medium, e-commerce): conditional distinct counts per
+    category, empty category kept, NULL rate sorted last; 9 tests, 15 traps, 2 alts. Hunt hole:
+    no tie-break (uncatchable with ≤5 categories, as `COUNT(DISTINCT)` groups in category
+    order). New `product_events` section in `e-commerce.md`. Plan: interview-warm-up.
+  - Plan blurbs now say twenty-three (dates) and twenty-six (interview-warm-up).
+  - Checks: build:problems 109/0/0, check clean, unit 625, site build, e2e 464 passed (5.1 min).
+- **Gemini sandbox design critique** (Fable): `docs/brainstorming/gemini-sandbox-critique.md`.
+  Waits for Yaksh's pick.
 
 ## Done on 2026-12-12
 
