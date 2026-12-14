@@ -146,3 +146,83 @@ test('an accepted answer in a plan offers the next step', async ({ page }) => {
 		new RegExp(`/problems/${steps[1].slug}/\\?plan=${plan.slug}$`)
 	);
 });
+
+// Chunk 21d: the plan page sits in the wide column beside its summary card, and the steps hang on
+// a rail whose nodes repeat the status (decoratively; the status text stays).
+test.describe('a plan page at 1440 × 900', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	const sameDifficulty = (p: (typeof index.plans)[number]) =>
+		new Set(planSteps(p, index.problems).map((s) => s.difficulty)).size === 1;
+
+	test('summary beside the steps, a rail of nodes, section counts, muted solved titles', async ({ page }) => {
+		const mixedPlan = index.plans.find((p) => !sameDifficulty(p) && p.sections.filter((s) => s.title).length > 1);
+		const subject = mixedPlan ?? plan;
+		const st = planSteps(subject, index.problems);
+		await seed(page, { [st[0].slug]: 'solved', [st[1].slug]: 'solved', [st[3].slug]: 'attempted' });
+		await page.goto(`plans/${subject.slug}/`);
+		await expect(page.locator('article[data-ready]')).toBeVisible();
+
+		// The summary card is at the right of the steps, its top level with the title block's.
+		const summary = await page.locator('.summary').boundingBox();
+		const steps = await page.locator('.steps').first().boundingBox();
+		const intro = await page.locator('.intro').boundingBox();
+		expect(summary!.x).toBeGreaterThan(steps!.x + steps!.width);
+		expect(Math.abs(summary!.y - intro!.y)).toBeLessThan(40);
+		expect(steps!.width).toBeGreaterThan(700);
+
+		// One node per step, hidden from screen readers; its state follows the step's status.
+		const node = (slug: string) => page.locator(`[data-step="${slug}"] [data-node]`);
+		await expect(page.locator('[data-node]')).toHaveCount(st.length);
+		await expect(node(st[0].slug)).toHaveAttribute('aria-hidden', 'true');
+		await expect(node(st[0].slug)).toHaveClass(/node--solved/);
+		await expect(node(st[1].slug)).toHaveClass(/node--solved/);
+		await expect(node(st[2].slug)).toHaveClass(/node--next/);
+		await expect(node(st[3].slug)).toHaveClass(/node--attempted/);
+		await expect(node(st[4].slug)).toHaveClass(/node--todo/);
+		// The status is still text, right-aligned in its row.
+		await expect(page.locator(`[data-step="${st[0].slug}"] [data-status]`)).toHaveText(/Solved/);
+		const row = await page.locator(`[data-step="${st[0].slug}"]`).boundingBox();
+		const status = await page.locator(`[data-step="${st[0].slug}"] [data-status]`).boundingBox();
+		expect(row!.x + row!.width - (status!.x + status!.width)).toBeLessThan(24);
+
+		// Solved titles step back to the muted colour.
+		const colour = (slug: string) =>
+			page.locator(`[data-step="${slug}"] .ptitle`).evaluate((el) => getComputedStyle(el).color);
+		expect(await colour(st[0].slug)).not.toBe(await colour(st[4].slug));
+
+		// Each titled section shows "solved / steps" beside its heading.
+		const first = subject.sections[0];
+		const inFirst = first.problems.length;
+		const solvedInFirst = first.problems.filter((s) => s === st[0].slug || s === st[1].slug).length;
+		await expect(page.locator('[data-section-solved]').first()).toHaveAttribute(
+			'data-section-solved',
+			`${solvedInFirst}/${inFirst}`
+		);
+		await expect(page.locator('[data-section-solved]').first()).toContainText(`${solvedInFirst} / ${inFirst} solved`);
+		// A mixed plan keeps its difficulty pills.
+		if (mixedPlan) await expect(page.locator('.steps .pill')).toHaveCount(st.length);
+	});
+
+	test('a plan of one difficulty drops the per-step pill', async ({ page }) => {
+		const single = index.plans.find(sameDifficulty);
+		test.skip(!single, 'every plan mixes difficulties');
+		await page.goto(`plans/${single!.slug}/`);
+		await expect(page.locator('article[data-ready]')).toBeVisible();
+		await expect(page.locator('[data-step]')).toHaveCount(planSteps(single!, index.problems).length);
+		await expect(page.locator('.steps .pill')).toHaveCount(0);
+		// The summary still says which difficulty it is.
+		await expect(page.locator('[data-plan-mix]')).toContainText(planSteps(single!, index.problems)[0].difficulty);
+	});
+
+	test('Tab reaches Continue before the steps', async ({ page }) => {
+		test.skip(test.info().project.name === 'webkit', 'Tab skips buttons and links in WebKit on macOS');
+		await page.goto(`plans/${plan.slug}/`);
+		await expect(page.locator('article[data-ready]')).toBeVisible();
+		await page.getByRole('link', { name: 'All study plans' }).focus();
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('link', { name: 'Start the plan' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(page.locator(`[data-step="${steps[0].slug}"] a`)).toBeFocused();
+	});
+});

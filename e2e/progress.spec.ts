@@ -223,3 +223,82 @@ test('two open tabs agree', async ({ context }) => {
 	await expect(statusCell(list, first.title)).toHaveClass(/st--solved/);
 	await expect(list.locator('.summary .big')).toHaveText('1');
 });
+
+// Chunk 21d: /progress in the wide column. Row 1: rings (about 5/12) beside the activity card
+// (7/12); row 2: recent submissions beside "By topic" in two columns; then one "Your data" section.
+test.describe('the progress page at 1440 × 900', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	test('two rows of two cards, topics in two columns, Your data last, Tab in reading order', async ({ page }) => {
+		test.skip(test.info().project.name === 'webkit', 'Tab skips buttons and links in WebKit on macOS');
+		await page.goto('');
+		await page.evaluate(
+			({ a, b }) => {
+				const now = new Date().toISOString();
+				localStorage.setItem(
+					'sql-atlas:v1:progress',
+					JSON.stringify({
+						version: 1,
+						progress: {
+							[a]: { status: 'solved', firstSolvedAt: now, lastAttemptAt: now, runs: 1, submits: 1 },
+							[b]: { status: 'attempted', lastAttemptAt: now, runs: 1, submits: 1 }
+						}
+					})
+				);
+				localStorage.setItem(`sql-atlas:v1:subs:${a}`, JSON.stringify([{ at: now, verdict: 'accepted', code: 'x', passed: 6, total: 6 }]));
+				localStorage.setItem(`sql-atlas:v1:subs:${b}`, JSON.stringify([{ at: now, verdict: 'wrong', code: 'y', passed: 1, total: 6 }]));
+			},
+			{ a: first.slug, b: second.slug }
+		);
+		await page.goto('progress/');
+		await expect(page.locator('[data-calendar]')).toBeVisible();
+		await expect(page.locator('[data-activity] li')).toHaveCount(2);
+
+		const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+		const rings = await box('.overview');
+		const cal = await box('[data-calendar]');
+		const recent = await box('.recent');
+		const topics = await box('.topics');
+		// Row 1 and row 2 each hold two cards side by side, on the same column lines.
+		expect(Math.abs(rings.y - cal.y)).toBeLessThan(2);
+		expect(cal.x).toBeGreaterThan(rings.x + rings.width);
+		expect(rings.width / (rings.width + cal.width)).toBeGreaterThan(0.36);
+		expect(rings.width / (rings.width + cal.width)).toBeLessThan(0.46);
+		expect(Math.abs(recent.y - topics.y)).toBeLessThan(2);
+		expect(recent.y).toBeGreaterThan(rings.y + rings.height);
+		expect(Math.abs(recent.x - rings.x)).toBeLessThan(2);
+		expect(Math.abs(topics.x - cal.x)).toBeLessThan(2);
+		// The year fills the activity card: the last week's column ends near the card's right edge.
+		const lastCell = await page.locator('[data-calendar] .grid > *').last().boundingBox();
+		expect(cal.x + cal.width - (lastCell!.x + lastCell!.width)).toBeLessThan(32);
+
+		// "By topic": two columns, filled top to bottom.
+		const cats = page.locator('[data-cats] li');
+		const n = await cats.count();
+		const half = Math.ceil(n / 2);
+		const c0 = (await cats.nth(0).boundingBox())!;
+		const c1 = (await cats.nth(1).boundingBox())!;
+		const cHalf = (await cats.nth(half).boundingBox())!;
+		expect(Math.abs(c1.x - c0.x)).toBeLessThan(2);
+		expect(c1.y).toBeGreaterThan(c0.y);
+		expect(cHalf.x).toBeGreaterThan(c0.x + c0.width);
+		expect(Math.abs(cHalf.y - c0.y)).toBeLessThan(2);
+
+		// The back-up tools and Start over are one section at the bottom.
+		const data = page.getByRole('region', { name: 'Your data' });
+		for (const name of ['Export progress', 'Import a file', 'Copy transfer link', 'Reset all progress'])
+			await expect(data.getByRole('button', { name })).toBeVisible();
+		expect((await box('.data')).y).toBeGreaterThan(Math.max(recent.y + recent.height, topics.y + topics.height));
+
+		// Tab: the calendar grid, then the recent submissions, then the topics, then the tools.
+		await page.getByRole('application').focus();
+		await page.keyboard.press('Tab');
+		await expect(page.locator('[data-activity] a').first()).toBeFocused();
+		await page.locator('[data-activity] a').last().focus();
+		await page.keyboard.press('Tab');
+		await expect(page.locator('[data-cats] a').first()).toBeFocused();
+		await page.locator('[data-cats] a').last().focus();
+		await page.keyboard.press('Tab');
+		await expect(data.getByRole('button', { name: 'Export progress' })).toBeFocused();
+	});
+});

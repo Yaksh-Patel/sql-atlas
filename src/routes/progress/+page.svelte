@@ -190,8 +190,7 @@
 	noindex
 />
 
-<article class="wrap wrap--read prog" data-ready={mounted || undefined}>
-	<span class="kicker">Progress</span>
+<article class="wrap prog" data-ready={mounted || undefined}>
 	<h1>Your progress</h1>
 	<p class="lede">
 		Progress is saved in this browser only. Clearing site data, private windows, or (on Safari) not
@@ -218,170 +217,232 @@
 		</section>
 	{/if}
 
-	<section class="overview" aria-label="Solved by difficulty">
-		<div class="rings">
-			<Ring
-				value={mounted ? solved : 0}
-				total={total.total}
-				label="All problems"
-				size={116}
-			/>
-			{#each levels as d (d.slug)}
-				<Ring value={mounted ? d.solved : 0} total={d.total} label={d.label} color="var(--{d.slug})" />
-			{/each}
-		</div>
-		<p class="totals" data-totals>
-			{#if mounted}
-				<b>{solved}</b> solved · <b>{attempted}</b> attempted · {total.total} problems on the site
-				{#if bookmarked}
-					· <a class="bm" href={`${resolve('/problems')}/?status=bookmarked`} data-bookmarked-count
-						><MarkIcon kind="star" filled /><b>{bookmarked}</b> bookmarked</a
-					>
+	<!-- Two columns at every desktop width (chunk 21d): rings | activity, then recent | topics.
+	     DOM order is reading order (left to right, then down), so Tab follows what the eye does. -->
+	<div class="dash">
+		<section class="card overview" aria-label="Solved by difficulty">
+			<div class="rings">
+				<Ring
+					value={mounted ? solved : 0}
+					total={total.total}
+					label="All problems"
+					size="clamp(88px, 27cqi, 116px)"
+				/>
+				{#each levels as d (d.slug)}
+					<Ring
+						value={mounted ? d.solved : 0}
+						total={d.total}
+						label={d.label}
+						color="var(--{d.slug})"
+						size="clamp(66px, 20.5cqi, 92px)"
+					/>
+				{/each}
+			</div>
+			<p class="totals" data-totals>
+				{#if mounted}
+					<b>{solved}</b> solved · <b>{attempted}</b> attempted · {total.total} problems on the site
+					{#if bookmarked}
+						· <a class="bm" href={`${resolve('/problems')}/?status=bookmarked`} data-bookmarked-count
+							><MarkIcon kind="star" filled /><b>{bookmarked}</b> bookmarked</a
+						>
+					{/if}
+					{#if solved + attempted === 0}
+						· <a href={`${resolve('/problems')}/`}>pick a first problem</a>
+					{/if}
+				{:else}
+					&nbsp;
 				{/if}
-				{#if solved + attempted === 0}
-					· <a href={`${resolve('/problems')}/`}>pick a first problem</a>
-				{/if}
+			</p>
+		</section>
+
+		{#if mounted && today}
+			<ActivityCalendar {log} {today} />
+		{:else}
+			<div class="card cal-slot" aria-hidden="true"></div>
+		{/if}
+
+		<section class="card recent" aria-labelledby="recent-h">
+			<h2 id="recent-h">Recent submissions</h2>
+			{#if activity.length}
+				<ol class="activity" data-activity>
+					{#each activity as a (a.problem.slug + a.at)}
+						{@const v = VERDICT[a.verdict]}
+						<li>
+							<a href={problemHref(a.problem.slug)}
+								><span class="anum">{num(a.problem.id)}</span> {a.problem.title}</a
+							>
+							<span class="meta"
+								><span class="pill pill--{v.cls}">{v.text}</span>
+								<span class="at">{a.verdict === 'slow' ? 'right, too slow' : `${a.passed}/${a.total} tests`}</span></span
+							>
+							<time datetime={a.at}>{timeAgo(a.at)}</time>
+						</li>
+					{/each}
+				</ol>
 			{:else}
-				&nbsp;
+				<p class="quiet">{mounted ? 'No submissions yet. They show up here as you solve problems.' : '\u00a0'}</p>
 			{/if}
-		</p>
-	</section>
+		</section>
 
-	{#if mounted && today}
-		<ActivityCalendar {log} {today} />
-	{:else}
-		<div class="cal-slot" aria-hidden="true"></div>
-	{/if}
-
-	<div class="topic-head">
-		<h2>By topic</h2>
-		<span class="legend" aria-hidden="true"
-			><span class="key key--s"></span>solved <span class="key key--a"></span>attempted</span
-		>
-	</div>
-	<ul class="cats" data-cats>
-		{#each cats as c (c.slug)}
-			<li>
-				<a href={`${resolve('/problems')}/?cat=${c.slug}`}>{c.label}</a>
-				<span class="bar" aria-hidden="true"
-					><span class="bar-s" style:width="{mounted ? pct(c.solved, c.total) : 0}%"></span><span
-						class="bar-a"
-						style:width="{mounted ? pct(c.attempted, c.total) : 0}%"
-					></span></span
+		<section class="card topics" aria-labelledby="topics-h">
+			<div class="topic-head">
+				<h2 id="topics-h">By topic</h2>
+				<span class="legend" aria-hidden="true"
+					><span class="key key--s"></span>solved <span class="key key--a"></span>attempted</span
 				>
-				<span class="cn">{mounted ? c.solved : 0}/{c.total}</span>
-			</li>
-		{/each}
-	</ul>
-
-	<h2>Recent submissions</h2>
-	{#if activity.length}
-		<ol class="activity" data-activity>
-			{#each activity as a (a.problem.slug + a.at)}
-				{@const v = VERDICT[a.verdict]}
-				<li>
-					<span class="pill pill--{v.cls}">{v.text}</span>
-					<a href={problemHref(a.problem.slug)}
-						><span class="anum">{num(a.problem.id)}</span> {a.problem.title}</a
-					>
-					<span class="at">{a.verdict === 'slow' ? 'right, too slow' : `${a.passed}/${a.total} tests`}</span>
-					<time datetime={a.at}>{timeAgo(a.at)}</time>
-				</li>
-			{/each}
-		</ol>
-	{:else}
-		<p class="quiet">{mounted ? 'No submissions yet. They show up here as you solve problems.' : '\u00a0'}</p>
-	{/if}
-
-	<h2>Back up or move your progress</h2>
-	<div class="tools">
-		<div class="tool">
-			<button type="button" class="btn" onclick={exportFile}>Export progress</button>
-			<p>
-				Downloads a file with your solved problems, drafts, recent submissions, custom tests, bookmarks, notes and
-				activity.
-			</p>
-		</div>
-		<div class="tool">
-			<button type="button" class="btn" onclick={() => fileInput?.click()}>Import a file</button>
-			<input
-				bind:this={fileInput}
-				class="visually-hidden"
-				type="file"
-				accept=".json,application/json"
-				aria-label="Progress file to import"
-				tabindex="-1"
-				onchange={onFile}
-			/>
-			<p>Merges an exported file into this browser. Solved problems always stay solved.</p>
-		</div>
-		<div class="tool">
-			<button type="button" class="btn" onclick={copyLink}>Copy transfer link</button>
-			<p>
-				A link holding your progress, drafts, bookmarks and activity (not notes). Open it in another browser to import
-				them there.
-			</p>
-		</div>
+			</div>
+			<!-- Two columns, filled top to bottom (the taxonomy's order reads down). -->
+			<ul class="cats" data-cats style:--rows={Math.ceil(cats.length / 2)}>
+				{#each cats as c (c.slug)}
+					<li>
+						<a href={`${resolve('/problems')}/?cat=${c.slug}`}>{c.label}</a>
+						<span class="cn">{mounted ? c.solved : 0}/{c.total}</span>
+						<span class="bar" aria-hidden="true"
+							><span class="bar-s" style:width="{mounted ? pct(c.solved, c.total) : 0}%"></span><span
+								class="bar-a"
+								style:width="{mounted ? pct(c.attempted, c.total) : 0}%"
+							></span></span
+						>
+					</li>
+				{/each}
+			</ul>
+		</section>
 	</div>
 
-	{#if note}
-		<p
-			class="note note--{note.kind}"
-			role={note.kind === 'error' ? 'alert' : 'status'}
-			data-note={note.kind}
-		>
-			{note.text}
-		</p>
-	{/if}
-	{#if link}
-		<label class="link">
-			<span>Transfer link ({Math.ceil(link.length / 1024)} KB)</span>
-			<input type="text" readonly value={link} onfocus={(e) => e.currentTarget.select()} />
-		</label>
-	{/if}
+	<section class="data" aria-labelledby="data-h">
+		<h2 id="data-h">Your data</h2>
+		<div class="tools">
+			<div class="tool">
+				<button type="button" class="btn" onclick={exportFile}>Export progress</button>
+				<p>
+					Downloads a file with your solved problems, drafts, recent submissions, custom tests, bookmarks, notes
+					and activity.
+				</p>
+			</div>
+			<div class="tool">
+				<button type="button" class="btn" onclick={() => fileInput?.click()}>Import a file</button>
+				<input
+					bind:this={fileInput}
+					class="visually-hidden"
+					type="file"
+					accept=".json,application/json"
+					aria-label="Progress file to import"
+					tabindex="-1"
+					onchange={onFile}
+				/>
+				<p>Merges an exported file into this browser. Solved problems always stay solved.</p>
+			</div>
+			<div class="tool">
+				<button type="button" class="btn" onclick={copyLink}>Copy transfer link</button>
+				<p>
+					A link holding your progress, drafts, bookmarks and activity (not notes). Open it in another browser to
+					import them there.
+				</p>
+			</div>
+		</div>
 
-	<h2>Start over</h2>
-	<form class="danger" onsubmit={resetAll}>
-		<p>
-			Erases every solved problem, draft, submission, custom test, bookmark, note and day of activity in this browser. It can't be undone from
-			here, so <button type="button" class="linkish" onclick={exportFile}>export a copy</button> first
-			if you might want it back.
-		</p>
-		<label>
-			<span>Type <b>{RESET_WORD}</b> to confirm</span>
-			<input type="text" bind:value={resetText} autocomplete="off" spellcheck="false" data-reset-input />
-		</label>
-		<button type="submit" class="btn btn--danger" disabled={!resetReady}>Reset all progress</button>
-	</form>
+		{#if note}
+			<p
+				class="note note--{note.kind}"
+				role={note.kind === 'error' ? 'alert' : 'status'}
+				data-note={note.kind}
+			>
+				{note.text}
+			</p>
+		{/if}
+		{#if link}
+			<label class="link">
+				<span>Transfer link ({Math.ceil(link.length / 1024)} KB)</span>
+				<input type="text" readonly value={link} onfocus={(e) => e.currentTarget.select()} />
+			</label>
+		{/if}
+
+		<form class="danger" onsubmit={resetAll}>
+			<div class="danger-text">
+				<h3 id="reset-h">Start over</h3>
+				<p>
+					Erases every solved problem, draft, submission, custom test, bookmark, note and day of activity in this
+					browser. It can't be undone from here, so <button type="button" class="linkish" onclick={exportFile}
+						>export a copy</button
+					> first if you might want it back.
+				</p>
+			</div>
+			<div class="danger-go">
+				<label>
+					<span>Type <b>{RESET_WORD}</b> to confirm</span>
+					<input type="text" bind:value={resetText} autocomplete="off" spellcheck="false" data-reset-input />
+				</label>
+				<button type="submit" class="btn btn--danger" disabled={!resetReady}>Reset all progress</button>
+			</div>
+		</form>
+	</section>
 </article>
 
 <style>
 	.prog {
-		padding-top: 72px;
+		padding-top: 44px;
 		padding-bottom: 88px;
 	}
 	h1 {
-		margin: 12px 0 16px;
+		margin: 0 0 10px;
 		font-size: 2.5rem;
 	}
 	.lede {
-		font-size: 1.05rem;
-		color: var(--text-muted);
+		margin: 0;
 		max-width: var(--measure);
+		font-size: 1rem;
+		color: var(--text-muted);
 	}
 	h2 {
-		margin: 40px 0 14px;
-		font-size: 1.35rem;
+		margin: 0;
+		font-size: 1.15rem;
+	}
+
+	/* ---- The dashboard: 5 / 12 and 7 / 12 at every desktop width, 20 px gutters ---- */
+	.dash {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: 20px;
+		margin-top: 28px;
+	}
+	.card {
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		box-shadow: var(--card-depth);
+	}
+	/* Holds the calendar's place until mount (the prerendered page has no progress). */
+	.cal-slot {
+		min-height: 236px;
+	}
+
+	.overview {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding: 22px 22px 16px;
+	}
+	/* The rings size themselves to this box (cqi), so four fit in a row at 1024 px too. */
+	.rings {
+		container-type: inline-size;
+		display: flex;
+		align-items: end;
+		justify-content: space-around;
+		gap: 8px;
 	}
 	.totals {
-		margin-top: 28px;
-		font-size: 1.05rem;
+		margin: 18px 0 0;
+		padding-top: 14px;
+		border-top: 1px solid var(--border-soft);
+		text-align: center;
+		font-size: 0.92rem;
+		line-height: 1.7;
 		color: var(--text-muted);
 	}
 	.totals b {
 		color: var(--text);
 		font-family: var(--font-display);
-		font-size: 1.3rem;
+		font-size: 1.25rem;
 	}
 	.bm {
 		display: inline-flex;
@@ -395,16 +456,183 @@
 	.bm b {
 		color: inherit;
 	}
+
+	/* ---- Recent submissions: two lines a row (title, then verdict · tests · when) ---- */
+	.recent {
+		padding: 18px 0 6px;
+	}
+	.recent h2 {
+		padding: 0 20px 10px;
+	}
+	.recent .quiet {
+		margin: 4px 20px 14px;
+	}
+	.activity {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.activity li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: 'title title' 'meta when';
+		align-items: center;
+		gap: 3px 12px;
+		padding: 7px 20px 8px;
+		border-top: 1px solid var(--border-soft);
+		font-size: 0.9rem;
+	}
+	.activity a {
+		grid-area: title;
+		line-height: 1.4;
+		color: var(--text);
+		font-weight: 500;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.activity a:hover {
+		color: var(--accent);
+	}
+	.meta {
+		grid-area: meta;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+	}
+	.activity .pill {
+		height: 19px;
+		padding: 0 8px;
+		font-size: 0.68rem;
+	}
+	.anum {
+		font-family: var(--font-mono);
+		font-size: 0.76rem;
+		font-weight: 400;
+		color: var(--text-muted);
+	}
+	.at,
+	.activity time {
+		font-size: 0.8rem;
+		color: var(--text-faint);
+		white-space: nowrap;
+	}
+	.activity time {
+		grid-area: when;
+		text-align: right;
+	}
+	.quiet {
+		color: var(--text-faint);
+	}
+
+	/* ---- By topic: two columns of label · count over a bar, filled top to bottom ---- */
+	/* The topic rows share out any height the row has beyond their own (the recent list beside
+	   them is usually a little taller), so neither card ends in a gap. */
+	.topics {
+		display: flex;
+		flex-direction: column;
+		padding: 18px 22px 20px;
+	}
+	.topic-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		margin-bottom: 14px;
+	}
+	.legend {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 0.8rem;
+		color: var(--text-muted);
+	}
+	.key {
+		width: 10px;
+		height: 10px;
+		border-radius: 3px;
+	}
+	.key--s {
+		background: var(--pass);
+	}
+	.key--a {
+		margin-left: 8px;
+		background: var(--warn);
+		opacity: 0.55;
+	}
+	.cats {
+		display: grid;
+		grid-auto-flow: column;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: repeat(var(--rows), auto);
+		align-content: space-between;
+		flex: 1;
+		gap: 14px 28px;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.cats li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-content: end;
+		gap: 5px 10px;
+		font-size: 0.88rem;
+	}
+	/* Long names wrap to a second line rather than being cut. */
+	.cats a {
+		color: var(--text);
+		line-height: 1.3;
+	}
+	.cats a:hover {
+		color: var(--accent);
+	}
+	.bar {
+		grid-column: 1 / -1;
+		display: flex;
+		height: 6px;
+		border-radius: 999px;
+		background: var(--bg-alt);
+		overflow: hidden;
+	}
+	.bar span {
+		height: 100%;
+		transition: width 0.7s var(--ease);
+	}
+	.bar-s {
+		background: var(--pass);
+	}
+	.bar-a {
+		background: var(--warn);
+		opacity: 0.55;
+	}
+	.cn {
+		align-self: end;
+		font-family: var(--font-mono);
+		font-size: 0.76rem;
+		color: var(--text-muted);
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* ---- Your data: the three back-up tools, then Start over ---- */
+	.data {
+		margin-top: 44px;
+	}
+	.data > h2 {
+		margin-bottom: 14px;
+		font-size: 1.35rem;
+	}
 	.tools {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 16px;
+		gap: 20px;
 	}
 	.tool {
 		display: grid;
 		align-content: start;
 		gap: 10px;
-		padding: 16px;
+		padding: 16px 18px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
@@ -419,7 +647,7 @@
 		color: var(--text-muted);
 	}
 	.note {
-		margin-top: 18px;
+		margin: 18px 0 0;
 		padding: 10px 14px;
 		border-radius: var(--radius-sm);
 		border-left: 3px solid;
@@ -450,7 +678,7 @@
 		color: var(--text);
 	}
 	.incoming {
-		margin-top: 28px;
+		margin-top: 24px;
 		padding: 18px 20px;
 		border: 1px solid var(--accent-line);
 		border-radius: var(--radius);
@@ -458,7 +686,6 @@
 	}
 	.incoming h2 {
 		margin: 0 0 8px;
-		font-size: 1.15rem;
 	}
 	.incoming p {
 		margin: 0 0 14px;
@@ -468,157 +695,13 @@
 		gap: 10px;
 	}
 
-	.overview {
-		margin-top: 32px;
-		padding: 24px 24px 18px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--surface);
-		box-shadow: var(--card-depth);
-	}
-	.rings {
-		display: flex;
-		align-items: end;
-		justify-content: space-around;
-		gap: 18px;
-	}
-	.overview .totals {
-		margin: 18px 0 0;
-		padding-top: 14px;
-		border-top: 1px solid var(--border-soft);
-		text-align: center;
-		font-size: 0.95rem;
-	}
-	/* Holds the calendar's place until mount (the prerendered page has no progress). */
-	.cal-slot {
-		margin-top: 20px;
-		height: 228px;
-	}
-	.topic-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-	}
-	.legend {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		font-size: 0.8rem;
-		color: var(--text-muted);
-	}
-	.key {
-		width: 10px;
-		height: 10px;
-		border-radius: 3px;
-	}
-	.key--s {
-		background: var(--pass);
-	}
-	.key--a {
-		margin-left: 8px;
-		background: var(--warn);
-		opacity: 0.55;
-	}
-	.cats,
-	.activity {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-	}
-	.cats {
-		display: grid;
-		gap: 9px;
-	}
-	.cats li {
-		display: grid;
-		grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 3rem;
-		align-items: center;
-		gap: 14px;
-		font-size: 0.92rem;
-	}
-	.cats a {
-		color: var(--text);
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-	.cats a:hover {
-		color: var(--accent);
-	}
-	.bar {
-		display: flex;
-		height: 8px;
-		border-radius: 999px;
-		background: var(--bg-alt);
-		overflow: hidden;
-	}
-	.bar span {
-		height: 100%;
-		transition: width 0.7s var(--ease);
-	}
-	.bar-s {
-		background: var(--pass);
-	}
-	.bar-a {
-		background: var(--warn);
-		opacity: 0.55;
-	}
-	.cn {
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		color: var(--text-muted);
-		text-align: right;
-	}
-	.activity {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--surface);
-		box-shadow: var(--card-depth);
-	}
-	.activity li {
-		display: grid;
-		grid-template-columns: 7.5rem minmax(0, 1fr) auto 6.5rem;
-		align-items: center;
-		gap: 14px;
-		padding: 10px 16px;
-		font-size: 0.9rem;
-	}
-	.activity li + li {
-		border-top: 1px solid var(--border-soft);
-	}
-	.activity .pill {
-		justify-self: start;
-	}
-	.activity a {
-		color: var(--text);
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-	.activity a:hover {
-		color: var(--accent);
-	}
-	.anum {
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		color: var(--text-muted);
-	}
-	.at,
-	.activity time {
-		font-size: 0.8rem;
-		color: var(--text-faint);
-		white-space: nowrap;
-	}
-	.activity time {
-		text-align: right;
-	}
-	.quiet {
-		color: var(--text-faint);
-	}
+	/* Start over: the explanation at the left, the typed confirm and the button at the right. */
 	.danger {
 		display: grid;
-		justify-items: start;
-		gap: 12px;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: end;
+		gap: 16px 40px;
+		margin-top: 20px;
 		padding: 18px 20px;
 		border: 1px solid var(--fail-soft);
 		border-left: 3px solid var(--fail);
@@ -626,10 +709,20 @@
 		background: var(--surface);
 		box-shadow: var(--card-depth);
 	}
+	.danger h3 {
+		margin: 0 0 6px;
+		font-size: 1.05rem;
+	}
 	.danger p {
 		margin: 0;
+		max-width: var(--measure);
 		font-size: 0.92rem;
 		color: var(--text-muted);
+	}
+	.danger-go {
+		display: flex;
+		align-items: end;
+		gap: 12px;
 	}
 	.danger label {
 		display: grid;
@@ -642,7 +735,7 @@
 		color: var(--text);
 	}
 	.danger input {
-		width: 16rem;
+		width: 14rem;
 		font: inherit;
 		font-family: var(--font-mono);
 		padding: 8px 10px;
@@ -680,5 +773,10 @@
 		text-decoration: underline;
 		text-underline-offset: 2px;
 		cursor: pointer;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar span {
+			transition: none;
+		}
 	}
 </style>

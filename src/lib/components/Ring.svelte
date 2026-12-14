@@ -4,7 +4,8 @@
 	// A progress ring: `value` of `total`, drawn in `color` (a CSS colour, e.g. var(--easy)).
 	// `children` replaces the centre's "value/total" (the home page puts a percentage there);
 	// `caption: false` keeps the label for screen readers only. `dashed` draws the empty track as
-	// dashes (home's first visit, chunk 21b): a ring waiting to be started.
+	// dashes (home's first visit, chunk 21b): a ring waiting to be started. `size` is pixels or any
+	// CSS length (the progress page sizes its rings to their card with container units, chunk 21d).
 	let {
 		value,
 		total,
@@ -18,7 +19,7 @@
 		value: number;
 		total: number;
 		color?: string;
-		size?: number;
+		size?: number | string;
 		label: string;
 		caption?: boolean;
 		dashed?: boolean;
@@ -30,7 +31,7 @@
 	const frac = $derived(total ? Math.min(1, value / total) : 0);
 </script>
 
-<figure class="ring" class:dashed style:--size="{size}px" style:--c={color}>
+<figure class="ring" class:dashed style:--size={typeof size === 'number' ? `${size}px` : size} style:--c={color}>
 	<div class="dial">
 		<svg viewBox="0 0 100 100" role="img" aria-label="{label}: {value} of {total} solved">
 			<circle class="track" cx="50" cy="50" r={R} />

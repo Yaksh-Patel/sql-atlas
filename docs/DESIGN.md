@@ -81,6 +81,29 @@ inner-join Venn mark in the personal site's dark tile. Final mark in chunk 11.
 
 - Theme is resolved by an inline script in `<head>` before first paint (no flash), defaulting to
   the OS setting, toggle in the header, stored in `sql-atlas:v1:prefs`.
+- **Two widths, one rule** (chunk 21d): every app page (home, problems, plans, a plan, progress)
+  uses `.wrap`: `--wide` (1180 px) with 28 px side padding, so content is 1124 px wide and starts
+  at the same x on all of them (moving between pages never moves the left edge). `.wrap--read`
+  (`--read`, 720 px) is only for prose: About and the 404. The workspace is full width. Two-column
+  app pages use 20–28 px gutters; inside a card, sizes follow the card (container units, `1fr`
+  calendar weeks) rather than the viewport.
+- Progress (chunk 21d): a 5 / 12 + 7 / 12 grid (`minmax(0, 5fr) minmax(0, 7fr)`, 20 px gap).
+  Row 1: the rings card (four rings sized by `cqi`, so they fit at 1024) beside the Activity
+  card, whose 53 week columns fill its width (2 px gaps below a 760 px card, 3 px above).
+  Row 2: Recent submissions (two lines a row: title, then verdict pill · tests · when) beside
+  By topic (two columns filled top to bottom; label and count over a 6 px bar; long labels wrap,
+  never cut). The topic rows share out any spare height so neither card ends in a gap. Then
+  **Your data**: the three back-up tools in a row and the Start over strip (text left, typed
+  confirm and button right).
+- Plan page (chunk 21d): the intro and steps at the left, the summary card (ring, difficulty
+  mix, next step, Continue) at the right (`clamp(280px, 31%, 360px)`), sticky under the header;
+  it comes first in the DOM after the intro, so Tab reaches Continue before the steps. Steps hang
+  on a **rail**: a 2 px line through a 20 px node per step (solved: filled `--pass` with a ✓ in
+  `--on-pass`; attempted: `--warn` ring, left half filled; untouched: hollow faint ring; the next
+  step: an `--accent` ring with a dot and one soft pulse). The line below a solved step is
+  `--pass`. Nodes are `aria-hidden`; the status text stays and is right-aligned. Solved titles
+  are `--text-muted`; the difficulty pill is hidden when the whole plan is one difficulty;
+  section headings carry `solved / steps` at the right.
 - List page: content max width ~1180 px (the personal site's `--wide`). Since chunk 21c: h1
   (32 px) and the solved strip on one line; one 36 px toolbar line (search · difficulty chips ·
   Category · Domain · Status · Sort · Random), the filter group wrapping below search at 1024; the
@@ -160,6 +183,11 @@ transitions through `ms()` in `src/lib/motion.ts`.
 **Rules in use:**
 - List rows stagger in on first load; filter changes animate rows out and in (Svelte `flip`).
 - Progress rings and counts count up; rings and bars always draw.
+- Plan steps (chunk 21d): rows rise 6 px and fade in, 280 ms, 22 ms apart (capped at the 11th
+  row, so the whole list is in by ~500 ms); a solved node's ✓ pops in with the spring; the next
+  step's node pulses once (900 ms, after the rows; decorative, blocks nothing). The component
+  sets `animation: none` for all three under reduced motion (base.css's block alone would keep
+  the stagger's delays).
 - Run/Submit: button turns into a progress state; test results tick in one by one. A fresh Run
   result's first 12 rows fade up 16 ms apart (`ResultTable`'s `enter`).
 - **Accepted** (chunk 21c), inside a `--pass-soft` card with a `--pass-glow` behind the ring:

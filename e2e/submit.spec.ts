@@ -249,13 +249,27 @@ test('a failure has a compact header: the diff starts right under it, the help i
 	await open(page, meta.slug);
 	const v = await submit(page, trap);
 	await expect(v).toHaveAttribute('data-verdict', 'wrong');
-	const tabsBottom = (await page.getByRole('tablist', { name: 'Results' }).boundingBox())!;
-	const diffTop = (await v.locator('[data-sides]').boundingBox())!;
-	expect(diffTop.y - (tabsBottom.y + tabsBottom.height)).toBeLessThanOrEqual(125);
+	// The verdict animates in: measure once the layout has settled, not mid-animation.
+	const tablist = page.getByRole('tablist', { name: 'Results' });
+	await expect
+		.poll(async () => {
+			const tabsBottom = (await tablist.boundingBox())!;
+			const diffTop = (await v.locator('[data-sides]').boundingBox())!;
+			return diffTop.y - (tabsBottom.y + tabsBottom.height);
+		})
+		.toBeLessThanOrEqual(125);
 	// The strip sits in the title's row, at its right.
-	const title = (await v.getByRole('heading', { name: /Wrong answer/ }).boundingBox())!;
-	const strip = (await v.getByRole('list', { name: /^Tests:/ }).boundingBox())!;
-	expect(Math.abs(strip.y + strip.height / 2 - (title.y + title.height / 2))).toBeLessThan(6);
+	const titleEl = v.getByRole('heading', { name: /Wrong answer/ });
+	const stripEl = v.getByRole('list', { name: /^Tests:/ });
+	await expect
+		.poll(async () => {
+			const title = (await titleEl.boundingBox())!;
+			const strip = (await stripEl.boundingBox())!;
+			return Math.abs(strip.y + strip.height / 2 - (title.y + title.height / 2));
+		})
+		.toBeLessThan(6);
+	const title = (await titleEl.boundingBox())!;
+	const strip = (await stripEl.boundingBox())!;
 	expect(strip.x).toBeGreaterThan(title.x + title.width);
 	// The help sentence: a tooltip on each button, and still text for screen readers.
 	const run = v.getByRole('button', { name: 'Run on this test' });

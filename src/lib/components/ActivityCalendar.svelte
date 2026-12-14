@@ -147,9 +147,14 @@
 </section>
 
 <style>
+	/* A card in the progress page's grid (chunk 21d): it fills its cell, the year sits in the middle
+	   of whatever height the row has, and the cells grow with the card's width (53 columns). */
 	.cal {
-		margin-top: 20px;
-		padding: 18px 22px 16px;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		container-type: inline-size;
+		padding: 18px 20px 16px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
@@ -193,13 +198,16 @@
 		font-size: 1.35rem;
 	}
 
+	/* Cells are what's left of the card's width over 53 weeks: 2 px gaps while the card is
+	   narrower than 760 px (the 7 / 12 column at 1024–1440), so the squares keep the room. */
 	.frame {
-		--gap: 3px;
+		--gap: 2px;
 		position: relative;
+		margin-block: auto;
 		display: grid;
-		grid-template-columns: 2rem minmax(0, 1fr);
+		grid-template-columns: 1.65rem minmax(0, 1fr);
 		grid-template-rows: auto auto;
-		column-gap: 6px;
+		column-gap: 5px;
 		row-gap: 7px;
 	}
 	.months,
@@ -297,6 +305,11 @@
 		margin-top: 12px;
 		font-size: 0.8rem;
 		color: var(--text-muted);
+	}
+	@container (min-width: 760px) {
+		.frame {
+			--gap: 3px;
+		}
 	}
 	.scale {
 		display: inline-flex;

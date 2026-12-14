@@ -264,6 +264,27 @@ plans. Plan progress is the problems' progress: no storage of its own.
   step is solved), then the steps numbered through the whole plan, under section headings, with
   difficulty and ✓ / ◐ status; the next step is highlighted. Continue goes to the **first
   unsolved step in plan order** (an attempted step later on doesn't jump the queue).
+  *Since chunk 21d* the page uses the wide column: intro and steps at the left, the summary card
+  at the right (sticky while the steps scroll). The steps hang on a rail of nodes (✓ solved,
+  ◐ attempted, hollow, and an accent ring on the next step); solved titles are muted; the
+  difficulty pill only shows when the plan mixes difficulties; each section heading shows how
+  many of its steps are solved.
+
+  ```
+  ‹ All study plans
+  STUDY PLAN                                          ┌─────────────────────────┐
+  Window functions, start to finish                   │ (10/27)  Easy     1 / 5 │
+  From your first RANK to gaps and islands…           │  Solved  Medium  7 / 17 │
+                                                      │          Hard     2 / 5 │
+  Ranking                                    3 / 5    │          ▬▬▬▬─────────  │
+  ┌─────────────────────────────────────────────┐     │ Next up: step 3, Top-…  │
+  │ ●  1  0054 Rank players…    Easy    ✓ Solved │     │ [Continue]              │
+  │ ●  2  0030 Season leader…   Medium  ✓ Solved │     └─────────────────────────┘
+  │ ◎  3  0002 Top-two revenue… Medium           │  ← next step: accent ring, tinted row
+  │ ◐  4  0024 Each employee's… Medium ◐ Attempted│
+  │ ○  5  0097 Where each…      Easy             │
+  └─────────────────────────────────────────────┘
+  ```
 - Steps link to `/problems/<slug>/?plan=<plan>`. A problem opened that way shows a chip in its
   bar, *Step 4 of 14 in SQL basics* (links to the plan), and Prev / Next move within the plan;
   on the last step Next reads **Plan** and goes back to it. After an accepted Submit the button
@@ -303,6 +324,31 @@ plans. Plan progress is the problems' progress: no storage of its own.
   page shows nothing new.
 - A note in plain words: "Progress is saved in this browser only. Clearing site data, private
   windows, or (on Safari) not visiting for 7 days can erase it. Export to keep a copy."
+- *As built (chunk 21d):* the page moved from the reading column to the wide one and into two
+  columns (about 1.9k px tall at 1440×900 with a year of activity and 10 submissions, was 3.2k).
+  No kicker. The h1 and the storage note, then a 5 / 12 + 7 / 12 grid: the rings card beside
+  the Activity card (the year fills the card's width), then Recent submissions (title on one
+  line, verdict · tests · when under it) beside **By topic** in two columns (filled top to
+  bottom). The back-up tools and Start over are one **Your data** section at the bottom. Tab
+  goes rings' links → calendar grid → recent → topics → Your data.
+
+  ```
+  Your progress
+  Progress is saved in this browser only. …
+
+  ┌ rings (5/12) ─────────────────┐ ┌ Activity (7/12) ──────── streaks ┐
+  │ (29/109) (5/36) (15/42) (9/31)│ │ Dec Jan … ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪ │
+  │ 29 solved · 4 attempted · …   │ │ Active on 127 days   Less ▪▪▪ More│
+  └───────────────────────────────┘ └───────────────────────────────────┘
+  ┌ Recent submissions ───────────┐ ┌ By topic ────── ■ solved ■ attempted ┐
+  │ 0003 Longest daily activity…  │ │ Filtering & sorting 3/6 │ Conditional… 1/8 │
+  │ [Accepted] 7/7 tests   2 min  │ │ ▬▬▬▬▬▬─────            │ ▬────────     │
+  │ …ten rows                     │ │ …13 rows a column                       │
+  └───────────────────────────────┘ └───────────────────────────────────────┘
+  Your data
+  [Export progress] …   [Import a file] …   [Copy transfer link] …
+  ┃ Start over  Erases every…            Type reset to confirm [____] [Reset all progress]
+  ```
 
 ## Phase 2 (planned, not built in v1)
 

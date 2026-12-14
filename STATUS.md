@@ -6,9 +6,9 @@
 
 ## Start here (handoff written 2026-12-11)
 
-**v1 is complete and live** at https://yaksh-patel.github.io/sql-atlas/: **109 problems** (36 Easy
-/ 42 Medium / 31 Hard). **Content is paused** (Yaksh, 2026-12-10): don't propose new problems
-unless he asks. 0108 and 0109 were added at his request on 2026-12-13.
+**v1 is complete and live** at https://yaksh-patel.github.io/sql-atlas/: **112 problems** (36 Easy
+/ 45 Medium / 31 Hard). **Content is paused** (Yaksh, 2026-12-10): don't propose new problems
+unless he asks. 0108–0109 (2026-12-13) and 0110–0112 (2026-12-14) were added at his request.
 
 **Next: the v1.1 quality pass** (PLAN → *v1.1*, chunks 16–21; planned with Yaksh 2026-12-11).
 The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot.
@@ -18,7 +18,7 @@ The order is 16 → 17 → 18 → 19; 20 (faster CI) and 21 (UI) fit in any slot
 **Chunks 19, 21b (quick wins) and 21c (five larger UI items) done 2026-12-12** (Done entries
 below). **Next:** nothing is queued. Open when Yaksh wants them: the rest of
 `docs/brainstorming/ui-critique.md` (#3 merge the site header into the workspace bar, a11y risk
-medium; #6/#7 wider Progress and plan pages; #9 plan step rail; #10 home tile weights; #12–14),
+medium; #10 home tile weights; #12–14; #6/#7/#9 done 2026-12-14),
 17 statements still >35% over target, and a timeout for `hunt:traps`.
 `docs/brainstorming/gemini-sandbox-critique.md` (Fable, 2026-12-13): **declined** by Yaksh the
 same day ("all look okay with our site"). Don't raise its ideas again.
@@ -84,6 +84,31 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
     editing only its own domain files, and never touch git.
   - Seven Opus writers at once hit the 5-hour spend limit (10h). If a limit hits mid-chunk,
     leave STATUS ready to continue and resume the same agents after the reset.
+
+## Done on 2026-12-14
+
+- **0110–0112 added** (Yaksh asked, after an overlap check of seven interview-style problems he
+  pasted: four repeated 0002, 0020/0084, 0108 and 0106 and were skipped). Three Opus writers in
+  parallel, each with its own `hunt:traps` run; all Medium.
+  - **0110 top-three-suppliers-per-category** (e-commerce): strict ROW_NUMBER top three, ties by
+    units then id; the ties-broken twin of 0002. 9 tests, 18 traps, 2 alts. New "Suppliers"
+    section in `e-commerce.md`. Trap `no-id-tie-break` is caught only by test 09, where the
+    planner hash-aggregates; a PGlite upgrade that changes the plan would fail the build loudly.
+  - **0111 highest-and-lowest-month-per-currency** (finance): two picks per group in one row,
+    earliest day on ties both ways, `Mon-YYYY` labels. 8 tests, 12 traps, 2 alts, hunt 19/19
+    caught. New "Exchange rates" section (`fx_rates`) in `finance.md`.
+  - **0112 patients-always-back-within-30-days** (healthcare): LAG + "every gap ≤ 30" in HAVING;
+    one-visit patients excluded. 10 tests, 12 traps, 2 alts; no domain change.
+  - Plans: 0110 and 0111 in window-functions › Ranking; 0112 in window-functions › Looking back
+    and dates-and-time (blurb now twenty-four).
+- **UI critique #6, #7, #9** (one Opus agent; log `docs/brainstorming/ui-21d-wide-pages.md`):
+  Progress and plan pages on `--wide` (shared left edge with Home/Problems; only About and 404
+  keep the reading column); Progress as a 5/12 + 7/12 grid with a "Your data" section (3,221 →
+  1,895 px at 1440); plan detail with a step rail, side summary card and "n / m" section counts.
+  Open nits in the log (small calendar at 1024, Progress h1 2.5 rem vs 2 rem).
+- `e2e/submit.spec.ts` compact-header test now waits for the verdict animation to settle (it
+  failed about 1 run in 3 locally).
+- Checks: build:problems 112/0/0, check clean, unit 625, site build, e2e 479 passed (5.0 min).
 
 ## Done on 2026-12-13
 

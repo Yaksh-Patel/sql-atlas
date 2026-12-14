@@ -263,3 +263,25 @@ test('the footer links the other two Atlases and marks this one', async ({ page 
 	await expect(series.locator('[aria-current="page"]')).toContainText('SQL Atlas');
 	await expect(series.getByRole('link', { name: 'All free resources' })).toHaveAttribute('href', 'https://yaksh-patel.github.io/resources/');
 });
+
+// Chunk 21d: every app page uses the wide column, so moving between them never moves the left
+// edge; only About and the 404 keep the 720 px reading column.
+test('app pages share one left edge; About and the 404 keep the reading column', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const edge = async (path: string) => {
+		await page.goto(path);
+		const box = await page.locator('main h1').first().boundingBox();
+		return Math.round(box!.x);
+	};
+	const home = await page.goto('').then(async () => Math.round((await page.locator('main .wrap').first().boundingBox())!.x));
+	const lefts = {
+		problems: await edge('problems/'),
+		plans: await edge('plans/'),
+		plan: await edge(`plans/${index.plans[0].slug}/`),
+		progress: await edge('progress/')
+	};
+	for (const [name, x] of Object.entries(lefts)) expect(x, name).toBe(lefts.problems);
+	expect(home + 28).toBe(lefts.problems); // .wrap's 28 px padding
+	expect(await edge('about/')).toBeGreaterThan(lefts.problems + 100);
+	expect(await edge('no-such-page/')).toBeGreaterThan(lefts.problems + 100);
+});
