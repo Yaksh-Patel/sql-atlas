@@ -72,3 +72,13 @@ A problem that prices orders from `price_history` declares `order_items` without
   the same product earlier the same day (or at the same moment).
 - In problems that use `product_events`, `products.category` may be NULL: a new product not yet
   filed under a category.
+
+## Suppliers (added 2026-12-14)
+
+| Table / column | Meaning |
+|---|---|
+| `suppliers` | one row per supplier the shop buys from: `supplier_id int PK` (from 1), `name text`. |
+| `products.supplier_id int` | the product's supplier. Every product has exactly one; a supplier can supply products in several categories. |
+
+- A problem that needs only the supplier's id declares `products.supplier_id` and leaves out the
+  `suppliers` table.

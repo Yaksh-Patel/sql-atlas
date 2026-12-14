@@ -93,3 +93,20 @@ needs.
   Payment *n* is due *n* calendar months after `issued_on` (Postgres `date + interval`: the same
   day number, or the month's last day when the month is shorter). The last payment is whatever
   clears the balance exactly, usually less than the instalment.
+
+## Exchange rates (added 2026-12-14)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `fx_rates` | one row per currency per business day | `currency text`, `rate_date date`, `open_rate numeric(12,4)`, `close_rate numeric(12,4)`; primary key `(currency, rate_date)` |
+
+- The treasury desk records the rate at which the bank exchanges its own currency for each
+  foreign currency it trades: how many units of the foreign currency one unit of the bank's
+  currency buys (about 1.16 euros, about 184 yen). Rates have 4 decimal places, always positive.
+- `currency` is an upper-case three-letter code (`EUR`, `USD`, `JPY`, `CHF`, `SEK`, …). The bank's
+  own currency has no row.
+- `open_rate` is the first rate of the business day and `close_rate` the last; both are always
+  set. The rates are invented, not real market data.
+- There are rows only for business days: weekends and bank holidays have none. A currency the
+  desk started trading recently has a short history, sometimes a single day.
+- Dates run from 2023 to 2025.
