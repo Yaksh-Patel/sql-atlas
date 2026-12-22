@@ -26,6 +26,8 @@ first.
 | Buckets with NTILE | covered | 0051 |
 | Status as of a date | covered | 0022 |
 | Relative standing within a group (PERCENT_RANK vs CUME_DIST, one-row groups) | covered (10h) | 0097 |
+| Each group's top row in two periods, then a from–to count (movers) | covered (v1.2) | 0113 |
+| Top N by growth, with a minimum base and tie rules | covered (v1.2) | 0119 |
 
 ## Row-to-row comparison
 
@@ -36,6 +38,8 @@ first.
 | Pair or swap adjacent rows (1 with 2, 3 with 4, odd one out) | covered | 0075 |
 | Strictly growing every period (no dips, missing periods count as 0) | covered | 0077 |
 | Period-over-period change | covered (month; year-over-year by month and on a partial year) | 0017, 0081, 0082 |
+| Two rolling periods set by the data's latest month, a fall past a threshold | covered (v1.2) | 0118 |
+| First, returning and regular by the gap since the previous row | covered (v1.2) | 0117 |
 
 ## Sequences, runs and intervals
 
@@ -48,6 +52,7 @@ first.
 | Sessions from an event stream | covered | 0036, 0092 |
 | Date spine with gaps filled | covered | 0017, 0021, 0026, 0065 |
 | Overlapping pairs by self-join (each pair once, back-to-back isn't an overlap) | covered (10h) | 0100 |
+| Rolling active base with joins and leaves per day (stays from gaps) | covered (v1.2) | 0114 |
 
 ## Running totals and shares
 
@@ -56,6 +61,8 @@ first.
 | Running total | covered | 0017, 0037 |
 | Running total that restarts | covered | 0017 (per year) |
 | Running total up to a cap (which rows fit) | covered | 0068 |
+| Fewest rows that reach a share of the total (largest first, the crossing row counts) | covered (v1.2) | 0116 |
+| Share of a trailing-window total on a full day × group grid | covered (v1.2) | 0115 |
 | Moving average | covered | 0021 |
 | Percent of total with SUM() OVER () | covered | 0067 |
 | FIFO matching (running totals turned into unit ranges, overlap with LEAST / GREATEST) | covered (10h) | 0104 |
@@ -75,6 +82,7 @@ first.
 | Same table joined twice in two roles, a filter on each | covered | 0074 |
 | Pairs that appear in both directions / unordered pairs | covered | 0031, 0035 |
 | No match (anti-join) | covered | 0006, 0033, 0050, 0096 (filter in ON, not WHERE) |
+| No match, or a match with blank details (NULL, empty, spaces), told apart | covered (v1.2) | 0120 |
 | No match on either side (FULL OUTER, EXCEPT ALL) | covered | 0045, 0063 |
 | Every combination, zeros included (CROSS JOIN, then LEFT JOIN) | covered | 0070 |
 | Did all of X (relational division) | covered | 0043 |
@@ -89,6 +97,7 @@ first.
 | Subtotals and a grand total (ROLLUP / GROUPING SETS, GROUPING()) | covered | 0072 |
 | Values gathered into one ordered string (STRING_AGG) | covered | 0066 |
 | Compare with the group average | covered | 0015, 0023 |
+| N or more different values in a group (HAVING COUNT(DISTINCT …)) | covered (v1.2) | 0121 |
 | Banded / tiered calculation (GREATEST / LEAST, CASE) | covered | 0080 |
 | Weighted ratio (SUM / SUM, not the average of rates; NULLIF) | covered (10h) | 0094 |
 | Fixed-width bands with empty bands shown (floor / width_bucket + generate_series) | covered (10h) | 0099 |

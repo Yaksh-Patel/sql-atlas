@@ -93,3 +93,18 @@ these tables and conventions; a problem declares only the tables and columns it 
   mid-year, was on long leave, or had left). A year can have every quarter NULL: the row is
   created for everyone in January and filled in as reviews happen.
 - `review_year` is 2023 to 2025.
+
+### Added for timesheets (2026-12-22)
+
+| Table / column | Grain | Key columns |
+|---|---|---|
+| `timesheets` | one row per timesheet handed in, usually one per person per week | `timesheet_id int PK`, `employee_id int`, `week_starting date`, `hours numeric(4,1)` |
+| `employees` (extra column) | | `cost_centre text` |
+
+- Timesheets come from a separate time-tracking tool where people type their own employee number,
+  so `timesheets.employee_id` has no foreign key: it can be NULL, or a number nobody in `employees`
+  has. Someone can hand in two timesheets for one week. Ids from 3001.
+- `week_starting` is a Monday. `hours` is in half hours and can be 0.
+- `employees.cost_centre` is where the person's time is charged: `CC-` and three digits (`CC-210`).
+- `job_title` and `cost_centre` are filled in by hand after someone joins, so in timesheet problems
+  either can be NULL, `''` or only spaces. A blank one means missing, the same as NULL.

@@ -93,3 +93,15 @@ tables and columns it needs.
   same moment (one lorry, two invoices), and two dispatches can leave at the same moment.
 - Stock never runs out: at every dispatch, the units of that item received so far cover all the
   units dispatched so far. Finance costs stock **first in, first out** (FIFO).
+
+## Added 2026-12-22 (daily depot volumes)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `depot_daily_volumes` | one row per depot per day it handled parcels | `depot_id int`, `volume_date date`, `parcels int` (PK `depot_id, volume_date`) |
+
+- `parcels` is the number of parcels the depot handled that calendar day: always more than 0, never
+  NULL, typically 50 to 3,000. A day the depot was closed has no row, so a depot can be missing for a
+  day or for whole weeks. Two depots often have the same volume. It is the already-counted view of a
+  depot's work: a problem uses it instead of counting `shipments` or `parcel_scans`, never both.
+- Tarnway's operations week runs Monday to Sunday. Rows are stored in no particular order.

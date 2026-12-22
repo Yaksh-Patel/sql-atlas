@@ -134,3 +134,9 @@ the tables and columns it needs.
   a capped campaign often spends exactly its cap, so equal amounts are common. The table has no
   id, and rows are stored in no particular order (late invoices are backfilled): order by
   `spend_date`, never by how the rows were loaded.
+
+## Added 2026-12-22
+
+- `campaigns.channel` is never NULL, and several campaigns can share a channel. A channel's spend is
+  the spend of all its campaigns. A campaign can have no `daily_spend` rows at all, so a channel can
+  exist in `campaigns` without ever having spent anything.

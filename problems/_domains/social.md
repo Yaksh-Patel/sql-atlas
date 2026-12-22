@@ -98,3 +98,14 @@ conventions; a problem declares only the tables and columns it needs.
   later, or the other way round.
 - Items taken off the checklist keep their old events, so `checklist_events.step_no` can be a
   number that is no longer in `onboarding_steps` (there is no foreign key).
+
+## Monthly posting totals (added 2026-12-22)
+
+| Table | Grain | Key columns |
+|---|---|---|
+| `community_monthly_posts` | one row per community per calendar month with posts | `community_id int`, `month date`, `posts int`; PK `(community_id, month)` |
+
+- A roll-up of `posts` by community: `posts` counts every post, reply and reshare made in the
+  community in that UTC month, always 1 or more. `month` is the first day of the month.
+- A month with no posts has no row, so a quiet community can have gaps, or a whole year missing.
+  The table is loaded in no particular order.

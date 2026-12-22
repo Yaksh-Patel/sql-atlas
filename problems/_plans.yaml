@@ -7,7 +7,7 @@ plans:
   - slug: sql-basics
     title: SQL basics
     blurb: >-
-      Twenty-six Easy problems, one idea at a time: filter and sort, group and count, join tables,
+      Twenty-eight Easy problems, one idea at a time: filter and sort, group and count, join tables,
       then clean and combine. Start here if you're new to SQL or coming back to it.
     sections:
       - title: Filter and sort
@@ -29,6 +29,7 @@ plans:
           - click-through-rate-per-campaign
           - orders-by-value-band
           - conversion-by-experiment-variant
+          - three-modes-in-one-day
       - title: Join tables
         problems:
           - unique-viewers-per-title
@@ -37,6 +38,7 @@ plans:
           - accounts-quiet-in-march
           - every-clinic-every-visit-type
           - mandatory-training-still-to-do
+          - timesheets-with-missing-employee-details
           - members-who-went-quiet-in-november
       - title: Clean and combine
         problems:
@@ -57,8 +59,10 @@ plans:
           - season-leaderboard
           - top-two-products-per-category
           - top-three-suppliers-per-category
+          - where-viewers-main-genre-moved
           - largest-pay-rise
           - highest-and-lowest-month-per-currency
+          - three-fastest-growing-communities
           - season-standing-by-region
       - title: Looking back and ahead
         problems:
@@ -66,15 +70,18 @@ plans:
           - second-order-within-30-days
           - back-after-two-weeks
           - patients-always-back-within-30-days
+          - first-visits-and-returns-after-a-long-break
           - missing-cheque-number-ranges
           - first-round-pairings-by-seed
           - conversations-from-direct-messages
       - title: Running totals
         problems:
           - parcels-that-fit-on-the-first-van
+          - fewest-depots-behind-80-percent-of-parcels
           - monthly-revenue-year-to-date
           - seven-day-average-of-debits
           - trailing-seven-day-spend-per-campaign
+          - channel-share-of-trailing-seven-day-spend
           - fifo-cost-of-each-dispatch
       - title: Window aggregates
         problems:
@@ -91,11 +98,12 @@ plans:
           - longest-winning-streak
           - over-budget-three-days-running
           - overdraft-spells
+          - joining-and-leaving-the-28-day-active-base
 
   - slug: dates-and-time
     title: Dates and time
     blurb: >-
-      Twenty-four problems on the part of SQL that trips everyone up: day boundaries, half-open
+      Twenty-nine problems on the part of SQL that trips everyone up: day boundaries, half-open
       ranges, calendar gaps, weekly cohorts, year-on-year comparisons, prices in force at a moment
       and month-by-month schedules, from Easy to Hard.
     sections:
@@ -108,14 +116,18 @@ plans:
           - monthly-plays-by-device
           - monthly-revenue-year-to-date
           - card-spend-year-on-year
+          - three-fastest-growing-communities
           - seven-day-average-of-debits
           - trailing-seven-day-spend-per-campaign
+          - channel-share-of-trailing-seven-day-spend
           - drivers-with-a-perfect-month
           - patients-always-back-within-30-days
+          - first-visits-and-returns-after-a-long-break
           - dm-reply-rate-without-bans
           - order-totals-at-the-price-in-force
           - double-booked-clinicians
           - features-that-grew-every-month
+          - customers-whose-card-spend-fell-by-a-third
           - weekly-cohort-retention
           - ward-occupancy-at-shift-change
           - provider-busy-blocks
@@ -124,14 +136,15 @@ plans:
           - revenue-retention-by-cohort
           - loan-repayment-schedule
           - monthly-recurring-revenue-movements
+          - joining-and-leaving-the-28-day-active-base
 
   - slug: interview-warm-up
     title: Interview warm-up
     blurb: >-
-      Twenty-six problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
+      Twenty-seven problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
       value, top N per group, ties, deduplication, relational division, bucketing, unpivoting,
-      overlapping bookings, growth every month, JSON, A/B tests, funnels, retention, streaks and
-      recursion. Mostly Medium.
+      overlapping bookings, the few that make up 80%, growth every month, JSON, A/B tests, funnels,
+      retention, streaks and recursion. Mostly Medium.
     sections:
       - problems:
           - employees-and-their-managers
@@ -142,6 +155,7 @@ plans:
           - dm-reply-rate-without-bans
           - top-two-products-per-category
           - season-leaderboard
+          - fewest-depots-behind-80-percent-of-parcels
           - mutual-follows
           - unique-newsletter-subscribers
           - applicant-records-to-merge
@@ -172,6 +186,7 @@ plans:
           - longest-activity-streak
           - longest-winning-streak
           - overdraft-spells
+          - joining-and-leaving-the-28-day-active-base
           - provider-busy-blocks
           - leave-days-overlaps-counted-once
       - title: Recursion

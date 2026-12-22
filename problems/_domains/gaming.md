@@ -103,3 +103,10 @@ these tables and conventions; a problem declares only the tables and columns it 
 - `device_id` is an opaque identifier the client makes on first launch: `dv-` and six lower-case
   hex digits (`dv-3fa91c`). Several accounts can sign in on one device (a shared family console,
   or one person's second account), and one account can use several devices.
+
+## Added values (2026-12-22)
+
+- `matches.mode` (more values): the arena also runs limited-time modes beside the usual three:
+  `duos`, `gem_rush`, `blackout`. Limited-time modes are only used in problems that need more than
+  three modes; they work like any other mode (up to four players, at most one `win`).
+- `match_players.result` is NULL while the match is still being played (`matches.ended_at` is NULL).

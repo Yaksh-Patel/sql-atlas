@@ -1,5 +1,8 @@
 # Status
 
+> **v1.2 is done (2026-12-22):** nine new problems, 0113–0121, so **121 problems** (38 Easy / 51
+> Medium / 32 Hard). See `STATUS-v1.2.md`. Content is paused again.
+
 > Started fresh on 2026-12-11. The full v1 log (every chunk's Done entry, the judgment calls of
 > every batch, coverage tables, the history back to chunk 0) is kept unchanged in
 > `docs/archive/STATUS-v1.md`. Read it only when a line below points there.
