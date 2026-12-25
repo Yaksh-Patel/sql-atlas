@@ -96,6 +96,7 @@ first.
 | Pivot with conditional aggregation | covered | 0007, 0026, 0052 |
 | Subtotals and a grand total (ROLLUP / GROUPING SETS, GROUPING()) | covered | 0072 |
 | Values gathered into one ordered string (STRING_AGG) | covered | 0066 |
+| Qualify at one grain, report at a coarser one, as a top-three string with "+ N more" and a full total | covered (2026-12-25) | 0122 |
 | Compare with the group average | covered | 0015, 0023 |
 | N or more different values in a group (HAVING COUNT(DISTINCT …)) | covered (v1.2) | 0121 |
 | Banded / tiered calculation (GREATEST / LEAST, CASE) | covered | 0080 |

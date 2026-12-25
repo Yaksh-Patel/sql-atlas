@@ -1,5 +1,9 @@
 # Status
 
+> **0122 added 2026-12-25** at Yaksh's request (Medium, e-commerce: repeat buys as a top three with
+> "+ N more"), so **122 problems** (38 Easy / 52 Medium / 32 Hard). In the Interview warm-up plan (28).
+> Original scenario for a general technique. Content is paused again.
+
 > **v1.2 is done (2026-12-22):** nine new problems, 0113–0121, so **121 problems** (38 Easy / 51
 > Medium / 32 Hard). See `STATUS-v1.2.md`. Content is paused again.
 

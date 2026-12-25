@@ -141,10 +141,10 @@ plans:
   - slug: interview-warm-up
     title: Interview warm-up
     blurb: >-
-      Twenty-seven problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
-      value, top N per group, ties, deduplication, relational division, bucketing, unpivoting,
-      overlapping bookings, the few that make up 80%, growth every month, JSON, A/B tests, funnels,
-      retention, streaks and recursion. Mostly Medium.
+      Twenty-eight problems, one per classic interview pattern: self-joins, anti-joins, the runner-up
+      value, top N per group, ties, a top three with "+ N more", deduplication, relational division,
+      bucketing, unpivoting, overlapping bookings, the few that make up 80%, growth every month, JSON,
+      A/B tests, funnels, retention, streaks and recursion. Mostly Medium.
     sections:
       - problems:
           - employees-and-their-managers
@@ -155,6 +155,7 @@ plans:
           - dm-reply-rate-without-bans
           - top-two-products-per-category
           - season-leaderboard
+          - buy-it-again-favourites
           - fewest-depots-behind-80-percent-of-parcels
           - mutual-follows
           - unique-newsletter-subscribers
