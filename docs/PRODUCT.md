@@ -77,7 +77,7 @@ second line at 1024), the shown count in the table header's left cell, 44 px row
 | Difficulty | multi-select chips | Easy, Medium, Hard |
 | Category (concept) | multi-select dropdown with search and counts | taxonomy in `CONTENT.md` |
 | Domain | multi-select dropdown | E-commerce, Product analytics, Finance, HR, Streaming, Logistics, … |
-| Status | multi-select | Not started, Attempted, Solved; then Bookmarked, which narrows the others (AND) |
+| Status | multi-select | Not started, Attempted, Solved; then Bookmarked and Has a note, which narrow the others (AND) |
 | Search | text | title, slug, number, category names |
 | Sort | single | Default (#), Difficulty, Title, Recently attempted |
 

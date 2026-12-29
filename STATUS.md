@@ -1,5 +1,8 @@
 # Status
 
+> **"Has a note" filter added 2026-12-29** (Yaksh's request): in the Status filter under Bookmarked,
+> `?status=noted`, narrows like Bookmarked. View only: storage, export and import are unchanged.
+
 > **0122 added 2026-12-25** at Yaksh's request (Medium, e-commerce: repeat buys as a top three with
 > "+ N more"), so **122 problems** (38 Easy / 52 Medium / 32 Hard). In the Interview warm-up plan (28).
 > Original scenario for a general technique. Content is paused again.

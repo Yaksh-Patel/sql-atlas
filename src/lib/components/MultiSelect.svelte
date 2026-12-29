@@ -7,7 +7,7 @@
 		slug: string;
 		label: string;
 		count: number;
-		/** A rule above this option: it works differently from the ones before (Bookmarked). */
+		/** A rule above this option: it works differently from the ones before (Bookmarked, Has a note). */
 		divider?: boolean;
 	}
 

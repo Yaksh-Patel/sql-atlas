@@ -12,6 +12,8 @@
 		BOOKMARKED,
 		BOOKMARKED_LABEL,
 		EMPTY_FILTERS,
+		NOTED,
+		NOTED_LABEL,
 		SORTS,
 		STATUSES,
 		applyFilters,
@@ -20,6 +22,7 @@
 		facetCounts,
 		isFiltered,
 		labelMap,
+		notedCount,
 		parseQuery,
 		pickRandom,
 		solvedSummary,
@@ -61,7 +64,7 @@
 	const filters: FilterState = $derived(
 		ready ? parseQuery(page.url.searchParams, index) : EMPTY_FILTERS
 	);
-	const visible = $derived(applyFilters(index.problems, filters, prog, labels, marks));
+	const visible = $derived(applyFilters(index.problems, filters, prog, labels, marks, noted));
 	const summary = $derived(solvedSummary(index.problems, prog));
 	const solvedBy = $derived({
 		easy: summary.byDifficulty.easy.solved,
@@ -79,20 +82,27 @@
 		status: STATUSES.map((s) => s.slug)
 	});
 	const counts = (facet: Facet) =>
-		facetCounts(facet, order[facet], index.problems, filters, prog, labels, marks);
+		facetCounts(facet, order[facet], index.problems, filters, prog, labels, marks, noted);
 	const diffCounts = $derived(counts('difficulty'));
 	const catCounts = $derived(counts('cats'));
 	const domainCounts = $derived(counts('domains'));
 	const statusCounts = $derived(counts('status'));
-	const markedCount = $derived(bookmarkedCount(index.problems, filters, prog, labels, marks));
-	/** The Status filter's options: the three statuses, then Bookmarked (which narrows them). */
+	const markedCount = $derived(bookmarkedCount(index.problems, filters, prog, labels, marks, noted));
+	const withNoteCount = $derived(notedCount(index.problems, filters, prog, labels, marks, noted));
+	/** The Status filter's options: the three statuses, then Bookmarked and Has a note (which narrow them). */
 	const statusOptions = $derived([
 		...STATUSES.map((s) => ({ ...s, count: statusCounts[s.slug] })),
-		{ slug: BOOKMARKED, label: BOOKMARKED_LABEL, count: markedCount, divider: true }
+		{ slug: BOOKMARKED, label: BOOKMARKED_LABEL, count: markedCount, divider: true },
+		{ slug: NOTED, label: NOTED_LABEL, count: withNoteCount }
 	]);
-	const statusSelected = $derived([...filters.status, ...(filters.bookmarked ? [BOOKMARKED] : [])]);
+	const statusSelected = $derived([
+		...filters.status,
+		...(filters.bookmarked ? [BOOKMARKED] : []),
+		...(filters.noted ? [NOTED] : [])
+	]);
 	function toggleStatus(slug: string) {
 		if (slug === BOOKMARKED) update({ bookmarked: !filters.bookmarked });
+		else if (slug === NOTED) update({ noted: !filters.noted });
 		else update({ status: toggle(filters.status, slug as Status, order.status) });
 	}
 
@@ -194,6 +204,9 @@
 		})),
 		...(filters.bookmarked
 			? [{ key: 'b', text: BOOKMARKED_LABEL, remove: () => update({ bookmarked: false }) }]
+			: []),
+		...(filters.noted
+			? [{ key: 'n', text: NOTED_LABEL, remove: () => update({ noted: false }) }]
 			: []),
 		...(filters.q.trim()
 			? [
@@ -335,7 +348,7 @@
 				options={statusOptions}
 				selected={statusSelected}
 				ontoggle={toggleStatus}
-				onclear={() => update({ status: [], bookmarked: false })}
+				onclear={() => update({ status: [], bookmarked: false, noted: false })}
 			/>
 
 			<label class="sort">

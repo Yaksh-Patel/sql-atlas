@@ -1,6 +1,6 @@
 // Chunk 12i: bookmarks and notes. A star beside the problem title (and Shift+Alt+S), a Notes tab
-// saved as you type, both shown in the problem list, a Bookmarked option in the Status filter, and
-// a Bookmarked count on /progress. Axe in both themes.
+// saved as you type, both shown in the problem list, Bookmarked and Has a note options in the Status
+// filter, and a Bookmarked count on /progress. Axe in both themes.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -116,6 +116,16 @@ test('a note saves as you type, survives a reload, stays with its problem, and s
 	await expect(row(page, first.title).locator('[data-noted]')).toBeVisible();
 	await expect(row(page, second.title).locator('[data-noted]')).toBeVisible();
 	await expect(row(page, third.title).locator('[data-noted]')).toHaveCount(0);
+
+	// Status → Has a note, from the menu; its chip removes it.
+	await page.getByRole('button', { name: 'Status' }).click();
+	const option = page.getByRole('checkbox', { name: /Has a note/ });
+	await expect(option.locator('xpath=..')).toContainText('2');
+	await option.check();
+	await expect(page).toHaveURL(/status=noted/);
+	await expect(rows(page)).toHaveCount(2);
+	await page.getByRole('button', { name: 'Remove filter Has a note' }).click();
+	await expect(rows(page)).toHaveCount(index.problems.length);
 
 	// Clearing a note takes its mark away.
 	await open(page, first.slug);

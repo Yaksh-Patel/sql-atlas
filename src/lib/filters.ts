@@ -2,8 +2,8 @@
  * Problem list filters (PRODUCT.md → Problem list). Pure functions only: the page keeps the
  * state in the URL query and calls these. AND across filters, OR within one, except the
  * category filter in "all" mode, where a problem must have every picked category, and
- * Bookmarked: it sits in the Status group (and the `status` query parameter) but narrows the
- * other statuses, so "Not started + Bookmarked" is the bookmarks not started yet.
+ * Bookmarked and Has a note: they sit in the Status group (and the `status` query parameter) but
+ * narrow the other statuses, so "Not started + Bookmarked" is the bookmarks not started yet.
  */
 import type { Difficulty, ProblemIndex, ProblemMeta } from './problems/types';
 import type { ProblemProgress } from './progress/types';
@@ -21,6 +21,9 @@ export const STATUSES: { slug: Status; label: string }[] = [
 /** The Status filter's extra option (chunk 12i): only bookmarked problems. */
 export const BOOKMARKED = 'bookmarked';
 export const BOOKMARKED_LABEL = 'Bookmarked';
+/** And its other one: only problems with a note. */
+export const NOTED = 'noted';
+export const NOTED_LABEL = 'Has a note';
 
 export const SORTS: { slug: SortKey; label: string }[] = [
 	{ slug: 'default', label: 'Default (#)' },
@@ -37,6 +40,8 @@ export interface FilterState {
 	status: Status[];
 	/** Only bookmarked problems (written into the `status` parameter as `bookmarked`). */
 	bookmarked: boolean;
+	/** Only problems with a note (`noted` in the `status` parameter). */
+	noted: boolean;
 	q: string;
 	sort: SortKey;
 }
@@ -48,6 +53,7 @@ export const EMPTY_FILTERS: FilterState = {
 	domains: [],
 	status: [],
 	bookmarked: false,
+	noted: false,
 	q: '',
 	sort: 'default'
 };
@@ -56,7 +62,7 @@ export const EMPTY_FILTERS: FilterState = {
 export type Facet = 'difficulty' | 'cats' | 'domains' | 'status';
 
 export type ProgressMap = Readonly<Record<string, ProblemProgress>>;
-/** Bookmarked slugs. */
+/** Bookmarked slugs, or slugs with a note. */
 export type Marks = ReadonlySet<string>;
 const NO_MARKS: Marks = new Set();
 
@@ -115,6 +121,7 @@ export function parseQuery(params: Pick<URLSearchParams, 'get'>, index: ProblemI
 			STATUSES.map((s) => s.slug)
 		),
 		bookmarked: list(P.status, [BOOKMARKED]).length > 0,
+		noted: list(P.status, [NOTED]).length > 0,
 		q: (params.get(P.q) ?? '').trim().slice(0, 200),
 		sort: sort && SORTS.some((s) => s.slug === sort) ? sort : 'default'
 	};
@@ -131,7 +138,11 @@ export function toQuery(state: FilterState): string {
 	// "all" with fewer than two categories means the same as "any": keep the link short.
 	if (state.catMode === 'all' && state.cats.length > 1) add(P.catMode, 'all');
 	if (state.domains.length) add(P.domains, state.domains.join(','));
-	const status = [...state.status, ...(state.bookmarked ? [BOOKMARKED] : [])];
+	const status = [
+		...state.status,
+		...(state.bookmarked ? [BOOKMARKED] : []),
+		...(state.noted ? [NOTED] : [])
+	];
 	if (status.length) add(P.status, status.join(','));
 	if (state.sort !== 'default') add(P.sort, state.sort);
 	return parts.join('&');
@@ -144,6 +155,7 @@ export function isFiltered(state: FilterState): boolean {
 		state.domains.length > 0 ||
 		state.status.length > 0 ||
 		state.bookmarked ||
+		state.noted ||
 		state.q.trim() !== ''
 	);
 }
@@ -186,7 +198,8 @@ function matches(
 	progress: ProgressMap,
 	catLabels: ReadonlyMap<string, string>,
 	marks: Marks,
-	skip?: Facet | 'bookmarked'
+	notes: Marks,
+	skip?: Facet
 ): boolean {
 	if (skip !== 'difficulty' && s.difficulty.length && !s.difficulty.includes(p.difficulty))
 		return false;
@@ -200,7 +213,8 @@ function matches(
 	if (skip !== 'domains' && s.domains.length && !s.domains.includes(p.domain)) return false;
 	if (skip !== 'status' && s.status.length && !s.status.includes(statusOf(p.slug, progress)))
 		return false;
-	if (skip !== 'bookmarked' && s.bookmarked && !marks.has(p.slug)) return false;
+	if (s.bookmarked && !marks.has(p.slug)) return false;
+	if (s.noted && !notes.has(p.slug)) return false;
 	return matchesSearch(p, s.q, catLabels);
 }
 
@@ -214,10 +228,11 @@ export function applyFilters(
 	state: FilterState,
 	progress: ProgressMap,
 	catLabels: ReadonlyMap<string, string>,
-	marks: Marks = NO_MARKS
+	marks: Marks = NO_MARKS,
+	notes: Marks = NO_MARKS
 ): ProblemMeta[] {
 	return sortProblems(
-		problems.filter((p) => matches(p, state, progress, catLabels, marks)),
+		problems.filter((p) => matches(p, state, progress, catLabels, marks, notes)),
 		state.sort,
 		progress
 	);
@@ -262,12 +277,13 @@ export function facetCounts(
 	state: FilterState,
 	progress: ProgressMap,
 	catLabels: ReadonlyMap<string, string>,
-	marks: Marks = NO_MARKS
+	marks: Marks = NO_MARKS,
+	notes: Marks = NO_MARKS
 ): Record<string, number> {
 	const counts: Record<string, number> = Object.fromEntries(options.map((o) => [o, 0]));
 	const conjunctive = facet === 'cats' && state.catMode === 'all';
 	const base = problems.filter((p) =>
-		matches(p, state, progress, catLabels, marks, conjunctive ? undefined : facet)
+		matches(p, state, progress, catLabels, marks, notes, conjunctive ? undefined : facet)
 	);
 	if (conjunctive) {
 		// `base` already has every picked category; add one more.
@@ -290,16 +306,29 @@ export function facetCounts(
 
 /**
  * How many problems Bookmarked would leave if picked, given every other filter (it narrows, so
- * the status picks count too).
+ * the status picks and Has a note count too).
  */
 export function bookmarkedCount(
 	problems: readonly ProblemMeta[],
 	state: FilterState,
 	progress: ProgressMap,
 	catLabels: ReadonlyMap<string, string>,
-	marks: Marks
+	marks: Marks,
+	notes: Marks = NO_MARKS
 ): number {
-	return problems.filter((p) => marks.has(p.slug) && matches(p, state, progress, catLabels, marks, 'bookmarked')).length;
+	return applyFilters(problems, { ...state, bookmarked: true }, progress, catLabels, marks, notes).length;
+}
+
+/** The same for Has a note. */
+export function notedCount(
+	problems: readonly ProblemMeta[],
+	state: FilterState,
+	progress: ProgressMap,
+	catLabels: ReadonlyMap<string, string>,
+	marks: Marks,
+	notes: Marks
+): number {
+	return applyFilters(problems, { ...state, noted: true }, progress, catLabels, marks, notes).length;
 }
 
 /**
@@ -361,6 +390,7 @@ export function emptyQuery(state: FilterState): string {
 	if (state.domains.length) where.push(oneOf('domain', state.domains));
 	if (state.status.length) where.push(oneOf('status', state.status));
 	if (state.bookmarked) where.push('bookmarked');
+	if (state.noted) where.push('has_note');
 	const q = state.q.trim();
 	if (q) where.push(`title ILIKE ${lit(`%${q}%`)}`);
 	const head = 'SELECT id, title FROM problems';

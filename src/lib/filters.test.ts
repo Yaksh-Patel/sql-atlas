@@ -3,6 +3,7 @@ import {
 	EMPTY_FILTERS,
 	applyFilters,
 	bookmarkedCount,
+	notedCount,
 	emptyQuery,
 	facetCounts,
 	isFiltered,
@@ -283,6 +284,7 @@ describe('URL query', () => {
 			domains: ['hr'],
 			status: ['attempted', 'solved'],
 			bookmarked: true,
+			noted: true,
 			q: 'a & b, #12',
 			sort: 'recent'
 		});
@@ -381,6 +383,34 @@ describe('Bookmarked (chunk 12i)', () => {
 	});
 });
 
+describe('Has a note', () => {
+	const marks = new Set(['delivered-revenue', 'top-two-products']);
+	const notes = new Set(['top-two-products', 'monthly-retention']);
+	const runN = (patch: Partial<FilterState>) => ids(applyFilters(problems, state(patch), progress, labels, marks, notes));
+
+	it('narrows the list, and ANDs with the statuses and Bookmarked', () => {
+		expect(runN({ noted: true })).toEqual([2, 12]);
+		expect(runN({ noted: true, status: ['solved'] })).toEqual([2]);
+		expect(runN({ noted: true, bookmarked: true })).toEqual([2]);
+		expect(run({ noted: true })).toEqual([]);
+	});
+
+	it('counts the view each option would leave', () => {
+		expect(notedCount(problems, EMPTY_FILTERS, progress, labels, marks, notes)).toBe(2);
+		expect(notedCount(problems, state({ bookmarked: true }), progress, labels, marks, notes)).toBe(1);
+		expect(bookmarkedCount(problems, state({ noted: true }), progress, labels, marks, notes)).toBe(1);
+		const c = facetCounts('status', ['todo', 'attempted', 'solved'], problems, state({ noted: true }), progress, labels, marks, notes);
+		expect(c).toEqual({ todo: 1, attempted: 0, solved: 1 });
+	});
+
+	it('lives in the status parameter, last, and counts as a filter', () => {
+		expect(toQuery(state({ noted: true }))).toBe('status=noted');
+		expect(toQuery(state({ noted: true, bookmarked: true, status: ['todo'] }))).toBe('status=todo,bookmarked,noted');
+		expect(parseQuery(new URLSearchParams('status=noted,solved'), index)).toEqual(state({ status: ['solved'], noted: true }));
+		expect(isFiltered(state({ noted: true }))).toBe(true);
+	});
+});
+
 describe('emptyQuery', () => {
 	it('writes the filters as the query that found nothing', () => {
 		expect(emptyQuery({ ...EMPTY_FILTERS, q: 'zzz' })).toBe(
@@ -394,6 +424,7 @@ describe('emptyQuery', () => {
 				domains: ['retail'],
 				status: ['solved'],
 				bookmarked: true,
+				noted: true,
 				q: "o'brien"
 			})
 		).toBe(
@@ -404,6 +435,7 @@ describe('emptyQuery', () => {
 				"  AND domain = 'retail'",
 				"  AND status = 'solved'",
 				'  AND bookmarked',
+				'  AND has_note',
 				"  AND title ILIKE '%o''brien%';"
 			].join('\n')
 		);
