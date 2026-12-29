@@ -67,7 +67,7 @@ chunk locally, push every 2–3 chunks, and check the run once it's done. **Push
 
 - **CI checks:**
   - A red CI never deploys, so check the run's result before calling anything live.
-  - Read a run without `gh` (it is signed in to the office account: never use it here):
+  - Read a run without `gh` (never use it here):
     `api.github.com/repos/Yaksh-Patel/sql-atlas/actions/runs` → jobs → check-run `annotations`.
     Full logs need sign-in, and unauthenticated API calls are limited to 60 an hour, so poll
     sparingly.
