@@ -362,8 +362,7 @@ interface ProgressStore {
   Cache Storage anyway (§3), which removes most of that difference. jsDelivr
   (`cdn.jsdelivr.net/npm/@electric-sql/pglite@<exact version>/dist/`) stays the fallback.
 - PRs and branches run the same checks without deploying; a deploy on `main` is never cancelled.
-- Note: the `gh` CLI on the old machine was logged into a work account. Use the personal account
-  for this repo (or the GitHub web UI) on the new machine.
+- Note: use the personal account for this repo (or the GitHub web UI).
 
 ## 9. Phase 2: custom domain (Decided 2026-12-05: launch on github.io, migrate later)
 
