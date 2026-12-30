@@ -3,7 +3,7 @@
  * problem index and `progress.all()`; nothing here touches storage.
  */
 import type { Difficulty, ProblemMeta, TaxonomyEntry } from './problems/types';
-import { addDays, daysBetween, dayMs, weekday } from './progress/activity';
+import { addDays, daysBetween, dayMs, localDay, weekday } from './progress/activity';
 import type { DayActivity, ProblemProgress, Submission } from './progress/types';
 
 type Progress = Record<string, ProblemProgress>;
@@ -88,7 +88,7 @@ export interface Activity extends Submission {
 	problem: ProblemMeta;
 }
 
-/** Submissions across every problem, newest first. */
+/** Submissions across every problem, newest first; `limit` Infinity for all that are kept. */
 export function recentActivity(
 	problems: ProblemMeta[],
 	submissions: (slug: string) => Submission[],
@@ -99,6 +99,9 @@ export function recentActivity(
 		.sort((a, b) => b.at.localeCompare(a.at))
 		.slice(0, limit);
 }
+
+/** The ones made on one local day (a key from the activity log). */
+export const activityOn = (list: Activity[], day: string) => list.filter((a) => localDay(a.at) === day);
 
 /** "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", then "5 Dec 2026". */
 export function timeAgo(iso: string, now: Date = new Date()): string {

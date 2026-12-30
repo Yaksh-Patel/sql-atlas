@@ -2,10 +2,22 @@
 	// The /progress activity calendar (chunk 12j): 53 Monday-first weeks shaded by submissions,
 	// with the current and longest streak. To screen readers the grid is one labelled block with a
 	// summary; keyboard users focus it and move day by day with the arrows (announced politely).
+	// Clicking a day (or Enter / Space on it) picks it; the page lists that day's submissions.
 	import type { DayActivity } from '#lib/progress/types.js';
 	import { activitySummary, calendar, dayTip, streaks, type CalendarDay } from '#lib/stats.js';
 
-	let { log, today }: { log: Record<string, DayActivity>; today: string } = $props();
+	let {
+		log,
+		today,
+		selected = null,
+		onpick
+	}: {
+		log: Record<string, DayActivity>;
+		today: string;
+		/** The picked day's key, ringed in the grid. */
+		selected?: string | null;
+		onpick: (day: string) => void;
+	} = $props();
 
 	const cal = $derived(calendar(log, today));
 	const s = $derived(streaks(log, today));
@@ -44,7 +56,21 @@
 		hover = i === undefined ? -1 : Number(i);
 	}
 
+	function onClick(e: MouseEvent) {
+		const i = Number((e.target as HTMLElement).dataset?.i ?? -1);
+		const c = cells[i];
+		if (!c) return;
+		cursor = i;
+		onpick(c.day);
+	}
+
 	function onKey(e: KeyboardEvent) {
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			const c = cells[cursor];
+			if (c && !e.repeat) onpick(c.day);
+			return;
+		}
 		const step: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
 		let next = cursor;
 		if (e.key in step) next = cursor + step[e.key];
@@ -100,6 +126,7 @@
 				if (cursor < 0) cursor = todayIndex;
 			}}
 			onblur={() => (focused = false)}
+			onclick={onClick}
 			onkeydown={onKey}
 		>
 			{#each cells as c, i (i)}
@@ -108,6 +135,7 @@
 						aria-hidden="true"
 						class="cell l{c.level}"
 						class:cur={focused && i === cursor && hover < 0}
+						class:sel={c.day === selected}
 						data-i={i}
 						data-day={c.day}
 						data-level={c.level}
@@ -140,7 +168,7 @@
 			>Less {#each [0, 1, 2, 3, 4] as l (l)}<span class="cell l{l}"></span>{/each} More</span
 		>
 	</div>
-	<p id="cal-keys" class="visually-hidden">Arrow keys move between days.</p>
+	<p id="cal-keys" class="visually-hidden">Arrow keys move between days. Enter lists that day's submissions.</p>
 	<p class="visually-hidden" aria-live="polite" data-cal-live>
 		{focused && hover < 0 && shownCell ? dayTip(shownCell, today) : ''}
 	</p>
@@ -269,6 +297,13 @@
 	}
 	.l4 {
 		background: var(--heat-4);
+	}
+	.grid .cell[data-day] {
+		cursor: pointer;
+	}
+	.grid .cell.sel {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
 	}
 	.grid .cell:hover,
 	.cell.cur {

@@ -322,6 +322,10 @@ plans. Plan progress is the problems' progress: no storage of its own.
   days in the last year; current streak 3 days, longest 9.") and each day announced politely
   while moving. Footer: "Active on n days in the last year" and a Less → More scale. The home
   page shows nothing new.
+- *As built (2026-12-30):* **Recent submissions** starts at 10 rows; **Show more** adds 20 at a
+  time and the list scrolls inside its card. Clicking a calendar day (or Enter on it) narrows the
+  list to that day, with clock times and a **Show all days** button; the same day again also goes
+  back. If the day counted more submissions than are kept (20 per problem), the card says so.
 - A note in plain words: "Progress is saved in this browser only. Clearing site data, private
   windows, or (on Safari) not visiting for 7 days can erase it. Export to keep a copy."
 - *As built (chunk 21d):* the page moved from the reading column to the wide one and into two

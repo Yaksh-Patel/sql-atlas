@@ -1,5 +1,8 @@
 # Status
 
+> **Progress page, 2026-12-30** (Yaksh's request): Show more in Recent submissions, and calendar
+> days that list their submissions. View only; the 20-per-problem cap stays (his call).
+
 > **"Has a note" filter added 2026-12-29** (Yaksh's request): in the Status filter under Bookmarked,
 > `?status=noted`, narrows like Bookmarked. View only: storage, export and import are unchanged.
 

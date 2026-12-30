@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Totals by difficulty and category, recent submissions, back-up / move tools and reset.
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { replaceState } from '$app/navigation';
@@ -12,7 +12,7 @@
 	import ActivityCalendar from '#lib/components/ActivityCalendar.svelte';
 	import MarkIcon from '#lib/components/MarkIcon.svelte';
 	import Ring from '#lib/components/Ring.svelte';
-	import { byCategory, byDifficulty, overall, recentActivity, timeAgo } from '#lib/stats.js';
+	import { activityOn, byCategory, byDifficulty, dayLabel, overall, recentActivity, timeAgo } from '#lib/stats.js';
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import type { PageProps } from './$types';
 
@@ -41,10 +41,59 @@
 	const attempted = $derived(total.attempted);
 	const levels = $derived(byDifficulty(index.problems, index.difficulties, prog));
 	const cats = $derived(byCategory(index.problems, index.categories, prog));
-	const activity = $derived.by(() => {
+	const allSubs = $derived.by(() => {
 		void prog; // re-read when progress changes
-		return mounted ? recentActivity(index.problems, (slug) => progress.submissions(slug), 10) : [];
+		return mounted ? recentActivity(index.problems, (slug) => progress.submissions(slug), Infinity) : [];
 	});
+
+	// ---- Recent submissions: 10 rows, Show more adds 20, and a calendar day narrows the list ----
+	const FIRST_ROWS = 10;
+	const MORE_ROWS = 20;
+	let limit = $state(FIRST_ROWS);
+	/** The picked calendar day, or null for every day. */
+	let day = $state<string | null>(null);
+	/** Set by Show more to the height the list had, so it scrolls and the card doesn't grow. */
+	let listHeight = $state<number | null>(null);
+	let list: HTMLOListElement | undefined = $state();
+	let recentHead: HTMLHeadingElement | undefined = $state();
+	const picked = $derived(day ? activityOn(allSubs, day) : allSubs);
+	const activity = $derived(picked.slice(0, limit));
+	const dayCounts = $derived(day ? log[day] : undefined);
+	/** Counted that day but not kept: past the last 20 of a problem, or moved by transfer link. */
+	const missing = $derived(Math.max(0, (dayCounts?.submits ?? 0) - picked.length));
+	function showDay(next: string | null) {
+		day = next;
+		limit = FIRST_ROWS;
+		listHeight = null;
+		if (list) list.scrollTop = 0;
+	}
+	/** A second click on the picked day goes back to all of them. */
+	async function pickDay(key: string) {
+		showDay(key === day ? null : key);
+		await tick();
+		recentHead?.scrollIntoView({ block: 'nearest' });
+	}
+	async function showAll() {
+		showDay(null);
+		await tick();
+		recentHead?.focus(); // the button that was pressed is gone
+	}
+	async function showMore() {
+		const from = activity.length;
+		listHeight ??= list?.offsetHeight ?? null;
+		limit += MORE_ROWS;
+		await tick();
+		const row = list?.children[from] as HTMLElement | undefined;
+		if (!list || !row) return;
+		// The first new row lands two thirds down, near the button: in view even when the top of the
+		// list isn't, with the last rows already seen above it.
+		const box = list.getBoundingClientRect();
+		list.scrollTop += row.getBoundingClientRect().top - box.top - (box.height * 2) / 3;
+		// The button goes with the last rows; keep the keyboard in the list.
+		if (activity.length === picked.length) row.querySelector('a')?.focus({ preventScroll: true });
+	}
+	const clock = (iso: string) =>
+		new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 	const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 	const num = (id: number) => String(id).padStart(4, '0');
 	const problemHref = (slug: string) => `${resolve('/problems/[slug]', { slug })}/`;
@@ -64,6 +113,7 @@
 		e.preventDefault();
 		if (!resetReady) return;
 		progress.reset();
+		showDay(null);
 		resetText = '';
 		link = '';
 		note = {
@@ -256,16 +306,32 @@
 		</section>
 
 		{#if mounted && today}
-			<ActivityCalendar {log} {today} />
+			<ActivityCalendar {log} {today} selected={day} onpick={pickDay} />
 		{:else}
 			<div class="card cal-slot" aria-hidden="true"></div>
 		{/if}
 
 		<section class="card recent" aria-labelledby="recent-h">
-			<h2 id="recent-h">Recent submissions</h2>
+			<div class="recent-head">
+				<h2 id="recent-h" tabindex="-1" bind:this={recentHead}>
+					{day ? `Submissions on ${dayLabel(day, today)}` : 'Recent submissions'}
+				</h2>
+				{#if day}
+					<button type="button" class="textbtn" onclick={showAll} data-show-all>Show all days</button>
+				{/if}
+			</div>
+			<p class="visually-hidden" role="status" data-day-status>
+				{day ? `${plural(picked.length, 'submission')} listed for ${dayLabel(day, today)}` : ''}
+			</p>
 			{#if activity.length}
-				<ol class="activity" data-activity>
-					{#each activity as a (a.problem.slug + a.at)}
+				<ol
+					class="activity"
+					class:scrolls={listHeight !== null}
+					style:max-height={listHeight === null ? null : `${listHeight}px`}
+					bind:this={list}
+					data-activity
+				>
+					{#each activity as a, i (`${a.problem.slug} ${a.at} ${i}`)}
 						{@const v = VERDICT[a.verdict]}
 						<li>
 							<a href={problemHref(a.problem.slug)}
@@ -275,12 +341,32 @@
 								><span class="pill pill--{v.cls}">{v.text}</span>
 								<span class="at">{a.verdict === 'slow' ? 'right, too slow' : `${a.passed}/${a.total} tests`}</span></span
 							>
-							<time datetime={a.at}>{timeAgo(a.at)}</time>
+							<time datetime={a.at}>{day ? clock(a.at) : timeAgo(a.at)}</time>
 						</li>
 					{/each}
 				</ol>
+				{#if picked.length > activity.length}
+					<button type="button" class="textbtn more" onclick={showMore} data-show-more
+						>Show more <span class="older">({picked.length - activity.length} older)</span></button
+					>
+				{/if}
+			{:else if day}
+				{#if !missing}
+					<p class="quiet">
+						{dayCounts?.runs
+							? `No submissions, only ${plural(dayCounts.runs, 'run')}. Runs are counted but not saved.`
+							: 'No submissions on this day.'}
+					</p>
+				{/if}
 			{:else}
 				<p class="quiet">{mounted ? 'No submissions yet. They show up here as you solve problems.' : '\u00a0'}</p>
+			{/if}
+			{#if day && missing}
+				<p class="quiet" data-missing>
+					{missing}
+					{picked.length ? 'more ' : ''}{missing === 1 ? "submission isn't" : "submissions aren't"} stored in this browser.
+					Only the last 20 per problem are kept.
+				</p>
 			{/if}
 		</section>
 
@@ -461,11 +547,51 @@
 	.recent {
 		padding: 18px 0 6px;
 	}
-	.recent h2 {
+	.recent-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
 		padding: 0 20px 10px;
+	}
+	.recent h2:focus {
+		outline: none;
+	}
+	.textbtn {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		font-size: 0.85rem;
+		color: var(--accent);
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.textbtn:hover {
+		text-decoration: underline;
+	}
+	.more {
+		display: block;
+		width: 100%;
+		padding: 10px 20px 8px;
+		border-top: 1px solid var(--border-soft);
+	}
+	.more:focus-visible {
+		outline-offset: -2px;
+	}
+	.older {
+		color: var(--text-muted);
+	}
+	.scrolls {
+		overflow-y: auto;
 	}
 	.recent .quiet {
 		margin: 4px 20px 14px;
+		font-size: 0.9rem;
+	}
+	.recent .activity + .quiet,
+	.recent .more + .quiet {
+		margin-top: 12px;
 	}
 	.activity {
 		list-style: none;

@@ -13,6 +13,7 @@ import {
 	dayTip,
 	nextUp,
 	overall,
+	activityOn,
 	recentActivity,
 	streaks,
 	timeAgo
@@ -101,6 +102,17 @@ describe('progress summaries', () => {
 			[1, '2026-12-03'],
 			[3, '2026-12-02']
 		]);
+		expect(recentActivity(problems, (s) => subs[s] ?? [], Infinity).length).toBeGreaterThan(2);
+	});
+	it('one local day of them, by the clock and not by UTC', () => {
+		const sub = (at: Date) => ({ at: at.toISOString(), verdict: 'wrong' as const, code: '', passed: 0, total: 5 });
+		const list = recentActivity(
+			problems,
+			(s) => (s === 'p1' ? [sub(new Date(2026, 11, 3, 0, 5)), sub(new Date(2026, 11, 2, 23, 55))] : s === 'p2' ? [sub(new Date(2026, 11, 3, 23, 55))] : []),
+			Infinity
+		);
+		expect(activityOn(list, '2026-12-03').map((a) => a.problem.id)).toEqual([2, 1]);
+		expect(activityOn(list, '2026-12-01')).toEqual([]);
 	});
 });
 

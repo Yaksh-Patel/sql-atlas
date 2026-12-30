@@ -116,6 +116,103 @@ test.describe('seeded log', () => {
 	}
 });
 
+test.describe('submissions behind the calendar', () => {
+	test.use({ timezoneId: 'UTC', reducedMotion: 'reduce' });
+	const [a, b] = [...index.problems].sort((x, y) => x.id - y.id);
+	const sub = (at: string, verdict = 'wrong') => ({ at, verdict, code: 'SELECT 1', passed: 1, total: 5 });
+	const at = (offset: number, hour: number, min = 0) =>
+		`${day(offset)}T${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}:00.000Z`;
+	const rows = (page: Page) => page.locator('[data-activity] li');
+
+	/** 35 kept: 2 today, 1 yesterday, 12 two days ago, 20 fifty-two days ago (that day counted 23). */
+	async function withSubs(page: Page, theme: 'light' | 'dark' = 'light') {
+		const subs = {
+			[a.slug]: [
+				sub(at(0, 9, 30), 'accepted'),
+				sub(at(0, 9)),
+				sub(at(-1, 8)),
+				...Array.from({ length: 12 }, (_, i) => sub(at(-2, 20 - i)))
+			],
+			[b.slug]: Array.from({ length: 20 }, (_, i) => sub(at(-52, 22 - i)))
+		};
+		await page.addInitScript((s) => {
+			for (const [slug, list] of Object.entries(s)) localStorage.setItem(`sql-atlas:v1:subs:${slug}`, JSON.stringify(list));
+		}, subs);
+		const log = { ...LOG, [day(-2)]: { runs: 0, submits: 12, solved: 0 }, [day(-52)]: { runs: 0, submits: 23, solved: 0 } };
+		await seeded(page, log, theme);
+	}
+
+	test('Show more adds older rows inside the card, then goes away', async ({ page }) => {
+		await withSubs(page);
+		const card = page.locator('.recent');
+		await expect(rows(page)).toHaveCount(10);
+		const before = (await card.boundingBox())!.height;
+		const more = page.locator('[data-show-more]');
+		await expect(more).toHaveText('Show more (25 older)');
+		await more.click();
+		await expect(rows(page)).toHaveCount(30);
+		await expect(rows(page).nth(10)).toBeInViewport();
+		expect(Math.abs((await card.boundingBox())!.height - before)).toBeLessThan(2);
+		await more.click();
+		await expect(rows(page)).toHaveCount(35);
+		await expect(more).toHaveCount(0);
+		await expect(rows(page).nth(30).locator('a')).toBeFocused();
+	});
+
+	test('a day lists its own submissions, by mouse and by keyboard, and back', async ({ page }) => {
+		await withSubs(page);
+		const heading = page.locator('#recent-h');
+		await cell(page, day(0)).click();
+		await expect(heading).toHaveText('Submissions on Thu 10 Dec');
+		await expect(rows(page)).toHaveCount(2);
+		await expect(rows(page).first().locator('time')).toHaveText('09:30');
+		await expect(page.locator('[data-day-status]')).toHaveText('2 submissions listed for Thu 10 Dec');
+		await expect(cell(page, day(0))).toHaveClass(/sel/);
+		await expect(page.locator('[data-missing]')).toHaveCount(0);
+
+		// More submissions counted than kept: says so.
+		await cell(page, day(-52)).click();
+		await page.locator('[data-show-more]').click();
+		await expect(rows(page)).toHaveCount(20);
+		await expect(page.locator('[data-missing]')).toContainText("3 more submissions aren't stored");
+
+		// Runs only.
+		await cell(page, day(-3)).click();
+		await expect(page.locator('.recent')).toContainText('No submissions, only 6 runs.');
+
+		await page.locator('[data-show-all]').click();
+		await expect(heading).toHaveText('Recent submissions');
+		await expect(heading).toBeFocused();
+		await expect(rows(page)).toHaveCount(10);
+
+		await page.getByRole('application').focus();
+		await page.keyboard.press('End');
+		await page.keyboard.press('ArrowUp');
+		await page.keyboard.press('Enter');
+		await expect(heading).toHaveText('Submissions on Wed 9 Dec');
+		await expect(rows(page)).toHaveCount(1);
+		await page.keyboard.press('Enter'); // the picked day again: all of them
+		await expect(heading).toHaveText('Recent submissions');
+	});
+
+	for (const theme of ['light', 'dark'] as const) {
+		test(`axe with a day picked and the list scrolling, ${theme}`, async ({ page, browserName }, info) => {
+			test.skip(browserName !== 'chromium', 'axe runs in Chrome only (as in a11y.spec.ts)');
+			await withSubs(page, theme);
+			await cell(page, day(-52)).click();
+			await page.screenshot({ path: info.outputPath('day.png'), fullPage: true });
+			await page.locator('[data-show-more]').click();
+			const { violations } = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+				.analyze();
+			expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+			await page.locator('[data-show-all]').click();
+			await page.locator('[data-show-more]').click();
+			await page.screenshot({ path: info.outputPath('more.png'), fullPage: true });
+		});
+	}
+});
+
 test('a Submit in the workspace lands on today’s cell and starts a streak', async ({ page }) => {
 	await page.goto(`problems/${first.slug}/`);
 	await expect(page.locator('[data-engine]')).toHaveAttribute('data-engine', 'ready', { timeout: 60_000 });
