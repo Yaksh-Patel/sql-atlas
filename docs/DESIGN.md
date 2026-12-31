@@ -6,7 +6,7 @@ same fonts, same light/dark behaviour. Copy the tokens; don't reinvent them.
 ## Source of truth
 
 - Personal site: `Yaksh-Patel.github.io/assets/css/main.scss` (token block at the top).
-- ML Atlas: `ml-guide-main/assets/style.css` (same palette; its README's *Design system* section
+- ML Atlas: `ml-guide-main/assets/style.css` (same palette; `ml-guide-main/docs/DESIGN.md`
   has the layout, motion and component rules worth reusing).
 
 Both repos are on GitHub, so this is available on any machine.
