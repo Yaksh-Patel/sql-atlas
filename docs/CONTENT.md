@@ -3,6 +3,36 @@
 How problems are organised and written, and the rules every test suite must meet. The quality
 of the test cases is the product: a problem that accepts a wrong answer is worse than no problem.
 
+## Contributing a problem
+
+Each problem is a folder of plain files:
+
+```
+problems/0041-your-problem-slug/
+  problem.md        front matter (id, slug, title, difficulty, categories, domain, hints) + the question
+  schema.sql        CREATE TABLE statements, no data
+  tests/01-sample.sql, 02-….sql   one dataset per test, starting with "-- name:" and "-- checks:" lines
+  solution.sql      the reference answer
+  alt/*.sql         other correct approaches (optional, each starts with a "-- " note)
+  traps/*.sql       wrong answers the tests must catch (aim for 3–6)
+  explanation.md    Approach / Common mistakes / In an interview
+```
+
+This guide has the rules: originality (no problems copied or
+paraphrased from other sites, no real company names), how to write the statement, the test-case
+checklist, and the gates. Write the problem, then run
+`npm run build:problems -- --check --matrix` until it passes and every trap is caught by a
+hidden test, not only the sample. `problems/_taxonomy.yaml` lists the topics and
+`problems/_domains/` the house style of each fictional company.
+
+After adding a problem, update the README too:
+
+1. `npx tsx tools/readme-images.ts` redraws its charts and counts. `npm test` fails until you do.
+2. `npx tsx tools/readme-shots.ts` retakes its screenshots; the list pictures show the number of
+   problems. It uses the live site, so run it after the new problem is deployed. To do it before,
+   run `npm run build` and `npm run preview`, and add the preview's address to the command:
+   `npx tsx tools/readme-shots.ts http://localhost:4173/`.
+
 ## 1. Taxonomy
 
 ### Difficulty
